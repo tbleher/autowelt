@@ -127,6 +127,10 @@ changed, update it in the same commit.
 - Unpainted ground uses the autoshader: grass, or rock where it is steep.
 - In a running game Terrain3D frees its texture list; change `.tres` instead.
 - Track and road are part of the terrain (height and paint), not objects.
+- The mountains at the edge come from an erosion simulation (uplift, streams, slope
+  limit), which gives sharp ridges and gullies; plain noise looked too round. They
+  also keep the car in the world: after changing them, drive at them at full speed.
+  Snow is painted by height and slope; the rest there uses the autoshader.
 
 ### Physics layers
 - 1 ground, 2 trees, 3 traffic. The camera ignores trees, or it would jump at every trunk.
