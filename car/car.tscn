@@ -5,6 +5,10 @@
 [ext_resource type="AudioStream" path="res://car/engine_coast.wav" id="3"]
 [ext_resource type="AudioStream" path="res://car/engine_power.wav" id="4"]
 [ext_resource type="AudioStream" path="res://car/engine_idle.wav" id="5"]
+[ext_resource type="Script" path="res://car/tire_sound.gd" id="6"]
+[ext_resource type="AudioStream" path="res://car/tire_dirt.wav" id="7"]
+[ext_resource type="AudioStream" path="res://car/tire_grass.wav" id="8"]
+[ext_resource type="AudioStream" path="res://car/tire_skid.wav" id="9"]
 
 [sub_resource type="BoxShape3D" id="body_shape"]
 size = Vector3(1.8, 0.5, 4.2)
@@ -213,5 +217,23 @@ autoplay = true
 
 [node name="Power" type="AudioStreamPlayer3D" parent="EngineSound"]
 stream = ExtResource("4")
+volume_db = -80.0
+autoplay = true
+
+[node name="TireSound" type="Node3D" parent="."]
+script = ExtResource("6")
+
+[node name="Dirt" type="AudioStreamPlayer3D" parent="TireSound"]
+stream = ExtResource("7")
+volume_db = -80.0
+autoplay = true
+
+[node name="Grass" type="AudioStreamPlayer3D" parent="TireSound"]
+stream = ExtResource("8")
+volume_db = -80.0
+autoplay = true
+
+[node name="Skid" type="AudioStreamPlayer3D" parent="TireSound"]
+stream = ExtResource("9")
 volume_db = -80.0
 autoplay = true
