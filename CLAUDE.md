@@ -29,6 +29,7 @@ changed, update it in the same commit.
   switches levels.
 - `world/hills_world.tscn`: the first level (Terrain3D).
 - `world/race_track/`: the second level, built from Kenney's Racing Kit.
+- `world/town/`: the third level, built from Kenney's City Kits.
 - `world/test_world.tscn`: flat test area without Terrain3D; everything must also
   work there.
 - `world/terrain_data/`, `terrain_assets.tres`, `terrain_material.tres`: Terrain3D.
@@ -80,7 +81,12 @@ changed, update it in the same commit.
 - Levels may use Terrain3D or plain models. `MeshGround` gives models collision
   at start and maps material names to `WheelGround.Ground` through `GroundBody`.
 - Track parts snap to a 12 m grid; convert new ones with
-  `tools/make_track_parts.py`.
+  `tools/make_track_parts.py`. The town's roads use the same grid
+  (`tools/make_town_parts.py`); its buildings have a scale of 10 m per unit.
+- All town parts share one material name per palette, so roads, pavements and
+  buildings count as asphalt. Grass and the square are separate planes.
+- House and shop palettes are defined in `make_town_parts.py`; one model always
+  has the same colours.
 
 ### Terrain (Terrain3D 1.1.0)
 - The ID of a texture in `terrain_assets.tres` must match
@@ -112,10 +118,12 @@ $G --headless --path . --import      # after adding or changing assets
 $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- track
 $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- road
 $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- race
+$G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- town
 ```
 
 Add `car=4` to drive another model. Each prints PASS or FAIL. The track takes
-about 98 s of game time, the road 69 s and the race track 46 s.
+about 98 s of game time, the road 69 s, the race track 46 s and the
+town 101 s (at a lower speed, because of its tight corners).
 
 A fresh clone must be imported once (`--import` or opening the editor) before the
 game can run: `.godot/` is not committed, and without it Terrain3D is not loaded.

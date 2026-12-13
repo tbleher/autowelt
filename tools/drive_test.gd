@@ -1,16 +1,19 @@
 extends SceneTree
 ## Drives a route automatically and reports how it went. Usage:
 ##   godot --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- track
-## Routes: track (closed loop), road (from junction to junction) and race (the
-## closed loop of the second level).
+## Routes: track (closed loop), road (from junction to junction), race and town
+## (closed loops in the other levels).
 ## Add car=4 to drive another model (numbered like the keys).
 ## With a folder as second argument and a display, it also saves screenshots.
 
 const PEDALS: Array[String] = ["accelerate", "brake_reverse", "steer_left", "steer_right"]
+const LEVELS: Dictionary[String, int] = {"race": 1, "town": 2}  # others: hills
 const CRUISE_SPEED := 16.0
+const TOWN_SPEED := 10.0  # tight corners
 const TIME_LIMIT := 60 * 180
 
 var _car: Car
+var _cruise_speed := CRUISE_SPEED
 
 
 func _initialize() -> void:
@@ -33,11 +36,12 @@ func _run() -> void:
 	for p: Array in routes[route]:
 		points.append(Vector3(p[0], p[1], p[2]))
 	var closed := route != "road"
+	_cruise_speed = TOWN_SPEED if route == "town" else CRUISE_SPEED
 
 	for i in 60:
 		await physics_frame
-	if route == "race":
-		await (current_scene as Game).change_level(1)
+	if LEVELS.has(route):
+		await (current_scene as Game).change_level(LEVELS[route])
 	_car = current_scene.get_node("Car")
 	_car.select_vehicle(model - 1)
 	var first := 0 if closed else 3
@@ -98,5 +102,5 @@ func _steer_towards(target: Vector3, speed: float) -> void:
 	var angle := atan2(local.x, local.z)
 	if absf(angle) > 0.02:
 		Input.action_press("steer_left" if angle > 0.0 else "steer_right", clampf(absf(angle) * 3.0, 0.0, 1.0))
-	if speed < CRUISE_SPEED:
+	if speed < _cruise_speed:
 		Input.action_press("accelerate")

@@ -41,4 +41,7 @@ The list is on the `Main` node in `root.tscn`. To make a new level:
 The race track is built from the parts in `world/race_track/parts`. Turn on grid
 snapping with a step of 12 m to add more road; place it below `Track/Road`.
 
+The town works the same way with the parts in `world/town/parts`; put new ones
+anywhere below `Solid`. Shop signs are `Label3D` nodes below `Signs`.
+
 Third-party work is listed in [CREDITS.md](CREDITS.md).
