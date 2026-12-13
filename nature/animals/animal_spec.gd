@@ -22,6 +22,19 @@ enum Reaction {
 @export_range(0.2, 5, 0.1, "suffix:m/s") var walk_speed := 1.2
 @export_range(2, 25, 0.5, "suffix:m/s") var run_speed := 10.0
 
+@export_group("Voice")
+## One is chosen at random for every call. Leave empty for silent animals.
+@export var calls: Array[AudioStream] = []
+@export_range(0.4, 2, 0.01) var voice_pitch := 1.0
+@export_range(-40, 12, 0.5, "suffix:dB") var voice_volume_db := 0.0
+## Average time between the calls of a whole herd while nothing happens. 0 = never.
+@export_range(0, 120, 1, "suffix:s") var calm_pause := 20.0
+## Average time between the calls of one animal while it chases or charges.
+## 0 = never.
+@export_range(0, 10, 0.1, "suffix:s") var excited_pause := 0.0
+## Share of the animals that call when they take fright.
+@export_range(0, 1, 0.05) var fright_calls := 0.0
+
 @export_group("Animation")
 ## Speed at which the feet do not slide when the animation plays normally,
 ## for the model at its original size.

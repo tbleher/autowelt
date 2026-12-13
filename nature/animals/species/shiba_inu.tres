@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
 [ext_resource type="PackedScene" path="res://nature/animals/models/shiba_inu.glb" id="2"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/dog_1.ogg" id="s0"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/dog_2.ogg" id="s1"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/dog_3.ogg" id="s2"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/dog_4.ogg" id="s3"]
 
 [resource]
 script = ExtResource("1")
@@ -13,3 +17,9 @@ walk_speed = 0.9
 run_speed = 9.5
 walk_stride = 2.4
 run_stride = 8.5
+calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2"), ExtResource("s3")])
+voice_pitch = 1.3
+voice_volume_db = -1.0
+calm_pause = 18.0
+excited_pause = 0.5
+fright_calls = 0.5

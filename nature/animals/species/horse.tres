@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
 [ext_resource type="PackedScene" path="res://nature/animals/models/horse.glb" id="2"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/horse_a.ogg" id="s0"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/horse_b.ogg" id="s1"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/horse_c.ogg" id="s2"]
 
 [resource]
 script = ExtResource("1")
@@ -13,3 +16,9 @@ walk_speed = 1.4
 run_speed = 12.5
 walk_stride = 2.6
 run_stride = 12.5
+calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])
+voice_pitch = 1.0
+voice_volume_db = 3.0
+calm_pause = 22.0
+excited_pause = 0.0
+fright_calls = 0.35

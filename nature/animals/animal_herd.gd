@@ -10,6 +10,7 @@ extends Marker3D
 @export_range(2, 100, 1, "suffix:m") var roam_radius := 18.0
 
 var _members: Array[Animal] = []
+var _next_call := 0.0
 
 
 func _ready() -> void:
@@ -20,6 +21,7 @@ func _ready() -> void:
 	var level := owner if owner else get_parent()
 	for found in level.find_children("*", "Terrain3D", true, false):
 		terrain = found
+	_next_call = species.calm_pause * randf_range(0.2, 1.0)
 	for i in count:
 		var animal := Animal.new()
 		animal.spec = species
@@ -33,6 +35,18 @@ func _ready() -> void:
 		animal.startled.connect(_on_startled)
 		_members.append(animal)
 		add_child(animal)
+
+
+## Lets one animal after the other call, so that a big herd is not louder.
+func _process(delta: float) -> void:
+	if species == null or species.calm_pause <= 0.0 or species.calls.is_empty():
+		return
+	_next_call -= delta
+	if _next_call <= 0.0:
+		_next_call = species.calm_pause * randf_range(0.5, 1.5)
+		var calm := _members.filter(func(animal: Animal) -> bool: return animal.is_calm())
+		if calm:
+			calm.pick_random().call_out()
 
 
 func get_members() -> Array[Animal]:

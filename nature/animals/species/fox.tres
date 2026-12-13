@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
 [ext_resource type="PackedScene" path="res://nature/animals/models/fox.glb" id="2"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/fox_1.ogg" id="s0"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/fox_2.ogg" id="s1"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/fox_3.ogg" id="s2"]
 
 [resource]
 script = ExtResource("1")
@@ -13,3 +16,9 @@ walk_speed = 1.0
 run_speed = 10.0
 walk_stride = 2.9
 run_stride = 9.3
+calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])
+voice_pitch = 1.0
+voice_volume_db = 3.0
+calm_pause = 24.0
+excited_pause = 0.0
+fright_calls = 0.0

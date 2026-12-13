@@ -14,7 +14,8 @@ changed, update it in the same commit.
   editor is running before changing `.tscn`, `.tres` or terrain files. Never
   regenerate terrain from scratch; load the existing data and change it.
 - Third-party assets are welcome if the user may legally share and remix them
-  (CC0, CC-BY, MIT; no NonCommercial or NoDerivatives). List each one in
+  (CC0, CC-BY, MIT; no NonCommercial or NoDerivatives). CC-BY-SA only for separate
+  files such as sounds, when nothing freer exists. List each one in
   `CREDITS.md` with author, source, licence and changes.
 - A licence label only counts if the uploader made the work. Levels ripped from
   commercial games (often labelled CC-BY on Sketchfab) must not be added.
@@ -111,6 +112,8 @@ changed, update it in the same commit.
 - `Animal` moves itself and has no collision shape, so it cannot stop or tip over
   the car. It reads the height from Terrain3D, which has collision only near the
   camera, and uses raycasts in levels without it.
+- Calm calls are timed per herd, not per animal, so that big herds are not noisy.
+  Calls are cut by `tools/make_animal_sounds.py`. Deer and alpacas are silent.
 - Animals further than 130 m from the car are paused.
 
 ### Terrain (Terrain3D 1.1.0)

@@ -45,6 +45,9 @@ var _up := Vector3.UP
 var _side := 1.0
 var _blocked := false
 var _alarm := -1.0
+var _active := false
+var _voice: AudioStreamPlayer3D
+var _next_call := 0.0
 
 
 func _ready() -> void:
@@ -53,6 +56,7 @@ func _ready() -> void:
 	_think = randf() * THINK_TIME
 	_side = 1.0 if randf() < 0.5 else -1.0
 	_show_model()
+	_add_voice()
 	_start_grazing()
 	_player.seek(randf() * _player.current_animation_length)
 	var ground := _find_ground(global_position)
@@ -66,9 +70,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _car == null or not _car.is_inside_tree():
 		_car = get_tree().get_first_node_in_group(&"player") as Car
-	var active := _car != null and _car.global_position.distance_to(global_position) < ACTIVE_DISTANCE
-	_player.active = active
-	if not active:
+	_active = _car != null and _car.global_position.distance_to(global_position) < ACTIVE_DISTANCE
+	_player.active = _active
+	if not _active:
 		return
 	if state == State.THROWN:
 		_fly(delta)
@@ -86,7 +90,38 @@ func _physics_process(delta: float) -> void:
 		_decide()
 		_choose_way()
 	_move(delta)
+	if state in [State.CHASE, State.CHARGE] and spec.excited_pause > 0.0:
+		_next_call -= delta
+		if _next_call <= 0.0:
+			_next_call = spec.excited_pause * randf_range(0.5, 1.5)
+			call_out()
 	_touch_car()
+
+
+func is_calm() -> bool:
+	return _active and state in [State.GRAZE, State.WALK, State.WATCH]
+
+
+func call_out() -> void:
+	if _voice and not _voice.playing:
+		_voice.play()
+
+
+func _add_voice() -> void:
+	if spec.calls.is_empty():
+		return
+	var choice := AudioStreamRandomizer.new()
+	choice.random_pitch = 1.06
+	for sound in spec.calls:
+		choice.add_stream(-1, sound)
+	_voice = AudioStreamPlayer3D.new()
+	_voice.stream = choice
+	_voice.pitch_scale = spec.voice_pitch
+	_voice.volume_db = spec.voice_volume_db
+	_voice.unit_size = 12.0
+	_voice.max_distance = ACTIVE_DISTANCE
+	_voice.position.y = 1.0
+	add_child(_voice)
 
 
 ## Called by the herd when another animal takes fright.
@@ -188,6 +223,8 @@ func _start_walking(to: Vector3) -> void:
 
 func _start_fleeing(alarm_others: bool) -> void:
 	_run(State.FLEE, randf_range(2.5, 4.5))
+	if randf() < spec.fright_calls:
+		call_out()
 	if alarm_others:
 		startled.emit(self)
 
@@ -302,6 +339,7 @@ func _touch_car() -> void:
 		_velocity = car_velocity * 0.8 + outwards * 2.0 + Vector3.UP * minf(2.5 + car_velocity.length() * 0.15, 6.0)
 		_car.apply_central_impulse(-car_velocity * _car.mass * 0.04)
 		_play("Idle_HitReact_Left", 1.0)
+		call_out()
 		startled.emit(self)
 		return
 	# Step out of the car's box.
