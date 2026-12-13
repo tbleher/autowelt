@@ -14,6 +14,14 @@
 [ext_resource type="PackedScene" path="res://car/dust_particles.tscn" id="12"]
 [ext_resource type="Script" path="res://car/car_model.gd" id="13"]
 [ext_resource type="PackedScene" path="res://car/model/hatchback-sports.glb" id="14"]
+[ext_resource type="PackedScene" path="res://car/model/police.glb" id="m2"]
+[ext_resource type="PackedScene" path="res://car/model/ambulance.glb" id="m3"]
+[ext_resource type="PackedScene" path="res://car/model/firetruck.glb" id="m4"]
+[ext_resource type="PackedScene" path="res://car/model/blue/truck.glb" id="m5"]
+[ext_resource type="PackedScene" path="res://car/model/silver/suv.glb" id="m6"]
+[ext_resource type="PackedScene" path="res://car/model/taxi.glb" id="m7"]
+[ext_resource type="PackedScene" path="res://car/model/race.glb" id="m8"]
+[ext_resource type="Script" path="res://car/blue_lights.gd" id="bl"]
 [ext_resource type="AudioStream" path="res://car/tire_water.wav" id="w1"]
 [ext_resource type="Script" path="res://car/wheel_splash.gd" id="w2"]
 [ext_resource type="PackedScene" path="res://car/splash_particles.tscn" id="w3"]
@@ -25,9 +33,20 @@ size = Vector3(1.8, 0.5, 4.2)
 [sub_resource type="BoxShape3D" id="cabin_shape"]
 size = Vector3(1.5, 0.5, 2)
 
+[sub_resource type="Gradient" id="flare"]
+offsets = PackedFloat32Array(0, 0.25, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="flare_tex"]
+gradient = SubResource("flare")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
 [node name="Car" type="VehicleBody3D"]
 collision_mask = 3
 mass = 1200.0
+inertia = Vector3(1914, 1691, 797)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.15, 0)
 linear_damp_mode = 1
@@ -43,10 +62,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.3)
 shape = SubResource("cabin_shape")
 
 [node name="Model" type="Node3D" parent="."]
-transform = Transform3D(1.45, 0, 0, 0, 1.4, 0, 0, 0, 1.55, 0, 0.047, 0)
 script = ExtResource("13")
+models = Array[PackedScene]([ExtResource("14"), ExtResource("m2"), ExtResource("m3"), ExtResource("m4"), ExtResource("m5"), ExtResource("m6"), ExtResource("m7"), ExtResource("m8")])
 
-[node name="Body" parent="Model" instance=ExtResource("14")]
+[node name="BlueLights" type="Node3D" parent="Model"]
+script = ExtResource("bl")
+flare_texture = SubResource("flare_tex")
 
 [node name="WheelFrontLeft" type="VehicleWheel3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0.62, 1.3)

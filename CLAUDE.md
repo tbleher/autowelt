@@ -42,7 +42,14 @@ changed, update it in the same commit.
 - `WheelGrip` sets friction and drag per ground. Godot ignores grip when driving
   or braking straight ahead, so `car.gd` limits those forces itself.
 - Gears exist only in `EngineSound`. Engine and tyre loops are synthesised.
-- `CarModel` moves the model's wheel meshes onto the physics wheels.
+- `CarModel` shows one of several Kenney models (keys 1-8; order is its `models`
+  list) and moves their wheel meshes onto the physics wheels. All models drive
+  the same on purpose: only look and collision boxes change. `inertia` is fixed
+  in `car.tscn`, because otherwise the boxes would change the handling.
+- Recoloured models live in their own folder with their own
+  `Textures/colormap.png` (`blue/`, `silver/`).
+- `BlueLights` finds roof lamps by their colour field in the palette texture, so
+  other Kenney emergency vehicles get flashing lights without extra setup.
 - In deep water the car is put back on the last dry place.
 
 ### Terrain (Terrain3D 1.1.0)
@@ -75,7 +82,7 @@ $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- track
 $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- road
 ```
 
-Each prints PASS or FAIL. The track takes about 98 s of game time, the road 69 s.
+Add `car=4` to drive another model. Each prints PASS or FAIL. The track takes about 98 s of game time, the road 69 s.
 
 Rendering without opening a window needs the real GPU; Mesa's software renderer
 (`llvmpipe`, the default under `xvfb-run`) crashes with Terrain3D:

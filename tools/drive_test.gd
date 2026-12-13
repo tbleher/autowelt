@@ -2,6 +2,7 @@ extends SceneTree
 ## Drives a route automatically and reports how it went. Usage:
 ##   godot --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- track
 ## Routes: track (closed loop) and road (from junction to junction).
+## Add car=4 to drive another model (numbered like the keys).
 ## With a folder as second argument and a display, it also saves screenshots.
 
 const PEDALS: Array[String] = ["accelerate", "brake_reverse", "steer_left", "steer_right"]
@@ -17,9 +18,14 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var args := OS.get_cmdline_user_args()
-	var route := args[0] if args.size() > 0 else "track"
-	var shots := args[1] if args.size() > 1 else ""
+	var args := Array(OS.get_cmdline_user_args())
+	var model := 1
+	for arg: String in args.duplicate():
+		if arg.begins_with("car="):
+			model = arg.trim_prefix("car=").to_int()
+			args.erase(arg)
+	var route: String = args[0] if args.size() > 0 else "track"
+	var shots: String = args[1] if args.size() > 1 else ""
 	var folder: String = (get_script() as Script).resource_path.get_base_dir()
 	var routes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "/routes.json"))
 	var points: Array[Vector3] = []
@@ -30,6 +36,7 @@ func _run() -> void:
 	for i in 60:
 		await physics_frame
 	_car = current_scene.get_node("Car")
+	(_car.get_node("Model") as CarModel).show_model(model - 1)
 	var first := 0 if closed else 3
 	var ahead := points[first + 3] - points[first]
 	_car._place_at(Transform3D(Basis(Vector3.UP, atan2(ahead.x, ahead.z)), points[first] + Vector3.UP * 0.6))

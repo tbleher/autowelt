@@ -4,7 +4,7 @@ Third-party work used in this project.
 
 | What | Author | Source | Licence | Changes |
 |---|---|---|---|---|
-| Car model (`car/model/`), from Car Kit 3.1 | Kenney | <https://kenney.nl/assets/car-kit> | CC0 1.0 | Recoloured palette: red paint, dark windows, brighter tail lights |
+| Car models (`car/model/`), from Car Kit 3.1 | Kenney | <https://kenney.nl/assets/car-kit> | CC0 1.0 | Recoloured palettes: red, blue and silver paint, dark windows, brighter tail lights; flashing blue lights added in the game |
 | Grass and rock textures (`world/textures/`), Ground037 and Rock023 | ambientCG | <https://ambientcg.com> | CC0 1.0 | Channel-packed by the Terrain3D demo; dirt texture is a recoloured Ground037 |
 | Sand, gravel, mud, forest floor, snow, cobblestone, asphalt textures (`world/textures/`): Ground054, Gravel022, Ground050, Ground023, Snow010A, PavingStones070, Asphalt031 | ambientCG | <https://ambientcg.com> | CC0 1.0 | Channel-packed for Terrain3D |
 | Terrain3D 1.1.0 (`addons/terrain_3d/`) | Cory Petkovsek, Roope Palmroos and contributors | <https://github.com/TokisanGames/Terrain3D> | MIT, see `addons/terrain_3d/LICENSE.txt` | None |
