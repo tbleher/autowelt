@@ -1,0 +1,88 @@
+# Car 3D World
+
+A small Godot 4.8 game: drive a car freely through an editable 3D landscape,
+seen from a camera that follows the car. GDScript only, Jolt physics, Forward+.
+
+**Keep this file up to date:** whenever an important design decision is made or
+changed, update it in the same commit.
+
+## Working agreements
+
+- Commit to `main` when a piece of work is finished and tested, without asking.
+  Do not push unless asked.
+- The user edits scenes in the Godot editor. Check `git status` and whether an
+  editor is running before changing `.tscn`, `.tres` or terrain files. Never
+  regenerate terrain from scratch; load the existing data and change it.
+- Third-party assets are welcome if the user may legally share and remix them
+  (CC0, CC-BY, MIT; no NonCommercial or NoDerivatives). List each one in
+  `CREDITS.md` with author, source, licence and changes.
+- Players and the user tune things in the Inspector: expose values with
+  `@export`, a unit suffix and a short comment.
+
+## Layout
+
+- `root.tscn`: main scene; combines world, car, camera and HUD.
+- `world/hills_world.tscn`: the main world. `world/test_world.tscn` is a flat
+  test area without Terrain3D; everything must also work there.
+- `world/terrain_data/`, `terrain_assets.tres`, `terrain_material.tres`: Terrain3D.
+- `world/lake/water.tscn`: reusable water surface.
+- `car/`: car scene, scripts, sounds, particles. `car/model/`: Kenney models.
+- `nature/`: trees. `camera/`, `ui/`: follow camera and HUD.
+- `tools/`: automated test drive (hidden from the editor by `.gdignore`).
+
+## Design decisions
+
+### Car
+- `VehicleBody3D`, whose **front is +Z**. Arcade-like and hard to roll over on
+  purpose: low centre of mass, and steering angle limited by cornering force.
+- The user likes how it drives on dirt. Dirt is the reference; do not change
+  the feel there without asking. Compare with the drive test.
+- `WheelGround` works out per wheel: contact, ground type, sliding, water depth.
+  Sound, dust, spray and grip all read it, so ground logic belongs there.
+- `WheelGrip` sets friction and drag per ground. Godot ignores grip when driving
+  or braking straight ahead, so `car.gd` limits those forces itself.
+- Gears exist only in `EngineSound`. Engine and tyre loops are synthesised.
+- `CarModel` moves the model's wheel meshes onto the physics wheels.
+- In deep water the car is put back on the last dry place.
+
+### Terrain (Terrain3D 1.1.0)
+- The ID of a texture in `terrain_assets.tres` must match
+  `WheelGround.Ground`. Append new textures at the end; never reorder.
+- All textures must be 1024 x 1024 with the same import settings (VRAM
+  compressed, high quality, mipmaps). Albedo+height and normal+roughness are
+  packed with `Terrain3DUtil.pack_image`.
+- `Terrain3DData.get_height()` does not interpolate between grid points. Use a
+  raycast or interpolate yourself when accuracy matters.
+- Unpainted ground uses the autoshader: grass, or rock where it is steep.
+- In a running game Terrain3D frees its texture list; change `.tres` instead.
+- Track and road are part of the terrain (height and paint), not objects.
+
+### Physics layers
+- 1 ground, 2 trees. The camera ignores trees, or it would jump at every trunk.
+
+### Performance
+- The reference machine has an Intel UHD 630. The goal is about 60 fps (16 ms)
+  in the default window. That is why SSAO and terrain shadows are off and
+  Terrain3D's lightweight shader is used. Measure before adding effects.
+
+## Testing
+
+Godot is at `~/.local/bin/Godot_v4.8-stable_linux.x86_64` (`$G` below).
+
+```sh
+$G --headless --path . --import      # after adding or changing assets
+$G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- track
+$G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- road
+```
+
+Each prints PASS or FAIL. The track takes about 98 s of game time, the road 69 s.
+
+Rendering without opening a window needs the real GPU; Mesa's software renderer
+(`llvmpipe`, the default under `xvfb-run`) crashes with Terrain3D:
+
+```sh
+MESA_VK_WSI_DEBUG=sw VK_DRIVER_FILES=/usr/share/vulkan/icd.d/intel_icd.json \
+  xvfb-run -a $G --audio-driver Dummy --path . ...
+```
+
+"Resources still in use at exit" is harmless; it comes from looping sounds.
