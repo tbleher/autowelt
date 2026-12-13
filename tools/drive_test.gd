@@ -4,6 +4,7 @@ extends SceneTree
 ## Routes: track (closed loop), road (from junction to junction), race and town
 ## (closed loops in the other levels).
 ## Add car=4 to drive another model (numbered like the keys).
+## Add siren to switch it on and to keep the traffic, which must make way.
 ## With a folder as second argument and a display, it also saves screenshots.
 
 const PEDALS: Array[String] = ["accelerate", "brake_reverse", "steer_left", "steer_right"]
@@ -28,6 +29,8 @@ func _run() -> void:
 		if arg.begins_with("car="):
 			model = arg.trim_prefix("car=").to_int()
 			args.erase(arg)
+	var siren := args.has("siren")
+	args.erase("siren")
 	var route: String = args[0] if args.size() > 0 else "track"
 	var shots: String = args[1] if args.size() > 1 else ""
 	var folder: String = (get_script() as Script).resource_path.get_base_dir()
@@ -44,10 +47,13 @@ func _run() -> void:
 		await (current_scene as Game).change_level(LEVELS[route])
 		# This drive follows the middle of the road; traffic_test.gd looks at traffic.
 		var traffic := current_scene.get_node_or_null("World/Traffic")
-		if traffic:
+		if traffic and not siren:
 			traffic.free()
 	_car = current_scene.get_node("Car")
 	_car.select_vehicle(model - 1)
+	if siren:
+		_car._siren.active = true
+		_car.get_node("Model/BlueLights").active = true
 	var first := 0 if closed else 3
 	var ahead := points[first + 3] - points[first]
 	_car._place_at(Transform3D(Basis(Vector3.UP, atan2(ahead.x, ahead.z)), points[first] + Vector3.UP * 0.6))

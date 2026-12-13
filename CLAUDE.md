@@ -97,7 +97,10 @@ changed, update it in the same commit.
 - `Junction` decides who may enter: green light and no car on a way that touches
   the own one, first come, first served. Every place where routes cross needs one.
 - `TrafficLight` faces traffic along its +X; `Junction` sets what it shows.
-- The player is found through the group `player`.
+- The player is found through the group `player`. `Car.has_right_of_way()` (siren
+  on, not just blue lights) makes cars pull over and junctions turn green. The
+  lights still go through yellow and all-red, which takes 5 s. Cars never stop in
+  a junction or right before one; they drive through first.
 
 ### Terrain (Terrain3D 1.1.0)
 - The ID of a texture in `terrain_assets.tres` must match
@@ -137,7 +140,8 @@ about 98 s of game time, the road 69 s, the race track 46 s and the
 town 101 s (at a lower speed, because of its tight corners).
 
 `$G --headless --fixed-fps 60 --path . -s tools/traffic_test.gd` watches the traffic
-for crashes, ignored red lights and cars on the pavement. The drive test removes it.
+for crashes, ignored red lights and cars on the pavement. The drive test removes it,
+unless `siren` is added (`-- town car=4 siren`): then the cars must make way.
 
 A fresh clone must be imported once (`--import` or opening the editor) before the
 game can run: `.godot/` is not committed, and without it Terrain3D is not loaded.

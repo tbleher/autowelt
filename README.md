@@ -50,4 +50,7 @@ drag its points (keep to the right-hand lane) and list one model per car under
 `Solid/Junctions`); with `TrafficLight` children it gets working lights, whose
 times are set on the junction.
 
+With the siren on, the cars pull over and the lights turn green. Distances and
+times are set on the junctions and in `world/traffic/traffic_car.tscn`.
+
 Third-party work is listed in [CREDITS.md](CREDITS.md).

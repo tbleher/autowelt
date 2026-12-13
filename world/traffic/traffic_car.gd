@@ -26,6 +26,13 @@ const MODEL_SCALE := Vector3(1.45, 1.4, 1.55)
 @export_range(2, 60, 1, "suffix:s") var stuck_time := 12.0
 @export_range(0, 200, 5, "suffix:m") var rescue_distance := 50.0
 
+@export_group("Making way for a siren")
+@export_range(0, 150, 5, "suffix:m") var yield_distance := 60.0
+## How far the car moves to the right. More would put it on the pavement.
+@export_range(0, 4, 0.1, "suffix:m") var yield_shift := 1.3
+## Time until the car drives on after the emergency vehicle has passed.
+@export_range(0, 10, 0.1, "suffix:s") var yield_pause := 1.5
+
 var route: TrafficRoute
 var model: PackedScene
 
@@ -37,6 +44,9 @@ var _crossing: TrafficRoute.Crossing
 var _entered := false
 var _free_distance := INF
 var _shock := 0.0
+# Remaining time of making way, and how far the car should be right of its lane.
+var _yield := 0.0
+var _side := 0.0
 var _stuck := 0.0
 var _last_velocity := Vector3.ZERO
 var _frame := 0
@@ -66,6 +76,8 @@ func put_on_route(new_offset: float) -> void:
 	angular_velocity = Vector3.ZERO
 	_last_velocity = Vector3.ZERO
 	_shock = 0.0
+	_yield = 0.0
+	_side = 0.0
 	_stuck = 0.0
 	reset_physics_interpolation()
 
@@ -75,6 +87,9 @@ func _physics_process(delta: float) -> void:
 	offset = route.find_offset(global_position, offset)
 	if _frame % LOOK_INTERVAL == 0:
 		_free_distance = _look_ahead()
+		if _must_yield():
+			_yield = yield_pause
+	_yield = maxf(_yield - delta, 0.0)
 	if (linear_velocity - _last_velocity).length() > HIT_SPEED:
 		_shock = shock_time
 	if _shock > 0.0:
@@ -93,6 +108,11 @@ func _drive(delta: float) -> void:
 	var speed := linear_velocity.dot(forward)
 	var free := minf(_free_distance, _get_distance_to_stop(speed))
 	var wanted := minf(route.get_speed(offset), sqrt(2.0 * SOFT_BRAKING * maxf(free, 0.0)))
+	_side = move_toward(_side, yield_shift if _yield > 0.0 else 0.0, 1.5 * delta)
+	if _yield > 0.0:
+		# Roll on slowly until the lane is free, then wait.
+		var shifted := (global_position - route.get_point(offset)).dot(_get_right(offset))
+		wanted = 0.0 if shifted > yield_shift - 0.25 else minf(wanted, 4.0)
 	if free < 0.3:
 		wanted = 0.0
 	# Brake as hard as needed to stop in time.
@@ -102,7 +122,8 @@ func _drive(delta: float) -> void:
 	linear_velocity = forward * speed + global_basis.x * sideways
 
 	# Steer along a circle that leads to a point further ahead on the route.
-	var target := to_local(route.get_point(offset + 2.5 + speed * 0.35))
+	var goal := offset + 2.5 + speed * 0.35
+	var target := to_local(route.get_point(goal) + _get_right(goal) * _side)
 	var angle := atan2(target.x, target.z)
 	var bend := 2.0 * (sin(angle) if absf(angle) < PI / 2.0 else signf(angle)) / maxf(Vector2(target.x, target.z).length(), 2.5)
 	angular_velocity.y = move_toward(angular_velocity.y, speed * bend, 10.0 * delta)
@@ -127,12 +148,43 @@ func _look_ahead() -> float:
 		return INF
 	var ahead := half_length
 	while ahead < reach:
-		var point := route.get_point(offset + ahead)
+		var point := route.get_point(offset + ahead) + _get_right(offset + ahead) * _side
 		for obstacle in obstacles:
 			if obstacle.distance_squared_to(Vector2(point.x, point.z)) < STRIP * STRIP:
 				return ahead - half_length - GAP + 1.0
 		ahead += 1.0
 	return INF
+
+
+func _get_right(at: float) -> Vector3:
+	return route.get_direction(at).cross(Vector3.UP)
+
+
+## Whether a vehicle with a siren is coming along this road, from either side.
+func _must_yield() -> bool:
+	# Never stop in a junction or right in front of it; drive through first.
+	if _entered:
+		return false
+	if _yield <= 0.0 and _crossing and fposmod(_crossing.enter - offset, route.length) < half_length + 9.0:
+		return false
+	for player: Node3D in get_tree().get_nodes_in_group(&"player"):
+		var car := player as Car
+		if car == null or not car.has_right_of_way() or car.linear_velocity.length() < 2.0:
+			continue
+		if car.global_position.distance_to(global_position) > yield_distance:
+			continue
+		# Look for it along the route, so that it also works in bends.
+		var nearest := INF
+		var found := 0.0
+		for i in range(-int(yield_distance / 3.0), int(yield_distance / 3.0) + 1):
+			var distance := route.get_point(offset + i * 3.0).distance_to(car.global_position)
+			if distance < nearest:
+				nearest = distance
+				found = i * 3.0
+		var along := car.linear_velocity.normalized().dot(route.get_direction(offset + found))
+		if nearest < 9.0 and absf(along) > 0.7 and (found * along < 0.0 or absf(found) < 8.0):
+			return true
+	return false
 
 
 ## Distance to the next stop line, or INF if the car may pass.
@@ -149,6 +201,9 @@ func _get_distance_to_stop(speed: float) -> float:
 	var distance := fposmod(_crossing.enter - offset, route.length) - half_length
 	if distance > route.length * 0.5:
 		distance = 0.0
+	if _yield > 0.0:
+		_crossing.junction.leave(self)
+		return distance
 	var needed := speed * speed / (2.0 * SOFT_BRAKING)
 	if distance > needed + 6.0:
 		return distance
@@ -202,7 +257,7 @@ func _check_stuck(delta: float) -> void:
 	# Waiting at a red light is normal, so only count when off the route, pushing
 	# against something or in the middle of a junction.
 	var blocked := linear_velocity.length() < 0.5 and (_entered or _free_distance == INF and _get_distance_to_stop(0.0) == INF)
-	if not astray and not blocked:
+	if not astray and not blocked or _yield > 0.0:
 		_stuck = 0.0
 		return
 	_stuck += delta

@@ -21,7 +21,20 @@ const CLEARANCE := 3.2
 ## Shifts the rhythm against other junctions.
 @export_range(0, 60, 0.5, "suffix:s") var time_offset := 0.0
 
+@export_group("Emergency vehicles")
+## From this distance the lights turn green for a siren.
+@export_range(0, 200, 5, "suffix:m") var priority_distance := 90.0
+## After this time the other roads get their turn again, in case the emergency
+## vehicle just stands there.
+@export_range(1, 120, 1, "suffix:s") var priority_time := 25.0
+## Nobody else enters once a moving emergency vehicle is this close.
+@export_range(0, 100, 5, "suffix:m") var clear_distance := 45.0
+
 var _time := 0.0
+# Direction in which an emergency vehicle is approaching, or zero.
+var _priority := Vector3.ZERO
+var _priority_used := 0.0
+var _must_clear := false
 var _lights: Array[TrafficLight] = []
 # Car -> the way it takes through the junction
 var _crossing: Dictionary[TrafficCar, PackedVector2Array] = {}
@@ -37,7 +50,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_time += delta
+	_look_for_emergency()
+	_priority_used = 0.0 if _priority == Vector3.ZERO else _priority_used + delta
+	if _priority == Vector3.ZERO or _priority_used > priority_time or not _make_green(_priority):
+		_time += delta
 	_update_lights()
 
 
@@ -61,6 +77,9 @@ func get_signal(direction: Vector3) -> TrafficLight.Phase:
 func try_enter(car: TrafficCar, way: PackedVector2Array) -> bool:
 	if _crossing.has(car):
 		return true
+	# The road the emergency vehicle comes from may still empty.
+	if _must_clear and Vector3(way[1].x - way[0].x, 0.0, way[1].y - way[0].y).normalized().dot(_priority) < 0.7:
+		return false
 	for other in _crossing:
 		# Cars from the same road simply follow each other.
 		var same_road := way[0].distance_to(_crossing[other][0]) < 2.0
@@ -79,6 +98,42 @@ func _touch(a: PackedVector2Array, b: PackedVector2Array) -> bool:
 		for q in b:
 			if p.distance_squared_to(q) < CLEARANCE * CLEARANCE:
 				return true
+	return false
+
+
+func _look_for_emergency() -> void:
+	_priority = Vector3.ZERO
+	_must_clear = false
+	for player: Node3D in get_tree().get_nodes_in_group(&"player"):
+		var car := player as Car
+		if car == null or not car.has_right_of_way():
+			continue
+		var way := global_basis.inverse() * (global_position - car.global_position)
+		way.y = 0.0
+		var distance := way.length()
+		# It must be on one of the roads of this junction and head for it. Generous
+		# limits, so that it already counts while leaving a roundabout.
+		var along_x := absf(way.x) > absf(way.z)
+		if distance > priority_distance or minf(absf(way.x), absf(way.z)) > 12.0:
+			continue
+		var direction := global_basis * (Vector3(signf(way.x), 0, 0) if along_x else Vector3(0, 0, signf(way.z)))
+		if car.global_basis.z.dot(direction) < 0.3:
+			continue
+		_priority = direction
+		_must_clear = distance < clear_distance and car.linear_velocity.length() > 2.0
+
+
+## Brings the lights to green for a direction as fast as is safe. Returns true
+## while the clock must stand still to keep them green.
+func _make_green(direction: Vector3) -> bool:
+	var own := get_signal(direction)
+	if own == TrafficLight.Phase.GREEN:
+		return true
+	# End the green of the crossing road; everything after that takes its time.
+	var half := red_yellow_time + green_time + yellow_time + all_red_time
+	var time := fmod(_time, half)
+	if own == TrafficLight.Phase.RED and time < red_yellow_time + green_time:
+		_time += red_yellow_time + green_time - time
 	return false
 
 

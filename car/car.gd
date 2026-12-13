@@ -148,6 +148,11 @@ func get_speed_kmh() -> float:
 	return absf(get_forward_speed()) * 3.6
 
 
+## With blue lights and siren, other traffic has to make way.
+func has_right_of_way() -> bool:
+	return _siren.active
+
+
 func _update_steering(delta: float) -> void:
 	# Cornering force is speed² / turn radius, and radius is wheelbase / tan(angle).
 	var speed := maxf(absf(get_forward_speed()), 1.0)
