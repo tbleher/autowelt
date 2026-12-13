@@ -9,6 +9,9 @@ class WheelInfo:
 	var ground: int = Ground.DIRT
 	var soft := false
 	var dusty := true
+	## Depth of the wheel's lowest point in water, and the height of the surface.
+	var water_depth := 0.0
+	var water_height := 0.0
 	## How much the wheel slides, from 0 to 1.
 	var slide := 0.0
 	var contact_point := Vector3.ZERO
@@ -47,14 +50,20 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	var water_height := _car.global_position.y + _car.water_depth
 	for wheel in wheels:
+		wheel.water_height = water_height
+		wheel.water_depth = 0.0
+		if _car.water_depth > 0.0:
+			var bottom := wheel.node.global_position.y - wheel.node.wheel_radius
+			wheel.water_depth = maxf(water_height - bottom, 0.0)
 		wheel.touching = wheel.node.is_in_contact()
 		wheel.slide = 0.0
 		if wheel.touching:
 			wheel.contact_point = wheel.node.get_contact_point()
 			wheel.ground = _get_ground(wheel.contact_point)
 			wheel.soft = wheel.ground in SOFT
-			wheel.dusty = wheel.ground in DUSTY
+			wheel.dusty = wheel.ground in DUSTY and wheel.water_depth <= 0.0
 			wheel.slide = _get_slide(wheel.node)
 
 

@@ -25,6 +25,13 @@ extends VehicleBody3D
 ## How quickly the front wheels turn.
 @export_range(10, 300, 5, "suffix:°/s") var steer_speed := 90.0
 
+@export_group("Water")
+## How strongly water brakes the car once it is about 1 m deep.
+@export_range(0, 10, 0.1) var water_drag := 2.2
+## Deeper than this the car is rescued and put back on dry land.
+@export_range(0.5, 5, 0.1, "suffix:m") var rescue_depth := 1.3
+@export_range(0, 10, 0.1, "suffix:s") var rescue_delay := 1.2
+
 @export_group("Reset")
 ## Falling below this height puts the car back at its starting point.
 @export var fall_height := -30.0
@@ -32,7 +39,14 @@ extends VehicleBody3D
 ## How hard the engine is pulling, from 0 to 1. Used by the engine sound.
 var engine_load := 0.0
 
+## Depth of the car's wheels below the water surface, set by the water.
+var water_depth := 0.0
+
 var _start_transform: Transform3D
+var _dry_transform: Transform3D
+var _newest_dry_transform: Transform3D
+var _dry_time := 0.0
+var _sunk_time := 0.0
 
 @onready var _rear_wheels: Array[VehicleWheel3D] = [$WheelRearLeft, $WheelRearRight]
 @onready var _wheelbase: float = absf($WheelFrontLeft.position.z - $WheelRearLeft.position.z)
@@ -40,14 +54,20 @@ var _start_transform: Transform3D
 
 func _ready() -> void:
 	_start_transform = global_transform
+	_dry_transform = global_transform
+	_newest_dry_transform = global_transform
 
 
 func _physics_process(delta: float) -> void:
 	if global_position.y < fall_height:
 		_place_at(_start_transform)
 	elif Input.is_action_just_pressed("reset_car"):
-		_set_upright()
+		if water_depth > rescue_depth:
+			_rescue()
+		else:
+			_set_upright()
 
+	_update_water(delta)
 	_update_steering(delta)
 	_update_pedals()
 
@@ -103,6 +123,32 @@ func _update_pedals() -> void:
 		engine_load = 0.0
 		for wheel in _rear_wheels:
 			wheel.brake = handbrake_strength
+
+
+func _update_water(delta: float) -> void:
+	if water_depth > 0.0:
+		_dry_time = 0.0
+		var immersed := clampf(water_depth, 0.0, 1.0)
+		apply_central_force(-linear_velocity * mass * water_drag * immersed)
+		_sunk_time = _sunk_time + delta if water_depth > rescue_depth else 0.0
+		if _sunk_time > rescue_delay:
+			_rescue()
+		return
+	_sunk_time = 0.0
+	# Remember a place from one to two seconds ago, safely away from the shore.
+	var wheels_down := _rear_wheels.all(func(w: VehicleWheel3D) -> bool: return w.is_in_contact())
+	if wheels_down and global_basis.y.y > 0.8:
+		_dry_time += delta
+		if _dry_time > 1.0:
+			_dry_time = 0.0
+			_dry_transform = _newest_dry_transform
+			_newest_dry_transform = global_transform
+
+
+func _rescue() -> void:
+	_sunk_time = 0.0
+	_newest_dry_transform = _dry_transform
+	_place_at(_dry_transform.translated(Vector3.UP * 0.5))
 
 
 func _power_left(speed: float, limit_kmh: float) -> float:

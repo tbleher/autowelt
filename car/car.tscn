@@ -14,6 +14,9 @@
 [ext_resource type="PackedScene" path="res://car/dust_particles.tscn" id="12"]
 [ext_resource type="Script" path="res://car/car_model.gd" id="13"]
 [ext_resource type="PackedScene" path="res://car/model/hatchback-sports.glb" id="14"]
+[ext_resource type="AudioStream" path="res://car/tire_water.wav" id="w1"]
+[ext_resource type="Script" path="res://car/wheel_splash.gd" id="w2"]
+[ext_resource type="PackedScene" path="res://car/splash_particles.tscn" id="w3"]
 
 [sub_resource type="BoxShape3D" id="body_shape"]
 size = Vector3(1.8, 0.5, 4.2)
@@ -142,3 +145,19 @@ script = ExtResource("11")
 [node name="Left" parent="WheelDust" instance=ExtResource("12")]
 
 [node name="Right" parent="WheelDust" instance=ExtResource("12")]
+
+[node name="Water" type="AudioStreamPlayer3D" parent="TireSound"]
+stream = ExtResource("w1")
+volume_db = -80.0
+autoplay = true
+
+[node name="WheelSplash" type="Node3D" parent="."]
+script = ExtResource("w2")
+
+[node name="FrontLeft" parent="WheelSplash" instance=ExtResource("w3")]
+
+[node name="FrontRight" parent="WheelSplash" instance=ExtResource("w3")]
+
+[node name="RearLeft" parent="WheelSplash" instance=ExtResource("w3")]
+
+[node name="RearRight" parent="WheelSplash" instance=ExtResource("w3")]

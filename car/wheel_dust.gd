@@ -37,5 +37,7 @@ func _physics_process(_delta: float) -> void:
 				amount = maxf(pace * rolling_amount, wheel.slide)
 			else:
 				amount = wheel.slide * other_slide_amount
+			if wheel.water_depth > 0.0:
+				amount = 0.0
 		emitter.amount_ratio = clampf(amount, 0.0, 1.0)
 		emitter.emitting = amount > 0.02
