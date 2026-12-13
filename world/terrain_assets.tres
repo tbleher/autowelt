@@ -5,20 +5,20 @@
 [ext_resource type="Texture2D" uid="uid://ddprscrpsofah" path="res://world/textures/ground037_alb_ht.png" id="3_pc8ht"]
 [ext_resource type="Texture2D" uid="uid://g80pbqtklcws" path="res://world/textures/ground037_nrm_rgh.png" id="4_xi0fr"]
 [ext_resource type="Texture2D" uid="uid://b6p4oaxu0bdh6" path="res://world/textures/dirt_alb_ht.png" id="5_dirt"]
-[ext_resource type="Texture2D" path="res://world/textures/ground054_alb_ht.webp" id="sand_a"]
-[ext_resource type="Texture2D" path="res://world/textures/ground054_nrm_rgh.webp" id="sand_n"]
-[ext_resource type="Texture2D" path="res://world/textures/gravel022_alb_ht.webp" id="gravel_a"]
-[ext_resource type="Texture2D" path="res://world/textures/gravel022_nrm_rgh.webp" id="gravel_n"]
-[ext_resource type="Texture2D" path="res://world/textures/ground050_alb_ht.webp" id="mud_a"]
-[ext_resource type="Texture2D" path="res://world/textures/ground050_nrm_rgh.webp" id="mud_n"]
-[ext_resource type="Texture2D" path="res://world/textures/ground023_alb_ht.webp" id="forest_floor_a"]
-[ext_resource type="Texture2D" path="res://world/textures/ground023_nrm_rgh.webp" id="forest_floor_n"]
-[ext_resource type="Texture2D" path="res://world/textures/snow010a_alb_ht.webp" id="snow_a"]
-[ext_resource type="Texture2D" path="res://world/textures/snow010a_nrm_rgh.webp" id="snow_n"]
-[ext_resource type="Texture2D" path="res://world/textures/pavingstones070_alb_ht.webp" id="cobblestone_a"]
-[ext_resource type="Texture2D" path="res://world/textures/pavingstones070_nrm_rgh.webp" id="cobblestone_n"]
-[ext_resource type="Texture2D" path="res://world/textures/asphalt031_alb_ht.webp" id="asphalt_a"]
-[ext_resource type="Texture2D" path="res://world/textures/asphalt031_nrm_rgh.webp" id="asphalt_n"]
+[ext_resource type="Texture2D" uid="uid://b3sdbdflhbguc" path="res://world/textures/asphalt031_alb_ht.webp" id="asphalt_a"]
+[ext_resource type="Texture2D" uid="uid://dwvxvs4ggftlh" path="res://world/textures/asphalt031_nrm_rgh.webp" id="asphalt_n"]
+[ext_resource type="Texture2D" uid="uid://dnbjn15dlf1jo" path="res://world/textures/pavingstones070_alb_ht.webp" id="cobblestone_a"]
+[ext_resource type="Texture2D" uid="uid://cljmi8h7v5i07" path="res://world/textures/pavingstones070_nrm_rgh.webp" id="cobblestone_n"]
+[ext_resource type="Texture2D" uid="uid://t6synmvh7i0w" path="res://world/textures/ground023_alb_ht.webp" id="forest_floor_a"]
+[ext_resource type="Texture2D" uid="uid://cpvqisbxlut6w" path="res://world/textures/ground023_nrm_rgh.webp" id="forest_floor_n"]
+[ext_resource type="Texture2D" uid="uid://b3mwgqa5800on" path="res://world/textures/gravel022_alb_ht.webp" id="gravel_a"]
+[ext_resource type="Texture2D" uid="uid://cj7nytpagrvh1" path="res://world/textures/gravel022_nrm_rgh.webp" id="gravel_n"]
+[ext_resource type="Texture2D" uid="uid://et4r83ih2tdd" path="res://world/textures/ground050_alb_ht.webp" id="mud_a"]
+[ext_resource type="Texture2D" uid="uid://d0r5kkfr0cyc1" path="res://world/textures/ground050_nrm_rgh.webp" id="mud_n"]
+[ext_resource type="Texture2D" uid="uid://cujswn0hh1pxn" path="res://world/textures/ground054_alb_ht.webp" id="sand_a"]
+[ext_resource type="Texture2D" uid="uid://cwkvyf2vb3r85" path="res://world/textures/ground054_nrm_rgh.webp" id="sand_n"]
+[ext_resource type="Texture2D" uid="uid://cxqmr5v1cuh15" path="res://world/textures/snow010a_alb_ht.webp" id="snow_a"]
+[ext_resource type="Texture2D" uid="uid://s47t8hl35nex" path="res://world/textures/snow010a_nrm_rgh.webp" id="snow_n"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fatay"]
 transparency = 4
@@ -108,7 +108,6 @@ albedo_color = Color(0.8, 0.82, 0.86, 1)
 albedo_texture = ExtResource("snow_a")
 normal_texture = ExtResource("snow_n")
 ao_strength = 1.0
-uv_scale = 0.1
 detiling_rotation = 0.16
 
 [sub_resource type="Terrain3DTextureAsset" id="Tex_cobblestone"]
