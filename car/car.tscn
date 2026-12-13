@@ -1,6 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://car/car.gd" id="1"]
+[ext_resource type="Script" path="res://car/engine_sound.gd" id="2"]
+[ext_resource type="AudioStream" path="res://car/engine_coast.wav" id="3"]
+[ext_resource type="AudioStream" path="res://car/engine_power.wav" id="4"]
+[ext_resource type="AudioStream" path="res://car/engine_idle.wav" id="5"]
 
 [sub_resource type="BoxShape3D" id="body_shape"]
 size = Vector3(1.8, 0.5, 4.2)
@@ -192,3 +196,22 @@ mesh = SubResource("tire_mesh")
 
 [node name="Rim" type="MeshInstance3D" parent="WheelRearRight"]
 mesh = SubResource("rim_mesh")
+
+[node name="EngineSound" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 1.4)
+script = ExtResource("2")
+
+[node name="Idle" type="AudioStreamPlayer3D" parent="EngineSound"]
+stream = ExtResource("5")
+volume_db = -80.0
+autoplay = true
+
+[node name="Coast" type="AudioStreamPlayer3D" parent="EngineSound"]
+stream = ExtResource("3")
+volume_db = -80.0
+autoplay = true
+
+[node name="Power" type="AudioStreamPlayer3D" parent="EngineSound"]
+stream = ExtResource("4")
+volume_db = -80.0
+autoplay = true

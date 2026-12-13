@@ -29,6 +29,9 @@ extends VehicleBody3D
 ## Falling below this height puts the car back at its starting point.
 @export var fall_height := -30.0
 
+## How hard the engine is pulling, from 0 to 1. Used by the engine sound.
+var engine_load := 0.0
+
 var _start_transform: Transform3D
 
 @onready var _rear_wheels: Array[VehicleWheel3D] = [$WheelRearLeft, $WheelRearRight]
@@ -74,17 +77,20 @@ func _update_pedals() -> void:
 	var speed := get_forward_speed()
 	var force := 0.0
 	var braking := 0.0
+	engine_load = 0.0
 
 	# Each pedal brakes first if the car is still rolling the other way.
 	if throttle > 0.0:
 		if speed < -1.0:
 			braking = throttle * brake_strength
 		else:
+			engine_load = throttle
 			force = throttle * max_engine_force * _power_left(speed, top_speed_kmh)
 	elif reverse > 0.0:
 		if speed > 1.0:
 			braking = reverse * brake_strength
 		else:
+			engine_load = reverse
 			force = -reverse * max_reverse_force * _power_left(-speed, top_reverse_speed_kmh)
 	else:
 		braking = rolling_resistance
@@ -94,6 +100,7 @@ func _update_pedals() -> void:
 	brake = braking
 	if Input.is_action_pressed("handbrake"):
 		engine_force = 0.0
+		engine_load = 0.0
 		for wheel in _rear_wheels:
 			wheel.brake = handbrake_strength
 
