@@ -4,7 +4,8 @@ extends Resource
 ## handling and its sounds. The defaults are the hatchback, which is the
 ## reference for how the game should feel.
 
-@export var display_name := "Car"
+## Shown in the game, so in German.
+@export var display_name := "Auto"
 @export var model: PackedScene
 
 @export_group("Engine")

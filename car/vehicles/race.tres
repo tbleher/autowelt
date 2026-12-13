@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Race car"
+display_name = "Rennwagen"
 model = ExtResource("2")
 mass = 750.0
 engine_force = 8000.0

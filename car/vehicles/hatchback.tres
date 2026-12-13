@@ -5,5 +5,5 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Hatchback"
+display_name = "Kleinwagen"
 model = ExtResource("2")

@@ -18,6 +18,8 @@ changed, update it in the same commit.
   `CREDITS.md` with author, source, licence and changes.
 - Players and the user tune things in the Inspector: expose values with
   `@export`, a unit suffix and a short comment.
+- Everything shown to the player is in **German** (HUD, vehicle names, messages).
+  Code, comments, node names, docs and developer warnings stay English.
 
 ## Layout
 

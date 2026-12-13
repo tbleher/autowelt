@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Pickup"
+display_name = "Pick-up"
 model = ExtResource("2")
 mass = 1700.0
 engine_force = 8800.0

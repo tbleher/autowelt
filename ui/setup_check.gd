@@ -4,11 +4,11 @@ extends CanvasLayer
 ## world, so stop and explain instead.
 ## Must not use any class_name of this project: they are unknown at that point.
 
-const MESSAGE := "This project has not been imported yet.
+const MESSAGE := "Dieses Projekt wurde noch nicht importiert.
 
-Open it once in the Godot editor, or run
+Öffne es einmal im Godot-Editor oder führe im Projektordner
 godot --headless --path . --import
-in the project folder. Then start the game again."
+aus. Starte das Spiel danach neu."
 
 
 func _ready() -> void:

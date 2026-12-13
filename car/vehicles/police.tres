@@ -6,7 +6,7 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Police car"
+display_name = "Polizei"
 model = ExtResource("2")
 mass = 1400.0
 engine_force = 9500.0
