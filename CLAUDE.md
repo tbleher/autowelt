@@ -84,6 +84,10 @@ $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- road
 
 Add `car=4` to drive another model. Each prints PASS or FAIL. The track takes about 98 s of game time, the road 69 s.
 
+A fresh clone must be imported once (`--import` or opening the editor) before the
+game can run: `.godot/` is not committed, and without it Terrain3D is not loaded.
+`ui/setup_check.gd` (autoload) then shows a message instead of a broken world.
+
 Rendering without opening a window needs the real GPU; Mesa's software renderer
 (`llvmpipe`, the default under `xvfb-run`) crashes with Terrain3D:
 
