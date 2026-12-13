@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CarSpec" format=3]
+
+[ext_resource type="Script" path="res://car/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://car/model/firetruck.glb" id="2"]
+[ext_resource type="AudioStream" path="res://car/siren_firetruck.wav" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Fire truck"
+model = ExtResource("2")
+mass = 3600.0
+engine_force = 13000.0
+top_speed_kmh = 105.0
+brake_strength = 31.0
+steer_angle_slow = 30.0
+steer_speed = 60.0
+max_cornering = 0.85
+loose_ground_loss = 0.9
+suspension_stiffness = 30.0
+body_lean = 5.0
+engine_pitch = 0.6
+siren = ExtResource("3")

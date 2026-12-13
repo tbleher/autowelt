@@ -13,14 +13,16 @@
 [ext_resource type="Script" path="res://car/wheel_dust.gd" id="11"]
 [ext_resource type="PackedScene" path="res://car/dust_particles.tscn" id="12"]
 [ext_resource type="Script" path="res://car/car_model.gd" id="13"]
-[ext_resource type="PackedScene" path="res://car/model/hatchback-sports.glb" id="14"]
-[ext_resource type="PackedScene" path="res://car/model/police.glb" id="m2"]
-[ext_resource type="PackedScene" path="res://car/model/ambulance.glb" id="m3"]
-[ext_resource type="PackedScene" path="res://car/model/firetruck.glb" id="m4"]
-[ext_resource type="PackedScene" path="res://car/model/blue/truck.glb" id="m5"]
-[ext_resource type="PackedScene" path="res://car/model/silver/suv.glb" id="m6"]
-[ext_resource type="PackedScene" path="res://car/model/taxi.glb" id="m7"]
-[ext_resource type="PackedScene" path="res://car/model/race.glb" id="m8"]
+[ext_resource type="Resource" path="res://car/vehicles/hatchback.tres" id="v1"]
+[ext_resource type="Resource" path="res://car/vehicles/police.tres" id="v2"]
+[ext_resource type="Resource" path="res://car/vehicles/ambulance.tres" id="v3"]
+[ext_resource type="Resource" path="res://car/vehicles/firetruck.tres" id="v4"]
+[ext_resource type="Resource" path="res://car/vehicles/pickup.tres" id="v5"]
+[ext_resource type="Resource" path="res://car/vehicles/suv.tres" id="v6"]
+[ext_resource type="Resource" path="res://car/vehicles/taxi.tres" id="v7"]
+[ext_resource type="Resource" path="res://car/vehicles/race.tres" id="v8"]
+[ext_resource type="Script" path="res://car/car_spec.gd" id="cs"]
+[ext_resource type="Script" path="res://car/siren.gd" id="si"]
 [ext_resource type="Script" path="res://car/blue_lights.gd" id="bl"]
 [ext_resource type="AudioStream" path="res://car/tire_water.wav" id="w1"]
 [ext_resource type="Script" path="res://car/wheel_splash.gd" id="w2"]
@@ -52,6 +54,7 @@ center_of_mass = Vector3(0, 0.15, 0)
 linear_damp_mode = 1
 linear_damp = 0.02
 script = ExtResource("1")
+vehicles = Array[ExtResource("cs")]([ExtResource("v1"), ExtResource("v2"), ExtResource("v3"), ExtResource("v4"), ExtResource("v5"), ExtResource("v6"), ExtResource("v7"), ExtResource("v8")])
 
 [node name="BodyShape" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
@@ -63,7 +66,6 @@ shape = SubResource("cabin_shape")
 
 [node name="Model" type="Node3D" parent="."]
 script = ExtResource("13")
-models = Array[PackedScene]([ExtResource("14"), ExtResource("m2"), ExtResource("m3"), ExtResource("m4"), ExtResource("m5"), ExtResource("m6"), ExtResource("m7"), ExtResource("m8")])
 
 [node name="BlueLights" type="Node3D" parent="Model"]
 script = ExtResource("bl")
@@ -186,3 +188,7 @@ script = ExtResource("w2")
 [node name="RearLeft" parent="WheelSplash" instance=ExtResource("w3")]
 
 [node name="RearRight" parent="WheelSplash" instance=ExtResource("w3")]
+
+[node name="Siren" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
+script = ExtResource("si")

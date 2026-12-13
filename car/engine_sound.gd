@@ -6,11 +6,13 @@ extends Node3D
 ## Engine speeds at which the loops were made; they play at normal pitch there.
 const LOOP_RPM := 3000.0
 const IDLE_LOOP_RPM := 900.0
+const GEARS_TOP_SPEED := 130.0
 
 @export_range(-40, 6, 0.5, "suffix:dB") var volume_db := -6.0
 @export_range(500, 1500, 50, "suffix:rpm") var idle_rpm := 900.0
 @export_range(3000, 8000, 100, "suffix:rpm") var max_rpm := 5200.0
-## Speed at which each gear reaches the maximum engine speed.
+## Speed at which each gear reaches the maximum engine speed, for a vehicle with
+## a top speed of GEARS_TOP_SPEED. Faster vehicles get longer gears.
 @export var gear_top_speeds_kmh: Array[float] = [28.0, 50.0, 76.0, 104.0, 140.0]
 ## Time the throttle is cut while changing gear.
 @export_range(0, 0.6, 0.01, "suffix:s") var shift_time := 0.18
@@ -28,7 +30,9 @@ var _shift_left := 0.0
 
 
 func _physics_process(delta: float) -> void:
-	var speed := _car.get_speed_kmh()
+	# Speed as the gears see it.
+	var speed := _car.get_speed_kmh() * GEARS_TOP_SPEED / _car.spec.top_speed_kmh
+	var pitch := _car.spec.engine_pitch
 	_update_gear(speed)
 	_shift_left = maxf(_shift_left - delta, 0.0)
 	var pull := 0.0 if _shift_left > 0.0 else _car.engine_load
@@ -40,9 +44,9 @@ func _physics_process(delta: float) -> void:
 	rpm = lerpf(rpm, target, 1.0 - exp(-10.0 * delta))
 	_load = lerpf(_load, pull, 1.0 - exp(-14.0 * delta))
 
-	_idle.pitch_scale = rpm / IDLE_LOOP_RPM
-	_coast.pitch_scale = rpm / LOOP_RPM
-	_power.pitch_scale = rpm / LOOP_RPM
+	_idle.pitch_scale = rpm / IDLE_LOOP_RPM * pitch
+	_coast.pitch_scale = rpm / LOOP_RPM * pitch
+	_power.pitch_scale = rpm / LOOP_RPM * pitch
 	# Equal-power blend; the engine also gets louder with engine speed.
 	var rev := inverse_lerp(idle_rpm, max_rpm, rpm)
 	var level := db_to_linear(volume_db) * lerpf(0.5, 1.0, clampf(rev, 0.0, 1.0))

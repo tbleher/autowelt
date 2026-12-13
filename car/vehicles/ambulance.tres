@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CarSpec" format=3]
+
+[ext_resource type="Script" path="res://car/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://car/model/ambulance.glb" id="2"]
+[ext_resource type="AudioStream" path="res://car/siren_ambulance.wav" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ambulance"
+model = ExtResource("2")
+mass = 2200.0
+engine_force = 10500.0
+top_speed_kmh = 125.0
+brake_strength = 36.0
+steer_speed = 80.0
+max_cornering = 1.0
+suspension_stiffness = 30.0
+body_lean = 5.0
+engine_pitch = 0.8
+siren = ExtResource("3")

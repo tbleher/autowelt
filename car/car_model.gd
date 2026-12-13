@@ -1,7 +1,6 @@
 class_name CarModel
 extends Node3D
-## Shows one of several car models and switches between them with the number
-## keys. All models share the same physics; only look and collision box differ.
+## Shows the model of the current vehicle and fits the collision boxes to it.
 ## Works with Kenney's Car Kit, whose wheels are separate meshes.
 
 const WHEELS := {
@@ -11,10 +10,6 @@ const WHEELS := {
 	"wheel-back-right": "WheelRearRight",
 }
 
-## The models in the order of the number keys.
-@export var models: Array[PackedScene] = []
-## The model shown at the start, counted from 0.
-@export var selected := 0
 @export var body_scale := Vector3(1.45, 1.4, 1.55)
 ## Matches the radius of the physics wheels.
 @export_range(0.5, 3, 0.05) var wheel_scale := 1.4
@@ -22,6 +17,10 @@ const WHEELS := {
 @export var ground_offset := 0.047
 
 var _body: Node3D
+var _upright: Transform3D
+var _lean := 0.0
+var _force := Vector2.ZERO
+var _last_speed := 0.0
 # Wheel mesh -> physics wheel
 var _wheels: Dictionary[Node3D, VehicleWheel3D] = {}
 
@@ -31,29 +30,16 @@ var _wheels: Dictionary[Node3D, VehicleWheel3D] = {}
 @onready var _cabin_shape: CollisionShape3D = $"../CabinShape"
 
 
-func _ready() -> void:
-	show_model(selected)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("next_car"):
-		show_model(wrapi(selected + 1, 0, models.size()))
-	elif event.is_action_pressed("previous_car"):
-		show_model(wrapi(selected - 1, 0, models.size()))
-	elif event is InputEventKey and event.pressed and not event.echo:
-		var index: int = event.physical_keycode - KEY_1
-		if index >= 0 and index < models.size() and index != selected:
-			show_model(index)
-
-
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	_update_wheels()
+	_update_lean(delta)
 
 
-func show_model(index: int) -> void:
-	if index < 0 or index >= models.size():
-		return
-	selected = index
+## lean is the tilt of the body in degrees per 1 g of force.
+func show_model(scene: PackedScene, lean: float) -> void:
+	_lean = lean
+	_force = Vector2.ZERO
+	_blue_lights.transform = Transform3D.IDENTITY
 	if _body:
 		_body.queue_free()
 		remove_child(_body)
@@ -61,7 +47,7 @@ func show_model(index: int) -> void:
 			mesh.queue_free()
 		_wheels.clear()
 
-	_body = models[index].instantiate()
+	_body = scene.instantiate()
 	var axle_center := 0.0
 	for mesh_name: String in WHEELS:
 		var mesh := _body.find_child(mesh_name, true, false) as Node3D
@@ -73,6 +59,7 @@ func show_model(index: int) -> void:
 	# Centre the axles on the physics wheels.
 	_body.scale = body_scale
 	_body.position = Vector3(0.0, ground_offset, -axle_center * body_scale.z)
+	_upright = _body.transform
 	_fit_collision(_get_bounds())
 	for mesh in _wheels:
 		var place := _body.transform * mesh.position
@@ -94,6 +81,22 @@ func _update_wheels() -> void:
 		var wheel := _wheels[mesh]
 		var place := Vector3(mesh.position.x, wheel.position.y, mesh.position.z)
 		mesh.transform = Transform3D(wheel.basis.orthonormalized().scaled_local(Vector3.ONE * wheel_scale), place)
+
+
+## Tilts only the visible body, so that heavy vehicles look heavy without ever
+## tipping over.
+func _update_lean(delta: float) -> void:
+	var speed := _car.get_forward_speed()
+	var sideways := _car.angular_velocity.dot(_car.global_basis.y) * speed / 9.8
+	var forward := (speed - _last_speed) / delta / 9.8
+	_last_speed = speed
+	var target := Vector2(sideways, forward).limit_length(1.5)
+	_force = _force.lerp(target, 1.0 - exp(-6.0 * delta))
+	var angle := deg_to_rad(_lean)
+	# In a left turn the roof moves to the right; when braking it moves forward.
+	var tilt := Transform3D(Basis.from_euler(Vector3(-_force.y * 0.5, 0.0, _force.x) * angle), Vector3.ZERO)
+	_body.transform = tilt * _upright
+	_blue_lights.transform = tilt
 
 
 func _get_bounds() -> AABB:

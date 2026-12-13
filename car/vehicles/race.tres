@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CarSpec" format=3]
+
+[ext_resource type="Script" path="res://car/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://car/model/race.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Race car"
+model = ExtResource("2")
+mass = 750.0
+engine_force = 8000.0
+top_speed_kmh = 220.0
+brake_strength = 65.0
+steer_angle_slow = 28.0
+steer_speed = 130.0
+max_cornering = 1.7
+grip = 1.4
+loose_ground_loss = 1.2
+suspension_stiffness = 65.0
+body_lean = 1.0
+engine_pitch = 1.35

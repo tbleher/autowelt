@@ -36,7 +36,7 @@ func _run() -> void:
 	for i in 60:
 		await physics_frame
 	_car = current_scene.get_node("Car")
-	(_car.get_node("Model") as CarModel).show_model(model - 1)
+	_car.select_vehicle(model - 1)
 	var first := 0 if closed else 3
 	var ahead := points[first + 3] - points[first]
 	_car._place_at(Transform3D(Basis(Vector3.UP, atan2(ahead.x, ahead.z)), points[first] + Vector3.UP * 0.6))

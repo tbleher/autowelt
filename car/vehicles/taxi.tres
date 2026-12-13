@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CarSpec" format=3]
+
+[ext_resource type="Script" path="res://car/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://car/model/taxi.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Taxi"
+model = ExtResource("2")
+mass = 1450.0
+engine_force = 7500.0
+top_speed_kmh = 140.0
+brake_strength = 42.0
+max_cornering = 1.15
+suspension_stiffness = 30.0
+body_lean = 4.0
+engine_pitch = 0.9

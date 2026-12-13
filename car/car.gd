@@ -4,28 +4,23 @@ extends VehicleBody3D
 
 const GRIP_RESERVE := 1.6
 
-@export_group("Engine")
-## Total drive force in newtons, shared by the driven wheels.
-@export_range(1000, 20000, 100) var max_engine_force := 7000.0
-@export_range(1000, 20000, 100) var max_reverse_force := 4000.0
-## Engine force fades to zero towards this speed.
-@export_range(20, 300, 5, "suffix:km/h") var top_speed_kmh := 130.0
-@export_range(5, 100, 5, "suffix:km/h") var top_reverse_speed_kmh := 35.0
+## Mass the brakes and the inertia in the scene are set up for.
+const REFERENCE_MASS := 1200.0
 
-@export_group("Brakes")
-@export_range(1, 200, 1) var brake_strength := 40.0
+signal vehicle_changed(spec: CarSpec)
+
+## The vehicles in the order of the number keys. Each has its own handling.
+@export var vehicles: Array[CarSpec] = []
+## The vehicle at the start, counted from 0.
+@export var selected := 0
+
+@export_group("Common to all vehicles")
+## Share of the engine force that is available in reverse.
+@export_range(0.1, 1, 0.01) var reverse_force := 0.57
+@export_range(5, 100, 5, "suffix:km/h") var top_reverse_speed_kmh := 35.0
 @export_range(1, 200, 1) var handbrake_strength := 60.0
 ## Slight braking when no pedal is pressed.
 @export_range(0, 20, 0.5) var rolling_resistance := 3.0
-
-@export_group("Steering")
-## Maximum steering angle when driving slowly.
-@export_range(5, 50, 1, "suffix:°") var steer_angle_slow := 32.0
-## Cornering force allowed at speed, in multiples of gravity. The steering angle
-## shrinks with speed to stay within it. Higher turns tighter but may spin.
-@export_range(0.3, 3.0, 0.05, "suffix:g") var max_cornering := 1.2
-## How quickly the front wheels turn.
-@export_range(10, 300, 5, "suffix:°/s") var steer_speed := 90.0
 
 @export_group("Water")
 ## How strongly water brakes the car once it is about 1 m deep.
@@ -38,8 +33,14 @@ const GRIP_RESERVE := 1.6
 ## Falling below this height puts the car back at its starting point.
 @export var fall_height := -30.0
 
+## Handling of the current vehicle.
+var spec: CarSpec
+
 ## How hard the engine is pulling, from 0 to 1. Used by the engine sound.
 var engine_load := 0.0
+
+## Whether the handbrake is locking the rear wheels.
+var handbrake_on := false
 
 ## Depth of the car's wheels below the water surface, set by the water.
 var water_depth := 0.0
@@ -52,8 +53,16 @@ var _dry_transform: Transform3D
 var _newest_dry_transform: Transform3D
 var _dry_time := 0.0
 var _sunk_time := 0.0
+var _driven_wheels := 2
 
+@onready var _base_inertia := inertia
+@onready var _front_wheels: Array[VehicleWheel3D] = [$WheelFrontLeft, $WheelFrontRight]
 @onready var _rear_wheels: Array[VehicleWheel3D] = [$WheelRearLeft, $WheelRearRight]
+@onready var _suspension_force: float = $WheelFrontLeft.suspension_max_force
+@onready var _base_stiffness: float = $WheelFrontLeft.suspension_stiffness
+@onready var _rest_length: float = $WheelFrontLeft.wheel_rest_length
+@onready var _model: CarModel = $Model
+@onready var _siren: Siren = $Siren
 @onready var _wheelbase: float = absf($WheelFrontLeft.position.z - $WheelRearLeft.position.z)
 
 
@@ -61,6 +70,18 @@ func _ready() -> void:
 	_start_transform = global_transform
 	_dry_transform = global_transform
 	_newest_dry_transform = global_transform
+	select_vehicle(selected)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("next_car"):
+		select_vehicle(wrapi(selected + 1, 0, vehicles.size()))
+	elif event.is_action_pressed("previous_car"):
+		select_vehicle(wrapi(selected - 1, 0, vehicles.size()))
+	elif event is InputEventKey and event.pressed and not event.echo:
+		var index: int = event.physical_keycode - KEY_1
+		if index >= 0 and index < vehicles.size() and index != selected:
+			select_vehicle(index)
 
 
 func _physics_process(delta: float) -> void:
@@ -77,6 +98,32 @@ func _physics_process(delta: float) -> void:
 	_update_pedals()
 
 
+## Switches to another vehicle, even while driving.
+func select_vehicle(index: int) -> void:
+	if index < 0 or index >= vehicles.size():
+		push_warning("There is no vehicle number %d" % index)
+		return
+	selected = index
+	spec = vehicles[index]
+	mass = spec.mass
+	var weight := mass / REFERENCE_MASS
+	inertia = _base_inertia * weight
+	for wheel in _front_wheels:
+		wheel.use_as_traction = spec.all_wheel_drive
+		# Godot only updates driven wheels; the others would keep their old force.
+		wheel.engine_force = 0.0
+	for wheel: VehicleWheel3D in _front_wheels + _rear_wheels:
+		# Soft springs sag more; longer ones keep every vehicle at the same height.
+		var sag_change := 4.9 / spec.suspension_stiffness - 4.9 / _base_stiffness
+		wheel.wheel_rest_length = _rest_length + sag_change
+		wheel.suspension_stiffness = spec.suspension_stiffness
+		wheel.suspension_max_force = _suspension_force * weight
+	_driven_wheels = 4 if spec.all_wheel_drive else 2
+	_model.show_model(spec.model, spec.body_lean)
+	_siren.set_siren(spec.siren)
+	vehicle_changed.emit(spec)
+
+
 ## Signed speed along the car's nose in m/s; negative when reversing.
 func get_forward_speed() -> float:
 	return linear_velocity.dot(global_basis.z)
@@ -91,12 +138,12 @@ func _update_steering(delta: float) -> void:
 	var speed := maxf(absf(get_forward_speed()), 1.0)
 	# With more grip the wheels may turn further. With less they keep their angle
 	# and slide, so that slippery ground can be felt.
-	var cornering := max_cornering * maxf(ground_grip, 1.0)
+	var cornering := spec.max_cornering * maxf(ground_grip, 1.0)
 	var grip_angle := atan(_wheelbase * cornering * 9.8 / (speed * speed))
-	var max_angle := minf(deg_to_rad(steer_angle_slow), grip_angle)
+	var max_angle := minf(deg_to_rad(spec.steer_angle_slow), grip_angle)
 	# Positive steering turns left.
 	var target := Input.get_axis("steer_right", "steer_left") * max_angle
-	steering = move_toward(steering, target, deg_to_rad(steer_speed) * delta)
+	steering = move_toward(steering, target, deg_to_rad(spec.steer_speed) * delta)
 
 
 func _update_pedals() -> void:
@@ -110,16 +157,16 @@ func _update_pedals() -> void:
 	# Each pedal brakes first if the car is still rolling the other way.
 	if throttle > 0.0:
 		if speed < -1.0:
-			braking = throttle * brake_strength
+			braking = throttle * spec.brake_strength
 		else:
 			engine_load = throttle
-			force = throttle * max_engine_force * _power_left(speed, top_speed_kmh)
+			force = throttle * spec.engine_force * _power_left(speed, spec.top_speed_kmh)
 	elif reverse > 0.0:
 		if speed > 1.0:
-			braking = reverse * brake_strength
+			braking = reverse * spec.brake_strength
 		else:
 			engine_load = reverse
-			force = -reverse * max_reverse_force * _power_left(-speed, top_reverse_speed_kmh)
+			force = -reverse * spec.engine_force * reverse_force * _power_left(-speed, top_reverse_speed_kmh)
 	else:
 		braking = rolling_resistance
 
@@ -131,13 +178,16 @@ func _update_pedals() -> void:
 	var bite := traction * maxf(ground_grip, 1.0)
 
 	# Godot applies engine_force to every driven wheel separately.
-	engine_force = force / _rear_wheels.size()
-	brake = braking * bite
-	if Input.is_action_pressed("handbrake"):
+	engine_force = force / _driven_wheels
+	# Heavier vehicles need stronger brakes for the same effect.
+	var weight := mass / REFERENCE_MASS
+	brake = braking * bite * weight
+	handbrake_on = Input.is_action_pressed("handbrake")
+	if handbrake_on:
 		engine_force = 0.0
 		engine_load = 0.0
 		for wheel in _rear_wheels:
-			wheel.brake = handbrake_strength
+			wheel.brake = handbrake_strength * weight
 
 
 func _update_water(delta: float) -> void:

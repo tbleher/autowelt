@@ -2,6 +2,9 @@ class_name WheelGrip
 extends Node
 ## Gives each wheel the grip of the ground below it and slows the car on soft
 ## ground. Dirt is the reference: there the wheels keep their own settings.
+## Each vehicle adds its own tyre grip and copes differently with loose ground.
+
+const MIN_GRIP := 0.15
 
 ## Grip compared with dirt. Ground that is not listed counts as 1.
 @export var grip: Dictionary[WheelGround.Ground, float] = {
@@ -40,10 +43,13 @@ func _physics_process(_delta: float) -> void:
 	for i in _ground.wheels.size():
 		var wheel := _ground.wheels[i]
 		var wheel_grip: float = grip.get(wheel.ground, 1.0)
-		wheel.node.wheel_friction_slip = _base_friction[i] * wheel_grip
+		if wheel_grip < 1.0:
+			wheel_grip = maxf(1.0 - (1.0 - wheel_grip) * _car.spec.loose_ground_loss, MIN_GRIP)
+		wheel.node.wheel_friction_slip = _base_friction[i] * _car.spec.grip * wheel_grip
 		if wheel.touching:
 			total_drag += drag.get(wheel.ground, 0.0) / _ground.wheels.size()
 		grip_sum += wheel_grip
+	total_drag *= _car.spec.loose_ground_loss
 	_car.ground_grip = grip_sum / _ground.wheels.size()
 
 	# Fades out near standstill, so that it only slows and never pushes.

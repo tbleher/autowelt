@@ -25,6 +25,8 @@ const SOFT: Array[int] = [Ground.GRASS, Ground.FOREST, Ground.SNOW]
 const DUSTY: Array[int] = [Ground.DIRT, Ground.SAND, Ground.GRAVEL]
 ## Unpainted terrain is grass, except where it is steep enough to show rock.
 const ROCK_NORMAL_Y := 0.75
+## Seconds until a slide counts fully.
+const SLIDE_TIME := 0.15
 
 ## Sideways speed of the rear wheels where skidding starts and is loudest.
 @export_range(0, 5, 0.1, "suffix:m/s") var skid_start := 0.7
@@ -52,7 +54,7 @@ func _ready() -> void:
 	_find_terrain.call_deferred()
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var water_height := _car.global_position.y + _car.water_depth
 	for wheel in wheels:
 		wheel.water_height = water_height
@@ -61,26 +63,30 @@ func _physics_process(_delta: float) -> void:
 			var bottom := wheel.node.global_position.y - wheel.node.wheel_radius
 			wheel.water_depth = maxf(water_height - bottom, 0.0)
 		wheel.touching = wheel.node.is_in_contact()
+		var slide_limit := wheel.slide + delta / SLIDE_TIME
 		wheel.slide = 0.0
 		if wheel.touching:
 			wheel.contact_point = wheel.node.get_contact_point()
 			wheel.ground = _get_ground(wheel.contact_point)
 			wheel.soft = wheel.ground in SOFT
 			wheel.dusty = wheel.ground in DUSTY and wheel.water_depth <= 0.0
-			wheel.slide = _get_slide(wheel.node)
+			# Build up over a moment: wheels that hop over a bump report a full
+			# slide for a single step.
+			wheel.slide = minf(_get_slide(wheel.node), slide_limit)
 
 
 ## How much a wheel slides, from 0 to 1.
 func _get_slide(wheel: VehicleWheel3D) -> float:
 	var speed := _car.linear_velocity.length()
 	var slide := (1.0 - wheel.get_skidinfo()) * clampf(speed / 8.0, 0.0, 1.0)
-	if wheel.use_as_traction:
+	# Steered wheels always point a little sideways, so only check the rear ones.
+	if not wheel.use_as_steering:
 		var offset := wheel.global_position - _car.to_global(_car.center_of_mass)
 		var velocity := _car.linear_velocity + _car.angular_velocity.cross(offset)
 		var sideways := absf(velocity.dot(_car.global_basis.x))
 		slide = maxf(slide, smoothstep(skid_start, skid_full, sideways))
 		# The handbrake locks the rear wheels.
-		if wheel.brake >= _car.handbrake_strength:
+		if _car.handbrake_on:
 			slide = maxf(slide, clampf(speed / 12.0, 0.0, 0.9))
 	return clampf(slide, 0.0, 1.0)
 

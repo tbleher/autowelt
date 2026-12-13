@@ -41,11 +41,19 @@ changed, update it in the same commit.
   Sound, dust, spray and grip all read it, so ground logic belongs there.
 - `WheelGrip` sets friction and drag per ground. Godot ignores grip when driving
   or braking straight ahead, so `car.gd` limits those forces itself.
-- Gears exist only in `EngineSound`. Engine and tyre loops are synthesised.
-- `CarModel` shows one of several Kenney models (keys 1-8; order is its `models`
-  list) and moves their wheel meshes onto the physics wheels. All models drive
-  the same on purpose: only look and collision boxes change. `inertia` is fixed
-  in `car.tscn`, because otherwise the boxes would change the handling.
+- Gears exist only in `EngineSound`. Engine, tyre and siren loops are
+  synthesised.
+- Each vehicle is a `CarSpec` resource in `car/vehicles/` (model, handling,
+  engine pitch, siren). `Car.vehicles` lists them in the order of the keys 1-8.
+  The defaults in `car_spec.gd` are the hatchback, the reference vehicle: its
+  handling must not change without asking.
+- `inertia` in `car.tscn` is fixed, or the collision boxes would change the
+  handling. Inertia, brakes and suspension force scale with the mass.
+- Body lean is only visual (`CarModel`); real lean would let vehicles tip over.
+- `CarModel` fits the Kenney model and collision boxes and moves the wheel
+  meshes onto the physics wheels.
+- The siren only sounds together with the blue lights. Siren loops are generated
+  by `tools/make_sirens.py`.
 - Recoloured models live in their own folder with their own
   `Textures/colormap.png` (`blue/`, `silver/`).
 - `BlueLights` finds roof lamps by their colour field in the palette texture, so

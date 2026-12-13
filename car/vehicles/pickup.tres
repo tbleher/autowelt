@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CarSpec" format=3]
+
+[ext_resource type="Script" path="res://car/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://car/model/blue/truck.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Pickup"
+model = ExtResource("2")
+mass = 1700.0
+engine_force = 8800.0
+top_speed_kmh = 130.0
+max_cornering = 1.1
+loose_ground_loss = 0.7
+suspension_stiffness = 34.0
+body_lean = 3.5
+engine_pitch = 0.8

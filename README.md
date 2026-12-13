@@ -22,6 +22,7 @@ After that, start the game with F5 in the editor or with `godot --path .`.
 | Space | Handbrake |
 | R | Reset car |
 | 1-8 | Change car |
-| L | Blue lights |
+| L | Blue lights (police car, ambulance, fire truck) |
+| H | Siren |
 
 Third-party work is listed in [CREDITS.md](CREDITS.md).
