@@ -3,6 +3,8 @@ extends Camera3D
 ## Follows the target from behind and stays in front of obstacles.
 ## Runs in the physics step; physics interpolation smooths it between steps.
 
+const MAX_HEIGHT_LAG := 0.4
+
 @export var target: Node3D
 @export_range(2, 20, 0.1, "suffix:m") var distance := 6.5
 @export_range(0.5, 10, 0.1, "suffix:m") var height := 2.4
@@ -12,10 +14,15 @@ extends Camera3D
 @export_range(0.5, 20, 0.1) var turn_speed := 4.0
 ## How quickly the camera follows changes in height.
 @export_range(0.5, 20, 0.1) var height_speed := 8.0
+## How much the camera tilts with the car on slopes. 0 stays level.
+@export_range(0, 1, 0.05) var slope_follow := 0.8
+## How quickly the camera adapts to a new slope.
+@export_range(0.5, 20, 0.1) var slope_speed := 3.0
 ## A jump larger than this (such as a reset) moves the camera immediately.
 @export var snap_distance := 15.0
 
 var _yaw := 0.0
+var _pitch := 0.0
 var _focus := Vector3.ZERO
 
 
@@ -36,14 +43,18 @@ func _physics_process(delta: float) -> void:
 	# When the car points nearly straight up or down its heading means nothing.
 	if absf(target.global_basis.z.y) < 0.9:
 		_yaw = lerp_angle(_yaw, _target_yaw(), 1.0 - exp(-turn_speed * delta))
+		_pitch = lerpf(_pitch, _target_pitch(), 1.0 - exp(-slope_speed * delta))
 	var goal := _target_focus()
-	goal.y = lerpf(_focus.y, goal.y, 1.0 - exp(-height_speed * delta))
+	var smooth_y := lerpf(_focus.y, goal.y, 1.0 - exp(-height_speed * delta))
+	# Limit the lag, or the focus ends up inside the hill on fast climbs.
+	goal.y = clampf(smooth_y, goal.y - MAX_HEIGHT_LAG, goal.y + MAX_HEIGHT_LAG)
 	_focus = goal
 	_update_transform()
 
 
 func _snap() -> void:
 	_yaw = _target_yaw()
+	_pitch = _target_pitch()
 	_focus = _target_focus()
 	_update_transform()
 	reset_physics_interpolation()
@@ -54,12 +65,17 @@ func _target_yaw() -> float:
 	return atan2(forward.x, forward.z)
 
 
+## Positive when the car points uphill.
+func _target_pitch() -> float:
+	return asin(clampf(target.global_basis.z.y, -1.0, 1.0)) * slope_follow
+
+
 func _target_focus() -> Vector3:
 	return target.global_position + Vector3.UP * look_height
 
 
 func _update_transform() -> void:
-	var behind := Vector3(-sin(_yaw), 0.0, -cos(_yaw))
+	var behind := Vector3(-sin(_yaw) * cos(_pitch), -sin(_pitch), -cos(_yaw) * cos(_pitch))
 	var wanted := _focus + behind * distance + Vector3.UP * (height - look_height)
 	global_position = _avoid_obstacles(wanted)
 	look_at(_focus)
