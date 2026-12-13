@@ -64,7 +64,7 @@ changed, update it in the same commit.
 
 ### Camera
 - Height, distance and bonnet position belong to the vehicle (`CarSpec`); the
-  view (normal, wide, bonnet; key C) is the player's choice and stays when the
+  view (normal, wide, bonnet; key K) is the player's choice and stays when the
   vehicle changes. The wide view scales the vehicle's values.
 
 ### Terrain (Terrain3D 1.1.0)

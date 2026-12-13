@@ -48,4 +48,4 @@ offset_right = 1130.0
 offset_bottom = 42.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
 theme_override_constants/outline_size = 6
-text = "WASD / Pfeiltasten: Fahren    Leertaste: Handbremse    R: Auto aufrichten    1–8: Fahrzeug wechseln    L: Blaulicht    H: Martinshorn    C: Kamera"
+text = "WASD / Pfeiltasten: Fahren    Leertaste: Handbremse    R: Auto aufrichten    1–8: Fahrzeug wechseln    L: Blaulicht    H: Martinshorn    K: Kamera"
