@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AnimalSpec" format=3]
+
+[ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://nature/animals/models/horse.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+model_scale = 0.5
+reaction = 0
+reaction_distance = 18.0
+walk_speed = 1.4
+run_speed = 12.5
+walk_stride = 2.6
+run_stride = 12.5

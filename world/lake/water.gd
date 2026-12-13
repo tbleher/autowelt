@@ -4,6 +4,7 @@ extends Area3D
 ## A water surface at the height of this node. Tells cars how deep they are in.
 ## Runs in the editor too, so that a new size is visible immediately.
 
+const GROUP := &"water"
 ## Reaches this far below the surface.
 const VOLUME_DEPTH := 10.0
 
@@ -19,6 +20,7 @@ var _cars: Array[Car] = []
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	# Every lake needs its own copies, or resizing one would resize them all.
 	$Surface.mesh = $Surface.mesh.duplicate()
 	$Volume.shape = $Volume.shape.duplicate()

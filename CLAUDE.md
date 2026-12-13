@@ -36,7 +36,8 @@ changed, update it in the same commit.
 - `world/terrain_data/`, `terrain_assets.tres`, `terrain_material.tres`: Terrain3D.
 - `world/lake/water.tscn`: reusable water surface; set its `size`, do not scale it.
 - `car/`: car scene, scripts, sounds, particles. `car/model/`: Kenney models.
-- `nature/`: trees. `camera/`, `ui/`: follow camera and HUD.
+- `nature/`: trees; `nature/animals/`: animals and their herds.
+- `camera/`, `ui/`: follow camera and HUD.
 - `tools/`: automated test drive (hidden from the editor by `.gdignore`).
 
 ## Design decisions
@@ -101,6 +102,16 @@ changed, update it in the same commit.
   on, not just blue lights) makes cars pull over and junctions turn green. The
   lights still go through yellow and all-red, which takes 5 s. Cars never stop in
   a junction or right before one; they drive through first.
+
+### Animals
+- An `AnimalHerd` marker creates its animals at start. Each kind is an
+  `AnimalSpec`; its `reaction` decides whether it flees, watches, chases or
+  charges. New kinds need only a model and a spec.
+- Animals are never hurt: when hit they tumble, get up and run away.
+- `Animal` moves itself and has no collision shape, so it cannot stop or tip over
+  the car. It reads the height from Terrain3D, which has collision only near the
+  camera, and uses raycasts in levels without it.
+- Animals further than 130 m from the car are paused.
 
 ### Terrain (Terrain3D 1.1.0)
 - The ID of a texture in `terrain_assets.tres` must match

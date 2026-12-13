@@ -1,0 +1,409 @@
+class_name Animal
+extends Node3D
+## An animal that grazes, walks around and reacts to the car. It moves itself
+## over the ground and has no collision shape; if the car touches it, it is pushed
+## aside or tumbles through the air, unhurt, and runs away.
+
+signal startled(animal: Animal)
+
+enum State { GRAZE, WALK, WATCH, FLEE, CHASE, CHARGE, THROWN }
+
+## Further away than this the animals stand still, to save time.
+const ACTIVE_DISTANCE := 130.0
+const VISIBLE_DISTANCE := 260.0
+const THINK_TIME := 0.2
+const GRAVITY := 14.0
+## Steepest ground they walk on, as height per distance.
+const MAX_SLOPE := 0.6
+const WATER_MARGIN := 0.15
+## Directions to try when the way is blocked, in degrees.
+const DETOURS: Array[float] = [0, 25, -25, 50, -50, 80, -80, 115, -115, 150, -150]
+## Half width and half length of the car, and the radius of the animal.
+const CAR_HALF := Vector2(1.1, 2.3)
+const BODY_RADIUS := 0.45
+## The car throws an animal into the air above this speed and pushes it below.
+const THROW_SPEED := 4.0
+
+var spec: AnimalSpec
+var terrain: Terrain3D
+var home := Vector3.ZERO
+var roam_radius := 18.0
+var state := State.GRAZE
+
+var _car: Car
+var _player: AnimationPlayer
+var _time_left := 0.0
+var _cooldown := 0.0
+var _think := 0.0
+var _goal := Vector3.ZERO
+var _heading := 0.0
+var _wanted_heading := 0.0
+var _speed := 0.0
+var _wanted_speed := 0.0
+var _velocity := Vector3.ZERO
+var _up := Vector3.UP
+var _side := 1.0
+var _blocked := false
+var _alarm := -1.0
+
+
+func _ready() -> void:
+	_heading = randf() * TAU
+	_wanted_heading = _heading
+	_think = randf() * THINK_TIME
+	_side = 1.0 if randf() < 0.5 else -1.0
+	_show_model()
+	_start_grazing()
+	_player.seek(randf() * _player.current_animation_length)
+	var ground := _find_ground(global_position)
+	if ground:
+		global_position.y = ground.height
+		_up = ground.normal
+	_update_pose(1.0)
+	reset_physics_interpolation()
+
+
+func _physics_process(delta: float) -> void:
+	if _car == null or not _car.is_inside_tree():
+		_car = get_tree().get_first_node_in_group(&"player") as Car
+	var active := _car != null and _car.global_position.distance_to(global_position) < ACTIVE_DISTANCE
+	_player.active = active
+	if not active:
+		return
+	if state == State.THROWN:
+		_fly(delta)
+		return
+
+	_time_left -= delta
+	_cooldown = maxf(_cooldown - delta, 0.0)
+	_think -= delta
+	if _alarm > 0.0:
+		_alarm -= delta
+		if _alarm <= 0.0 and state != State.FLEE:
+			_start_fleeing(false)
+	if _think <= 0.0:
+		_think += THINK_TIME
+		_decide()
+		_choose_way()
+	_move(delta)
+	_touch_car()
+
+
+## Called by the herd when another animal takes fright.
+func follow_alarm() -> void:
+	if spec.reaction == AnimalSpec.Reaction.FLEE and state in [State.GRAZE, State.WALK, State.WATCH] and _alarm <= 0.0:
+		_alarm = randf_range(0.1, 0.7)
+
+
+func _decide() -> void:
+	var to_car := _flat(_car.global_position - global_position)
+	var distance := to_car.length()
+	var car_speed := _car.linear_velocity.length()
+	var noticed := spec.reaction_distance * clampf(0.35 + car_speed / 13.0, 0.35, 1.6)
+	if _car.has_right_of_way():
+		noticed *= 1.5
+
+	# Whatever it was doing, it jumps out of the way of a fast car.
+	var coming := car_speed > 5.0 and _flat(_car.linear_velocity).normalized().dot(-to_car.normalized()) > 0.85
+	if coming and distance < 5.0 + car_speed * 0.7 and state != State.FLEE:
+		_start_fleeing(false)
+		return
+
+	match state:
+		State.FLEE:
+			if _time_left <= 0.0 and distance > noticed * 1.2:
+				_start_walking(home)
+			return
+		State.CHASE:
+			if _time_left <= 0.0 or distance > 45.0:
+				_cooldown = 12.0
+				_start_walking(home)
+			elif car_speed < 1.5 and distance < 6.0:
+				_stand(State.WATCH, "Idle", 4.0)
+			else:
+				_goal = _car.global_position - _car.global_basis.z * 4.5 + _car.global_basis.x * _side * 2.2
+				# Hold back when close, so that it does not run into the car.
+				_wanted_speed = clampf(car_speed + (_flat(_goal - global_position).length() - 1.0) * 1.5, spec.walk_speed, spec.run_speed)
+			return
+		State.CHARGE:
+			_goal = _car.global_position
+			if _time_left <= 0.0 or distance > noticed * 2.0:
+				_cooldown = 6.0
+				_start_walking(home)
+			return
+
+	if distance < noticed and _cooldown <= 0.0:
+		match spec.reaction:
+			AnimalSpec.Reaction.FLEE:
+				_start_fleeing(true)
+				return
+			AnimalSpec.Reaction.CHASE:
+				if car_speed > 2.0 and car_speed < spec.run_speed * 1.3:
+					_run(State.CHASE, randf_range(8.0, 14.0))
+					return
+			AnimalSpec.Reaction.CHARGE:
+				if car_speed < 12.0:
+					_run(State.CHARGE, 8.0)
+					return
+			AnimalSpec.Reaction.CALM:
+				if distance < 6.0 and car_speed > 0.5:
+					_start_walking(global_position - to_car.normalized() * 8.0)
+					_wanted_speed = spec.walk_speed * 1.6
+					return
+	# Shy animals look up before the car is close enough to frighten them.
+	if distance < noticed * (1.0 if spec.reaction == AnimalSpec.Reaction.CALM else 1.5) and state != State.WALK:
+		if state != State.WATCH:
+			_stand(State.WATCH, "Idle", randf_range(2.0, 5.0))
+		_time_left = maxf(_time_left, 1.0)
+		_wanted_heading = atan2(to_car.x, to_car.z)
+		return
+
+	if state == State.WALK and _flat(_goal - global_position).length() < 1.5:
+		_time_left = 0.0
+	if _time_left <= 0.0:
+		if state == State.WALK and _flat(home - global_position).length() < roam_radius * 1.2:
+			_start_grazing()
+		else:
+			var angle := randf() * TAU
+			_start_walking(home + Vector3(cos(angle), 0, sin(angle)) * roam_radius * sqrt(randf()))
+
+
+func _start_grazing() -> void:
+	_stand(State.GRAZE, ["Eating", "Eating", "Idle", "Idle_2"].pick_random(), randf_range(5.0, 14.0))
+
+
+func _stand(new_state: State, animation: String, time: float) -> void:
+	state = new_state
+	_time_left = time
+	_wanted_speed = 0.0
+	_play(animation, 1.0)
+
+
+func _start_walking(to: Vector3) -> void:
+	state = State.WALK
+	_goal = to
+	_time_left = clampf(_flat(to - global_position).length() / spec.walk_speed * 1.3, 3.0, 60.0)
+	_wanted_speed = spec.walk_speed
+
+
+func _start_fleeing(alarm_others: bool) -> void:
+	_run(State.FLEE, randf_range(2.5, 4.5))
+	if alarm_others:
+		startled.emit(self)
+
+
+func _run(new_state: State, time: float) -> void:
+	state = new_state
+	_time_left = time
+	_wanted_speed = spec.run_speed * randf_range(0.9, 1.05)
+
+
+## Turns towards the goal, around trees, water and steep slopes.
+func _choose_way() -> void:
+	if state in [State.GRAZE, State.WATCH]:
+		return
+	var way := _flat(_goal - global_position)
+	if state == State.FLEE:
+		# Away from the car, and out of its path rather than along it.
+		way = _flat(global_position - _car.global_position).normalized()
+		var path := _flat(_car.linear_velocity)
+		if path.length() > 2.0:
+			path = path.normalized()
+			var aside := way - path * way.dot(path)
+			if aside.length() < 0.1:
+				aside = path.cross(Vector3.UP) * _side
+			way = way * 0.6 + aside.normalized()
+	for other in _get_herd():
+		var gap := _flat(global_position - other.global_position)
+		if other != self and gap.length() < 2.0:
+			way += gap.normalized() * 0.5 * maxf(way.length(), 1.0)
+	if way.length() < 0.1:
+		return
+	var direct := atan2(way.x, way.z)
+	for detour in DETOURS:
+		var heading := direct + deg_to_rad(detour * _side)
+		if _is_free(heading):
+			_wanted_heading = heading
+			_blocked = false
+			return
+	_blocked = true
+
+
+func _is_free(heading: float) -> bool:
+	var direction := Vector3(sin(heading), 0.0, cos(heading))
+	var reach := 3.0 + _speed * 0.5
+	var height := global_position.y
+	for distance: float in [reach * 0.5, reach]:
+		var ground := _find_ground(global_position + direction * distance)
+		if ground == null or ground.wet or absf(ground.height - height) > MAX_SLOPE * distance:
+			return false
+	var from := global_position + Vector3.UP * 0.8
+	var query := PhysicsRayQueryParameters3D.create(from, from + direction * reach, 2)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func _move(delta: float) -> void:
+	var turning := wrapf(_wanted_heading - _heading, -PI, PI)
+	var turn_speed := 2.0 if _speed < 3.0 else 4.5
+	_heading += clampf(turning, -turn_speed * delta, turn_speed * delta)
+	# Slow down for sharp turns.
+	var wanted := 0.0 if _blocked else _wanted_speed * clampf(1.3 - absf(turning) * 0.6, 0.25, 1.0)
+	_speed = move_toward(_speed, wanted, (12.0 if _wanted_speed > spec.walk_speed * 2.0 else 4.0) * delta)
+	if _speed > 0.05 or not _blocked:
+		var next := global_position + Vector3(sin(_heading), 0.0, cos(_heading)) * _speed * delta
+		_step_to(next)
+	if state in [State.WALK, State.FLEE, State.CHASE, State.CHARGE]:
+		if _speed > spec.walk_speed * 2.0:
+			_play("Gallop", clampf(_speed / (spec.run_stride * spec.model_scale), 0.7, 1.9))
+		elif _speed > 0.2:
+			_play("Walk", clampf(_speed / (spec.walk_stride * spec.model_scale), 0.5, 2.2))
+		else:
+			_play("Idle", 1.0)
+	_update_pose(1.0 - exp(-8.0 * delta))
+
+
+func _step_to(next: Vector3) -> void:
+	var ground := _find_ground(next)
+	if ground == null or ground.wet and not _is_wet(global_position):
+		_speed = 0.0
+		return
+	global_position = Vector3(next.x, ground.height, next.z)
+	_up = ground.normal
+
+
+func _update_pose(weight: float) -> void:
+	# Lean halfway with the slope.
+	var up := _up.lerp(Vector3.UP, 0.4).normalized()
+	var forward := Vector3(sin(_heading), 0.0, cos(_heading))
+	var target := Basis.looking_at(forward.slide(up), up, true)
+	basis = Basis(basis.get_rotation_quaternion().slerp(target.get_rotation_quaternion(), weight)) if weight < 1.0 else target
+
+
+func _touch_car() -> void:
+	var local := _car.to_local(global_position)
+	if absf(local.y) > 2.0:
+		return
+	var half := CAR_HALF + Vector2.ONE * BODY_RADIUS
+	if absf(local.x) > half.x or absf(local.z) > half.y:
+		return
+	var car_velocity := _car.linear_velocity
+	# Towards the nearest side of the car.
+	var out := Vector3(signf(local.x), 0, 0)
+	if half.y - absf(local.z) < half.x - absf(local.x):
+		out = Vector3(0, 0, signf(local.z))
+	var outwards := _flat(_car.global_basis * out).normalized()
+	if state == State.CHARGE:
+		_car.apply_central_impulse(-outwards * _car.mass * 1.6)
+		_cooldown = 8.0
+		_speed = 0.0
+		_stand(State.WATCH, "Attack_Headbutt", 1.5)
+	elif car_velocity.dot(outwards) > THROW_SPEED:
+		state = State.THROWN
+		_velocity = car_velocity * 0.8 + outwards * 2.0 + Vector3.UP * minf(2.5 + car_velocity.length() * 0.15, 6.0)
+		_car.apply_central_impulse(-car_velocity * _car.mass * 0.04)
+		_play("Idle_HitReact_Left", 1.0)
+		startled.emit(self)
+		return
+	# Step out of the car's box.
+	var edge := local
+	if out.x != 0.0:
+		edge.x = out.x * half.x
+	else:
+		edge.z = out.z * half.y
+	var place := _car.to_global(edge)
+	_step_to(Vector3(place.x, global_position.y, place.z))
+
+
+func _fly(delta: float) -> void:
+	_velocity.y -= GRAVITY * delta
+	var next := global_position + _velocity * delta
+	var ground := _find_ground(next)
+	if ground == null:
+		# Beyond the edge of the world: just come down here.
+		_velocity = Vector3(0.0, _velocity.y, 0.0)
+		next = Vector3(global_position.x, next.y, global_position.z)
+		ground = _find_ground(next)
+	rotate_object_local(Vector3.RIGHT, 7.0 * delta)
+	global_position = next
+	if ground == null or next.y > ground.height:
+		return
+	global_position.y = ground.height
+	_up = ground.normal
+	_heading = atan2(_velocity.x, _velocity.z)
+	_wanted_heading = _heading
+	_speed = 0.0
+	_start_fleeing(false)
+	_time_left = 5.0
+
+
+class Ground:
+	var height := 0.0
+	var normal := Vector3.UP
+	var wet := false
+
+
+## Returns null where there is no ground.
+func _find_ground(place: Vector3) -> Ground:
+	var ground := Ground.new()
+	if is_instance_valid(terrain):
+		# Terrain3D only has collision near the camera, so read its data instead.
+		# get_height does not interpolate between the grid points.
+		var spacing := terrain.vertex_spacing
+		var corner := Vector3(floorf(place.x / spacing), 0.0, floorf(place.z / spacing)) * spacing
+		var part := Vector2(place.x - corner.x, place.z - corner.z) / spacing
+		var data := terrain.data
+		var a := data.get_height(corner)
+		var b := data.get_height(corner + Vector3(spacing, 0, 0))
+		var c := data.get_height(corner + Vector3(0, 0, spacing))
+		var d := data.get_height(corner + Vector3(spacing, 0, spacing))
+		ground.height = lerpf(lerpf(a, b, part.x), lerpf(c, d, part.x), part.y)
+		if is_nan(ground.height):
+			return null
+		ground.normal = Vector3(a + c - b - d, 2.0 * spacing, a + b - c - d).normalized()
+	else:
+		var query := PhysicsRayQueryParameters3D.create(place + Vector3.UP * 4.0, place + Vector3.DOWN * 20.0, 1)
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if hit.is_empty():
+			return null
+		ground.height = hit.position.y
+		ground.normal = hit.normal
+	ground.wet = _is_wet(Vector3(place.x, ground.height, place.z))
+	return ground
+
+
+func _is_wet(place: Vector3) -> bool:
+	for water: Water in get_tree().get_nodes_in_group(Water.GROUP):
+		var local := water.to_local(place)
+		if local.y < -WATER_MARGIN and absf(local.x) < water.size.x / 2.0 and absf(local.z) < water.size.y / 2.0:
+			return true
+	return false
+
+
+func _get_herd() -> Array[Animal]:
+	var herd := get_parent() as AnimalHerd
+	return herd.get_members() if herd else []
+
+
+func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+
+func _play(animation: String, speed: float) -> void:
+	if not _player.has_animation(animation):
+		return
+	_player.speed_scale = speed
+	if _player.current_animation != animation:
+		_player.play(animation, 0.25)
+
+
+func _show_model() -> void:
+	var model := spec.model.instantiate() as Node3D
+	model.scale = Vector3.ONE * spec.model_scale
+	add_child(model)
+	_player = model.find_children("*", "AnimationPlayer", true, false)[0]
+	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	for animation in _player.get_animation_list():
+		if animation not in ["Attack_Headbutt", "Idle_HitReact_Left"]:
+			_player.get_animation(animation).loop_mode = Animation.LOOP_LINEAR
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		mesh.visibility_range_end = VISIBLE_DISTANCE

@@ -6,6 +6,19 @@
 [ext_resource type="PackedScene" path="res://nature/leafy_tree.tscn" id="4_npnbv"]
 [ext_resource type="PackedScene" path="res://world/lake/water.tscn" id="5_npnbv"]
 [ext_resource type="Script" path="res://world/level.gd" id="6_level"]
+[ext_resource type="Script" path="res://nature/animals/animal_herd.gd" id="an0"]
+[ext_resource type="Resource" path="res://nature/animals/species/horse.tres" id="an1"]
+[ext_resource type="Resource" path="res://nature/animals/species/white_horse.tres" id="an2"]
+[ext_resource type="Resource" path="res://nature/animals/species/husky.tres" id="an3"]
+[ext_resource type="Resource" path="res://nature/animals/species/shiba_inu.tres" id="an4"]
+[ext_resource type="Resource" path="res://nature/animals/species/cow.tres" id="an5"]
+[ext_resource type="Resource" path="res://nature/animals/species/bull.tres" id="an6"]
+[ext_resource type="Resource" path="res://nature/animals/species/alpaca.tres" id="an7"]
+[ext_resource type="Resource" path="res://nature/animals/species/deer.tres" id="an8"]
+[ext_resource type="Resource" path="res://nature/animals/species/stag.tres" id="an9"]
+[ext_resource type="Resource" path="res://nature/animals/species/donkey.tres" id="an10"]
+[ext_resource type="Resource" path="res://nature/animals/species/fox.tres" id="an11"]
+[ext_resource type="Resource" path="res://nature/animals/species/wolf.tres" id="an12"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.25, 0.45, 0.75, 1)
@@ -1986,3 +1999,117 @@ transform = Transform3D(0.0027659638, 0, 0.99870414, 0, 0.99870795, 0, -0.998704
 [node name="Lake" parent="." unique_id=190926925 instance=ExtResource("5_npnbv")]
 process_physics_priority = -2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -195, -0.7, -15)
+
+[node name="Animals" type="Node3D" parent="."]
+
+[node name="Horses" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -50)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an1")
+count = 4
+roam_radius = 18.0
+
+[node name="WhiteHorses" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0, -44)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an2")
+count = 2
+roam_radius = 16.0
+
+[node name="Dogs" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44, 0, 30)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an3")
+count = 2
+roam_radius = 10.0
+
+[node name="SmallDogs" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -42, 0, 34)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an4")
+count = 2
+roam_radius = 10.0
+
+[node name="Cows" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 150)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an5")
+count = 6
+roam_radius = 20.0
+
+[node name="Bull" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62, 0, 186)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an6")
+count = 1
+roam_radius = 12.0
+
+[node name="Alpacas" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 152, 0, -120)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an7")
+count = 5
+roam_radius = 18.0
+
+[node name="Does" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -272, 0, -184)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an8")
+count = 5
+roam_radius = 20.0
+
+[node name="Stag" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -268, 0, -178)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an9")
+count = 1
+roam_radius = 18.0
+
+[node name="ForestDeer" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 176)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an8")
+count = 3
+roam_radius = 18.0
+
+[node name="ForestStag" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 124, 0, 172)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an9")
+count = 1
+roam_radius = 16.0
+
+[node name="Donkeys" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -176, 0, 72)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an10")
+count = 3
+roam_radius = 14.0
+
+[node name="Foxes" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -80, 0, -144)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an11")
+count = 2
+roam_radius = 18.0
+
+[node name="Wolves" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 228, 0, 160)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an12")
+count = 4
+roam_radius = 20.0

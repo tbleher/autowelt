@@ -53,4 +53,10 @@ times are set on the junction.
 With the siren on, the cars pull over and the lights turn green. Distances and
 times are set on the junctions and in `world/traffic/traffic_car.tscn`.
 
+## Animals
+
+The herds in the hills are markers below `Animals` in `world/hills_world.tscn`.
+Move them, change their number, or copy one and choose another species. Size,
+speed and behaviour of each species are in `nature/animals/species/`.
+
 Third-party work is listed in [CREDITS.md](CREDITS.md).
