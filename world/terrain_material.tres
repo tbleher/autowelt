@@ -1,5 +1,7 @@
 [gd_resource type="Terrain3DMaterial" format=3]
 
+[ext_resource type="Shader" path="res://addons/terrain_3d/extras/shaders/lightweight.gdshader" id="1_light"]
+
 [sub_resource type="Gradient" id="Gradient_8qmii"]
 offsets = PackedFloat32Array(0.2, 1)
 colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
@@ -53,3 +55,5 @@ world_background = 0
 auto_shader_enabled = true
 macro_variation_enabled = true
 projection_enabled = true
+shader_override_enabled = true
+shader_override = ExtResource("1_light")

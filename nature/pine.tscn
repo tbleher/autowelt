@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[sub_resource type="CylinderShape3D" id="trunk_shape"]
+height = 4.0
+radius = 0.25
+
+[sub_resource type="StandardMaterial3D" id="bark"]
+albedo_color = Color(0.3, 0.21, 0.14, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="needles"]
+albedo_color = Color(0.13, 0.27, 0.13, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="trunk"]
+material = SubResource("bark")
+top_radius = 0.14
+bottom_radius = 0.24
+height = 2.6
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="c1"]
+material = SubResource("needles")
+top_radius = 0.5
+bottom_radius = 2.1
+height = 2.8
+radial_segments = 9
+rings = 1
+
+[sub_resource type="CylinderMesh" id="c2"]
+material = SubResource("needles")
+top_radius = 0.3
+bottom_radius = 1.6
+height = 2.6
+radial_segments = 9
+rings = 1
+
+[sub_resource type="CylinderMesh" id="c3"]
+material = SubResource("needles")
+top_radius = 0.0
+bottom_radius = 1.1
+height = 2.6
+radial_segments = 9
+rings = 1
+
+
+[node name="Pine" type="StaticBody3D"]
+collision_layer = 2
+collision_mask = 0
+
+[node name="TrunkShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, 0)
+shape = SubResource("trunk_shape")
+
+[node name="Trunk" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("trunk")
+
+[node name="Lower" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.0, 0)
+mesh = SubResource("c1")
+
+[node name="Middle" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.8, 0)
+mesh = SubResource("c2")
+
+[node name="Top" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.6, 0)
+mesh = SubResource("c3")

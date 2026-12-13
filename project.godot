@@ -265,6 +265,11 @@ reset_car={
 )]
 }
 
+[layer_names]
+
+3d_physics/layer_1="Ground"
+3d_physics/layer_2="Trees"
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

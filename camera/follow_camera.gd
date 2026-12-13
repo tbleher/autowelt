@@ -18,6 +18,9 @@ const MAX_HEIGHT_LAG := 0.4
 @export_range(0, 1, 0.05) var slope_follow := 0.8
 ## How quickly the camera adapts to a new slope.
 @export_range(0.5, 20, 0.1) var slope_speed := 3.0
+## Physics layers that block the camera. Trees are on layer 2 and are ignored,
+## because thin trunks passing by would make the camera jump.
+@export_flags_3d_physics var obstacle_mask := 1
 ## A jump larger than this (such as a reset) moves the camera immediately.
 @export var snap_distance := 15.0
 
@@ -82,7 +85,7 @@ func _update_transform() -> void:
 
 
 func _avoid_obstacles(wanted: Vector3) -> Vector3:
-	var query := PhysicsRayQueryParameters3D.create(_focus, wanted)
+	var query := PhysicsRayQueryParameters3D.create(_focus, wanted, obstacle_mask)
 	if target is CollisionObject3D:
 		query.exclude = [target.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
