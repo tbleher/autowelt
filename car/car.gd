@@ -32,6 +32,8 @@ signal vehicle_changed(spec: CarSpec)
 @export_group("Reset")
 ## Falling below this height puts the car back at its starting point.
 @export var fall_height := -30.0
+## The car is only put back to places that are not steeper than this.
+@export_range(5, 45, 1, "suffix:°") var max_rescue_slope := 18.0
 
 ## Handling of the current vehicle.
 var spec: CarSpec
@@ -48,10 +50,7 @@ var water_depth := 0.0
 ## Average grip of the wheels compared with dirt, set by WheelGrip.
 var ground_grip := 1.0
 
-var _start_transform: Transform3D
-var _dry_transform: Transform3D
-var _newest_dry_transform: Transform3D
-var _dry_time := 0.0
+var _trail := RescueTrail.new()
 var _sunk_time := 0.0
 var _driven_wheels := 2
 
@@ -68,9 +67,7 @@ var _driven_wheels := 2
 
 
 func _ready() -> void:
-	_start_transform = global_transform
-	_dry_transform = global_transform
-	_newest_dry_transform = global_transform
+	_trail.clear(global_transform)
 	select_vehicle(selected)
 
 
@@ -87,14 +84,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if global_position.y < fall_height:
-		_place_at(_start_transform)
+		_place_at(_trail.start)
 	elif Input.is_action_just_pressed("reset_car"):
-		if water_depth > rescue_depth:
-			_rescue()
-		else:
+		if _is_tipped_over_on_good_ground():
 			_set_upright()
+		else:
+			_rescue()
 
 	_update_water(delta)
+	_update_trail()
 	_update_steering(delta)
 	_update_pedals()
 
@@ -106,10 +104,7 @@ func enter_world(world: Node3D, start: Transform3D) -> void:
 	# The old water is gone and can no longer tell that the car has left it.
 	water_depth = 0.0
 	_sunk_time = 0.0
-	_dry_time = 0.0
-	_start_transform = start
-	_dry_transform = start
-	_newest_dry_transform = start
+	_trail.clear(start)
 	_place_at(start)
 
 
@@ -212,7 +207,6 @@ func _update_pedals() -> void:
 
 func _update_water(delta: float) -> void:
 	if water_depth > 0.0:
-		_dry_time = 0.0
 		var immersed := clampf(water_depth, 0.0, 1.0)
 		apply_central_force(-linear_velocity * mass * water_drag * immersed)
 		_sunk_time = _sunk_time + delta if water_depth > rescue_depth else 0.0
@@ -220,20 +214,33 @@ func _update_water(delta: float) -> void:
 			_rescue()
 		return
 	_sunk_time = 0.0
-	# Remember a place from one to two seconds ago, safely away from the shore.
-	var wheels_down := _rear_wheels.all(func(w: VehicleWheel3D) -> bool: return w.is_in_contact())
-	if wheels_down and global_basis.y.y > 0.8:
-		_dry_time += delta
-		if _dry_time > 1.0:
-			_dry_time = 0.0
-			_dry_transform = _newest_dry_transform
-			_newest_dry_transform = global_transform
 
 
+func _update_trail() -> void:
+	var wheels := _front_wheels + _rear_wheels
+	var wheels_down := wheels.all(func(w: VehicleWheel3D) -> bool: return w.is_in_contact())
+	# A car that moves forwards is not stuck, so the place must be a good one.
+	if wheels_down and water_depth <= 0.0 and get_forward_speed() > 2.0 and _is_flat(global_basis.y):
+		_trail.remember(global_transform)
+
+
+## Puts the car back to a place where it drove well.
 func _rescue() -> void:
 	_sunk_time = 0.0
-	_newest_dry_transform = _dry_transform
-	_place_at(_dry_transform.translated(Vector3.UP * 0.5))
+	_place_at(_trail.rescue(global_position).translated(Vector3.UP * 0.5))
+
+
+func _is_flat(up: Vector3) -> bool:
+	return up.y > cos(deg_to_rad(max_rescue_slope))
+
+
+func _is_tipped_over_on_good_ground() -> bool:
+	if global_basis.y.y > 0.7 or water_depth > 0.0:
+		return false
+	var from := global_position + Vector3.UP
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 4.0, 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return not hit.is_empty() and _is_flat(hit.normal)
 
 
 func _power_left(speed: float, limit_kmh: float) -> float:
@@ -246,7 +253,7 @@ func _set_upright() -> void:
 	var forward := global_basis.z
 	forward.y = 0.0
 	if forward.length() < 0.1:
-		forward = _start_transform.basis.z
+		forward = _trail.start.basis.z
 	var upright := Basis.looking_at(forward, Vector3.UP, true)
 	_place_at(Transform3D(upright, global_position + Vector3.UP))
 

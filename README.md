@@ -20,7 +20,7 @@ After that, start the game with F5 in the editor or with `godot --path .`.
 |---|---|
 | WASD / arrows | Drive |
 | Space | Handbrake |
-| R | Reset car |
+| R | Free a car that is stuck or tipped over; press again to go further back |
 | 1-8 | Change car |
 | L | Blue lights (police car, ambulance, fire truck) |
 | H | Siren |

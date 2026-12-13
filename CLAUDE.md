@@ -69,7 +69,10 @@ changed, update it in the same commit.
   `Textures/colormap.png` (`blue/`, `silver/`).
 - `BlueLights` finds roof lamps by their colour field in the palette texture, so
   other Kenney emergency vehicles get flashing lights without extra setup.
-- In deep water the car is put back on the last dry place.
+- R and deep water put the car back on the last good place it drove through
+  (`RescueTrail`: flat, dry, all wheels down). Each further rescue without getting
+  30 m away goes further back, at last to the start, so no trap is final. Only a
+  car that tipped over on flat ground is set upright where it is.
 
 ### Camera
 - Height, distance and bonnet position belong to the vehicle (`CarSpec`); the
