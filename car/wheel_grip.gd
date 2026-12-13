@@ -1,0 +1,51 @@
+class_name WheelGrip
+extends Node
+## Gives each wheel the grip of the ground below it and slows the car on soft
+## ground. Dirt is the reference: there the wheels keep their own settings.
+
+## Grip compared with dirt. Ground that is not listed counts as 1.
+@export var grip: Dictionary[WheelGround.Ground, float] = {
+	WheelGround.Ground.GRASS: 0.9,
+	WheelGround.Ground.SAND: 0.6,
+	WheelGround.Ground.GRAVEL: 0.7,
+	WheelGround.Ground.MUD: 0.4,
+	WheelGround.Ground.FOREST: 0.75,
+	WheelGround.Ground.SNOW: 0.32,
+	WheelGround.Ground.COBBLESTONE: 1.1,
+	WheelGround.Ground.ASPHALT: 1.25,
+}
+## How strongly the ground slows the car, in m/s². Not listed means 0.
+@export var drag: Dictionary[WheelGround.Ground, float] = {
+	WheelGround.Ground.GRASS: 0.3,
+	WheelGround.Ground.SAND: 1.5,
+	WheelGround.Ground.GRAVEL: 0.5,
+	WheelGround.Ground.MUD: 1.5,
+	WheelGround.Ground.FOREST: 0.4,
+	WheelGround.Ground.SNOW: 0.4,
+}
+
+var _base_friction: Array[float] = []
+
+@onready var _car: Car = get_parent()
+@onready var _ground: WheelGround = $"../WheelGround"
+
+
+func _physics_process(_delta: float) -> void:
+	if _base_friction.is_empty():
+		for wheel in _ground.wheels:
+			_base_friction.append(wheel.node.wheel_friction_slip)
+
+	var total_drag := 0.0
+	var grip_sum := 0.0
+	for i in _ground.wheels.size():
+		var wheel := _ground.wheels[i]
+		var wheel_grip: float = grip.get(wheel.ground, 1.0)
+		wheel.node.wheel_friction_slip = _base_friction[i] * wheel_grip
+		if wheel.touching:
+			total_drag += drag.get(wheel.ground, 0.0) / _ground.wheels.size()
+		grip_sum += wheel_grip
+	_car.ground_grip = grip_sum / _ground.wheels.size()
+
+	# Fades out near standstill, so that it only slows and never pushes.
+	var velocity := _car.linear_velocity
+	_car.apply_central_force(-velocity.limit_length(2.0) / 2.0 * total_drag * _car.mass)

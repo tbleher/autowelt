@@ -17,6 +17,7 @@
 [ext_resource type="AudioStream" path="res://car/tire_water.wav" id="w1"]
 [ext_resource type="Script" path="res://car/wheel_splash.gd" id="w2"]
 [ext_resource type="PackedScene" path="res://car/splash_particles.tscn" id="w3"]
+[ext_resource type="Script" path="res://car/wheel_grip.gd" id="g1"]
 
 [sub_resource type="BoxShape3D" id="body_shape"]
 size = Vector3(1.8, 0.5, 4.2)
@@ -138,6 +139,9 @@ autoplay = true
 
 [node name="WheelGround" type="Node" parent="."]
 script = ExtResource("10")
+
+[node name="WheelGrip" type="Node" parent="."]
+script = ExtResource("g1")
 
 [node name="WheelDust" type="Node3D" parent="."]
 script = ExtResource("11")

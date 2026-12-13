@@ -2,6 +2,8 @@ class_name Car
 extends VehicleBody3D
 ## Drivable car. The front of the car points along its local +Z axis.
 
+const GRIP_RESERVE := 1.6
+
 @export_group("Engine")
 ## Total drive force in newtons, shared by the driven wheels.
 @export_range(1000, 20000, 100) var max_engine_force := 7000.0
@@ -41,6 +43,9 @@ var engine_load := 0.0
 
 ## Depth of the car's wheels below the water surface, set by the water.
 var water_depth := 0.0
+
+## Average grip of the wheels compared with dirt, set by WheelGrip.
+var ground_grip := 1.0
 
 var _start_transform: Transform3D
 var _dry_transform: Transform3D
@@ -84,7 +89,10 @@ func get_speed_kmh() -> float:
 func _update_steering(delta: float) -> void:
 	# Cornering force is speed² / turn radius, and radius is wheelbase / tan(angle).
 	var speed := maxf(absf(get_forward_speed()), 1.0)
-	var grip_angle := atan(_wheelbase * max_cornering * 9.8 / (speed * speed))
+	# With more grip the wheels may turn further. With less they keep their angle
+	# and slide, so that slippery ground can be felt.
+	var cornering := max_cornering * maxf(ground_grip, 1.0)
+	var grip_angle := atan(_wheelbase * cornering * 9.8 / (speed * speed))
 	var max_angle := minf(deg_to_rad(steer_angle_slow), grip_angle)
 	# Positive steering turns left.
 	var target := Input.get_axis("steer_right", "steer_left") * max_angle
@@ -115,9 +123,16 @@ func _update_pedals() -> void:
 	else:
 		braking = rolling_resistance
 
+	# Godot ignores grip when driving or braking in a straight line, so limit the
+	# forces here. On dirt the tyres could take GRIP_RESERVE times as much.
+	var traction := minf(ground_grip * GRIP_RESERVE, 1.0)
+	force *= traction
+	# Brakes bite harder where the tyres can take it, such as on asphalt.
+	var bite := traction * maxf(ground_grip, 1.0)
+
 	# Godot applies engine_force to every driven wheel separately.
 	engine_force = force / _rear_wheels.size()
-	brake = braking
+	brake = braking * bite
 	if Input.is_action_pressed("handbrake"):
 		engine_force = 0.0
 		engine_load = 0.0

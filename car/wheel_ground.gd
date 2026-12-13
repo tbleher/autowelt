@@ -30,6 +30,9 @@ const ROCK_NORMAL_Y := 0.75
 @export_range(0, 5, 0.1, "suffix:m/s") var skid_start := 0.7
 @export_range(0.5, 10, 0.1, "suffix:m/s") var skid_full := 3.0
 
+## Ground to assume in a world without Terrain3D, such as the test world.
+@export var ground_without_terrain := Ground.DIRT
+
 var wheels: Array[WheelInfo] = []
 
 var _terrain: Terrain3D
@@ -82,10 +85,9 @@ func _get_slide(wheel: VehicleWheel3D) -> float:
 	return clampf(slide, 0.0, 1.0)
 
 
-## Without a terrain, as in the test world, everything counts as dirt.
 func _get_ground(point: Vector3) -> int:
 	if not is_instance_valid(_terrain):
-		return Ground.DIRT
+		return ground_without_terrain
 	var data := _terrain.data
 	if data.get_control_auto(point):
 		return Ground.GRASS if data.get_normal(point).y > ROCK_NORMAL_Y else Ground.ROCK
