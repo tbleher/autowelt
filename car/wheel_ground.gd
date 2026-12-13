@@ -51,7 +51,7 @@ func _ready() -> void:
 			info.node = child
 			wheels.append(info)
 	# Wait until the whole scene is ready, in case the world comes after the car.
-	_find_terrain.call_deferred()
+	find_terrain.call_deferred(get_tree().root)
 
 
 func _physics_process(delta: float) -> void:
@@ -67,7 +67,8 @@ func _physics_process(delta: float) -> void:
 		wheel.slide = 0.0
 		if wheel.touching:
 			wheel.contact_point = wheel.node.get_contact_point()
-			wheel.ground = _get_ground(wheel.contact_point)
+			var body := wheel.node.get_contact_body() as GroundBody
+			wheel.ground = body.ground if body else _get_ground(wheel.contact_point)
 			wheel.soft = wheel.ground in SOFT
 			wheel.dusty = wheel.ground in DUSTY and wheel.water_depth <= 0.0
 			# Build up over a moment: wheels that hop over a bump report a full
@@ -102,7 +103,10 @@ func _get_ground(point: Vector3) -> int:
 	return overlay if data.get_control_blend(point) > 0.5 else base
 
 
-func _find_terrain() -> void:
-	var found := get_tree().root.find_children("*", "Terrain3D", true, false)
+## Looks for a Terrain3D in the given world. Without one, the ground comes from
+## GroundBody nodes.
+func find_terrain(world: Node) -> void:
+	_terrain = null
+	var found := world.find_children("*", "Terrain3D", true, false)
 	if found:
 		_terrain = found[0]

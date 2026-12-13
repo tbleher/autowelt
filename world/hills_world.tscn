@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://nature/pine.tscn" id="3_ubsog"]
 [ext_resource type="PackedScene" path="res://nature/leafy_tree.tscn" id="4_npnbv"]
 [ext_resource type="PackedScene" path="res://world/lake/water.tscn" id="5_npnbv"]
+[ext_resource type="Script" path="res://world/level.gd" id="6_level"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.25, 0.45, 0.75, 1)
@@ -21,6 +22,11 @@ sky = SubResource("sky")
 tonemap_mode = 2
 
 [node name="HillsWorld" type="Node3D" unique_id=102689080]
+script = ExtResource("6_level")
+display_name = "Hügelland"
+
+[node name="Start" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=948483610]
 environment = SubResource("env")

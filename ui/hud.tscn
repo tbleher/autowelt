@@ -45,7 +45,20 @@ horizontal_alignment = 2
 offset_left = 20.0
 offset_top = 16.0
 offset_right = 1130.0
-offset_bottom = 42.0
+offset_bottom = 68.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
 theme_override_constants/outline_size = 6
-text = "WASD / Pfeiltasten: Fahren    Leertaste: Handbremse    R: Auto aufrichten    1–8: Fahrzeug wechseln    L: Blaulicht    H: Martinshorn    K: Kamera"
+text = "WASD / Pfeiltasten: Fahren    Leertaste: Handbremse    R: Auto aufrichten    1–8: Fahrzeug wechseln
+L: Blaulicht    H: Martinshorn    K: Kamera    N: Nächste Strecke"
+
+[node name="Title" type="Label" parent="."]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 130.0
+offset_bottom = 200.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 48
+text = "Strecke"
+horizontal_alignment = 1

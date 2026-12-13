@@ -24,6 +24,21 @@ After that, start the game with F5 in the editor or with `godot --path .`.
 | 1-8 | Change car |
 | L | Blue lights (police car, ambulance, fire truck) |
 | H | Siren |
+| N | Next level |
 | K | Change camera view (normal, wide, bonnet) |
+
+## Levels
+
+The list is on the `Main` node in `root.tscn`. To make a new level:
+
+1. Create a scene with a `Node3D` as root and attach `world/level.gd`.
+2. Add a `WorldEnvironment`, a `DirectionalLight3D` and a `Marker3D` named
+   `Start`. The car faces the blue arrow of the marker.
+3. Add the ground: a Terrain3D, or models below a node with
+   `world/mesh_ground.gd`, which makes them solid.
+4. Add the scene to `Levels` on the `Main` node.
+
+The race track is built from the parts in `world/race_track/parts`. Turn on grid
+snapping with a step of 12 m to add more road; place it below `Track/Road`.
 
 Third-party work is listed in [CREDITS.md](CREDITS.md).

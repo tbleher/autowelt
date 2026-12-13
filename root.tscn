@@ -4,8 +4,11 @@
 [ext_resource type="PackedScene" path="res://car/car.tscn" id="2"]
 [ext_resource type="Script" path="res://camera/follow_camera.gd" id="3"]
 [ext_resource type="PackedScene" path="res://ui/hud.tscn" id="4"]
+[ext_resource type="Script" path="res://game.gd" id="5"]
 
 [node name="Main" type="Node3D" unique_id=362197231]
+script = ExtResource("5")
+levels = Array[String](["res://world/hills_world.tscn", "res://world/race_track/race_track.tscn"])
 
 [node name="World" parent="." instance=ExtResource("1")]
 
@@ -20,5 +23,6 @@ far = 2000.0
 script = ExtResource("3")
 target = NodePath("../Car")
 
-[node name="HUD" parent="." node_paths=PackedStringArray("car") instance=ExtResource("4")]
+[node name="HUD" parent="." node_paths=PackedStringArray("car", "game") instance=ExtResource("4")]
 car = NodePath("../Car")
+game = NodePath("..")

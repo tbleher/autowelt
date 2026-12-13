@@ -16,6 +16,8 @@ changed, update it in the same commit.
 - Third-party assets are welcome if the user may legally share and remix them
   (CC0, CC-BY, MIT; no NonCommercial or NoDerivatives). List each one in
   `CREDITS.md` with author, source, licence and changes.
+- A licence label only counts if the uploader made the work. Levels ripped from
+  commercial games (often labelled CC-BY on Sketchfab) must not be added.
 - Players and the user tune things in the Inspector: expose values with
   `@export`, a unit suffix and a short comment.
 - Everything shown to the player is in **German** (HUD, vehicle names, messages).
@@ -23,9 +25,12 @@ changed, update it in the same commit.
 
 ## Layout
 
-- `root.tscn`: main scene; combines world, car, camera and HUD.
-- `world/hills_world.tscn`: the main world. `world/test_world.tscn` is a flat
-  test area without Terrain3D; everything must also work there.
+- `root.tscn`, `game.gd`: main scene; combines level, car, camera and HUD and
+  switches levels.
+- `world/hills_world.tscn`: the first level (Terrain3D).
+- `world/race_track/`: the second level, built from Kenney's Racing Kit.
+- `world/test_world.tscn`: flat test area without Terrain3D; everything must also
+  work there.
 - `world/terrain_data/`, `terrain_assets.tres`, `terrain_material.tres`: Terrain3D.
 - `world/lake/water.tscn`: reusable water surface; set its `size`, do not scale it.
 - `car/`: car scene, scripts, sounds, particles. `car/model/`: Kenney models.
@@ -67,6 +72,16 @@ changed, update it in the same commit.
   view (normal, wide, bonnet; key K) is the player's choice and stays when the
   vehicle changes. The wide view scales the vehicle's values.
 
+### Levels
+- A level is a scene with `level.gd` on its root and a `Start` marker. Only one
+  is loaded at a time; `Game.levels` holds paths, not scenes, to save memory.
+- Car, camera and HUD live outside the levels and survive a change. Whatever the
+  car remembers about a world must be reset in `Car.enter_world`.
+- Levels may use Terrain3D or plain models. `MeshGround` gives models collision
+  at start and maps material names to `WheelGround.Ground` through `GroundBody`.
+- Track parts snap to a 12 m grid; convert new ones with
+  `tools/make_track_parts.py`.
+
 ### Terrain (Terrain3D 1.1.0)
 - The ID of a texture in `terrain_assets.tres` must match
   `WheelGround.Ground`. Append new textures at the end; never reorder.
@@ -85,7 +100,8 @@ changed, update it in the same commit.
 ### Performance
 - The reference machine has an Intel UHD 630. The goal is about 60 fps (16 ms)
   in the default window. That is why SSAO and terrain shadows are off and
-  Terrain3D's lightweight shader is used. Measure before adding effects.
+  Terrain3D's lightweight shader is used. Measure before adding effects,
+  with the Godot editor closed: it shares the GPU and distorts the numbers.
 
 ## Testing
 
@@ -95,9 +111,11 @@ Godot is at `~/.local/bin/Godot_v4.8-stable_linux.x86_64` (`$G` below).
 $G --headless --path . --import      # after adding or changing assets
 $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- track
 $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- road
+$G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- race
 ```
 
-Add `car=4` to drive another model. Each prints PASS or FAIL. The track takes about 98 s of game time, the road 69 s.
+Add `car=4` to drive another model. Each prints PASS or FAIL. The track takes
+about 98 s of game time, the road 69 s and the race track 46 s.
 
 A fresh clone must be imported once (`--import` or opening the editor) before the
 game can run: `.godot/` is not committed, and without it Terrain3D is not loaded.

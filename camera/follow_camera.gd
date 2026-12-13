@@ -44,7 +44,7 @@ func _ready() -> void:
 	process_physics_priority = 10
 	if target:
 		target.vehicle_changed.connect(_on_vehicle_changed)
-		_snap()
+		snap()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -57,19 +57,19 @@ func set_view(new_view: View) -> void:
 	var cut := new_view == View.BONNET or view == View.BONNET
 	view = new_view
 	if cut:
-		_snap()
+		snap()
 
 
 func _on_vehicle_changed(_spec: CarSpec) -> void:
 	if view == View.BONNET:
-		_snap()
+		snap()
 
 
 func _physics_process(delta: float) -> void:
 	if target == null:
 		return
 	if _focus.distance_to(_target_focus()) > snap_distance:
-		_snap()
+		snap()
 		return
 
 	var blend := 1.0 - exp(-view_change_speed * delta)
@@ -87,7 +87,8 @@ func _physics_process(delta: float) -> void:
 	_update_transform()
 
 
-func _snap() -> void:
+## Moves the camera to its place immediately.
+func snap() -> void:
 	_yaw = _target_yaw()
 	_pitch = _target_pitch()
 	_focus = _target_focus()

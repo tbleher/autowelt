@@ -63,6 +63,7 @@ var _driven_wheels := 2
 @onready var _rest_length: float = $WheelFrontLeft.wheel_rest_length
 @onready var _model: CarModel = $Model
 @onready var _siren: Siren = $Siren
+@onready var _ground: WheelGround = $WheelGround
 @onready var _wheelbase: float = absf($WheelFrontLeft.position.z - $WheelRearLeft.position.z)
 
 
@@ -96,6 +97,20 @@ func _physics_process(delta: float) -> void:
 	_update_water(delta)
 	_update_steering(delta)
 	_update_pedals()
+
+
+## Moves the car to its start in a new world, which is also where it returns to
+## after falling off.
+func enter_world(world: Node3D, start: Transform3D) -> void:
+	_ground.find_terrain(world)
+	# The old water is gone and can no longer tell that the car has left it.
+	water_depth = 0.0
+	_sunk_time = 0.0
+	_dry_time = 0.0
+	_start_transform = start
+	_dry_transform = start
+	_newest_dry_transform = start
+	_place_at(start)
 
 
 ## Switches to another vehicle, even while driving.
