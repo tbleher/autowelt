@@ -1,13 +1,13 @@
 class_name TireSound
 extends Node3D
-## Tyre noise: rolling on dirt or grass, plus loose ground when sliding.
+## Tyre noise: rolling on hard or soft ground, plus loose ground when sliding.
 
 @export_range(-40, 6, 0.5, "suffix:dB") var rolling_volume_db := -7.0
 @export_range(-40, 6, 0.5, "suffix:dB") var skid_volume_db := -3.0
 ## Speed at which the rolling noise reaches full volume.
 @export_range(20, 200, 5, "suffix:km/h") var full_volume_speed_kmh := 90.0
 
-var grass := 0.0
+var softness := 0.0
 var skid := 0.0
 
 var _contact := 0.0
@@ -21,30 +21,30 @@ var _contact := 0.0
 
 func _physics_process(delta: float) -> void:
 	var touching := 0
-	var on_grass := 0
+	var on_soft := 0
 	var slide := 0.0
 	for wheel in _ground.wheels:
 		if not wheel.touching:
 			continue
 		touching += 1
-		if wheel.on_grass:
-			on_grass += 1
+		if wheel.soft:
+			on_soft += 1
 		slide = maxf(slide, wheel.slide)
 
 	var blend := 1.0 - exp(-12.0 * delta)
 	_contact = lerpf(_contact, float(touching) / _ground.wheels.size(), blend)
 	skid = lerpf(skid, slide, blend)
 	if touching > 0:
-		grass = lerpf(grass, float(on_grass) / touching, blend)
+		softness = lerpf(softness, float(on_soft) / touching, blend)
 
 	var speed := _car.linear_velocity.length() * 3.6
 	var pace := clampf(speed / full_volume_speed_kmh, 0.0, 1.0)
 	var rolling := db_to_linear(rolling_volume_db) * pow(pace, 0.8) * _contact
-	_dirt_player.volume_linear = rolling * sqrt(1.0 - grass)
-	_grass_player.volume_linear = rolling * sqrt(grass) * 0.8
+	_dirt_player.volume_linear = rolling * sqrt(1.0 - softness)
+	_grass_player.volume_linear = rolling * sqrt(softness) * 0.8
 	_skid_player.volume_linear = db_to_linear(skid_volume_db) * skid
 
 	_dirt_player.pitch_scale = lerpf(0.65, 1.25, pace)
 	_grass_player.pitch_scale = lerpf(0.7, 1.2, pace)
 	# Sliding on grass sounds duller than on dirt.
-	_skid_player.pitch_scale = lerpf(0.8, 1.1, pace) * lerpf(1.0, 0.75, grass)
+	_skid_player.pitch_scale = lerpf(0.8, 1.1, pace) * lerpf(1.0, 0.75, softness)

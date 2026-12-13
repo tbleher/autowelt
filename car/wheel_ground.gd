@@ -1,18 +1,25 @@
 class_name WheelGround
 extends Node
-## Works out what each wheel is doing: touching the ground, on grass, sliding.
+## Works out what each wheel is doing: touching, on what ground, sliding.
 ## The tyre noise and the dust both read this.
 
 class WheelInfo:
 	var node: VehicleWheel3D
 	var touching := false
-	var on_grass := false
+	var ground: int = Ground.DIRT
+	var soft := false
+	var dusty := true
 	## How much the wheel slides, from 0 to 1.
 	var slide := 0.0
 	var contact_point := Vector3.ZERO
 
-## Painted terrain texture that counts as grass (see world/terrain_assets.tres).
-const GRASS_TEXTURE := 1
+## Terrain textures by number, as listed in world/terrain_assets.tres.
+enum Ground { ROCK, GRASS, DIRT, SAND, GRAVEL, MUD, FOREST, SNOW, COBBLESTONE, ASPHALT }
+
+## Ground that rustles softly instead of crunching.
+const SOFT: Array[int] = [Ground.GRASS, Ground.FOREST, Ground.SNOW]
+## Ground that throws up dust.
+const DUSTY: Array[int] = [Ground.DIRT, Ground.SAND, Ground.GRAVEL]
 ## Unpainted terrain is grass, except where it is steep enough to show rock.
 const ROCK_NORMAL_Y := 0.75
 
@@ -45,7 +52,9 @@ func _physics_process(_delta: float) -> void:
 		wheel.slide = 0.0
 		if wheel.touching:
 			wheel.contact_point = wheel.node.get_contact_point()
-			wheel.on_grass = _is_grass(wheel.contact_point)
+			wheel.ground = _get_ground(wheel.contact_point)
+			wheel.soft = wheel.ground in SOFT
+			wheel.dusty = wheel.ground in DUSTY
 			wheel.slide = _get_slide(wheel.node)
 
 
@@ -64,15 +73,16 @@ func _get_slide(wheel: VehicleWheel3D) -> float:
 	return clampf(slide, 0.0, 1.0)
 
 
-func _is_grass(point: Vector3) -> bool:
+## Without a terrain, as in the test world, everything counts as dirt.
+func _get_ground(point: Vector3) -> int:
 	if not is_instance_valid(_terrain):
-		return false
+		return Ground.DIRT
 	var data := _terrain.data
 	if data.get_control_auto(point):
-		return data.get_normal(point).y > ROCK_NORMAL_Y
+		return Ground.GRASS if data.get_normal(point).y > ROCK_NORMAL_Y else Ground.ROCK
 	var base := data.get_control_base_id(point)
 	var overlay := data.get_control_overlay_id(point)
-	return (overlay if data.get_control_blend(point) > 0.5 else base) == GRASS_TEXTURE
+	return overlay if data.get_control_blend(point) > 0.5 else base
 
 
 func _find_terrain() -> void:

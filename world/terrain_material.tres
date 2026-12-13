@@ -1,12 +1,12 @@
-[gd_resource type="Terrain3DMaterial" format=3]
+[gd_resource type="Terrain3DMaterial" format=3 uid="uid://dgmd1mf4vg8x4"]
 
-[ext_resource type="Shader" path="res://addons/terrain_3d/extras/shaders/lightweight.gdshader" id="1_light"]
+[ext_resource type="Shader" uid="uid://bbx2xhanpq5l3" path="res://addons/terrain_3d/extras/shaders/lightweight.gdshader" id="1_light"]
 
-[sub_resource type="Gradient" id="Gradient_8qmii"]
+[sub_resource type="Gradient" id="Gradient_cg3rl"]
 offsets = PackedFloat32Array(0.2, 1)
 colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_cg3rl"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_csunc"]
 noise_type = 2
 frequency = 0.03
 cellular_jitter = 3.0
@@ -18,38 +18,35 @@ domain_warp_fractal_type = 2
 domain_warp_fractal_lacunarity = 1.5
 domain_warp_fractal_gain = 1.0
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_csunc"]
-noise = SubResource("FastNoiseLite_cg3rl")
-color_ramp = SubResource("Gradient_8qmii")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_kre2a"]
+noise = SubResource("FastNoiseLite_csunc")
+color_ramp = SubResource("Gradient_cg3rl")
 seamless = true
 
 [resource]
 _shader_parameters = {
 &"auto_base_texture": 0,
-&"auto_height_reduction": null,
+&"auto_height_reduction": 0.1,
 &"auto_overlay_texture": 1,
 &"auto_shader": null,
-&"auto_slope": 0.45,
-&"bias_distance": null,
-&"blend_sharpness": null,
-&"depth_blur": null,
-&"distant_normal_scale": null,
-&"flat_terrain_normals": null,
+&"auto_slope": 1.0,
+&"blend_sharpness": 0.5,
+&"flat_terrain_normals": false,
 &"general_uniforms": null,
-&"ground_level": null,
+&"ground_level": 0.0,
 &"macro_variation": null,
-&"macro_variation1": null,
-&"macro_variation2": null,
-&"macro_variation_slope": null,
-&"mipmap_bias": null,
-&"mipmaps": null,
-&"noise1_angle": null,
-&"noise1_offset": null,
-&"noise1_scale": null,
-&"noise2_scale": null,
-&"noise_texture": SubResource("NoiseTexture2D_csunc"),
+&"macro_variation1": Color(1, 1, 1, 1),
+&"macro_variation2": Color(1, 1, 1, 1),
+&"macro_variation_enabled": true,
+&"macro_variation_slope": 0.333,
+&"noise1_angle": 0.0,
+&"noise1_offset": Vector2(0.5, 0.5),
+&"noise1_scale": 0.04,
+&"noise2_scale": 0.076,
+&"noise_texture": SubResource("NoiseTexture2D_kre2a"),
 &"private": null,
-&"region_blend": null
+&"region_blend": 0.25,
+&"textures_enabled": true
 }
 world_background = 0
 auto_shader_enabled = true

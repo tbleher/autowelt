@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ciwvw0m2h3wqq"]
 
-[ext_resource type="Terrain3DMaterial" path="res://world/terrain_material.tres" id="1_utja4"]
-[ext_resource type="Terrain3DAssets" path="res://world/terrain_assets.tres" id="2_ng6x1"]
+[ext_resource type="Terrain3DMaterial" uid="uid://dgmd1mf4vg8x4" path="res://world/terrain_material.tres" id="1_utja4"]
+[ext_resource type="Terrain3DAssets" uid="uid://c7c2tbvn4b0jb" path="res://world/terrain_assets.tres" id="2_ng6x1"]
 [ext_resource type="PackedScene" path="res://nature/pine.tscn" id="3_ubsog"]
 [ext_resource type="PackedScene" path="res://nature/leafy_tree.tscn" id="4_npnbv"]
 
@@ -37,7 +37,6 @@ collision_mode = 3
 cast_shadows = 0
 displacement_sharpness = 0.5
 top_level = true
-metadata/_edit_lock_ = true
 
 [node name="Trees" type="Node3D" parent="." unique_id=302015201]
 

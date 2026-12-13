@@ -13,3 +13,24 @@ https://ambientcg.com/view?id=Rock023
 
 Dirt:
 Derived from Ground037 (recoloured)
+
+Sand:
+https://ambientcg.com/view?id=Ground054
+
+Gravel:
+https://ambientcg.com/view?id=Gravel022
+
+Mud:
+https://ambientcg.com/view?id=Ground050
+
+Forest Floor:
+https://ambientcg.com/view?id=Ground023
+
+Snow:
+https://ambientcg.com/view?id=Snow010A
+
+Cobblestone:
+https://ambientcg.com/view?id=PavingStones070
+
+Asphalt:
+https://ambientcg.com/view?id=Asphalt031

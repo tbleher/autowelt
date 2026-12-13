@@ -1,10 +1,24 @@
-[gd_resource type="Terrain3DAssets" format=3]
+[gd_resource type="Terrain3DAssets" format=3 uid="uid://c7c2tbvn4b0jb"]
 
-[ext_resource type="Texture2D" path="res://world/textures/rock023_alb_ht.png" id="1_10gbh"]
-[ext_resource type="Texture2D" path="res://world/textures/rock023_nrm_rgh.png" id="2_j7uo7"]
-[ext_resource type="Texture2D" path="res://world/textures/ground037_alb_ht.png" id="3_pc8ht"]
-[ext_resource type="Texture2D" path="res://world/textures/ground037_nrm_rgh.png" id="4_xi0fr"]
-[ext_resource type="Texture2D" path="res://world/textures/dirt_alb_ht.png" id="5_dirt"]
+[ext_resource type="Texture2D" uid="uid://c88j3oj0lf6om" path="res://world/textures/rock023_alb_ht.png" id="1_10gbh"]
+[ext_resource type="Texture2D" uid="uid://dabyathlpy04p" path="res://world/textures/rock023_nrm_rgh.png" id="2_j7uo7"]
+[ext_resource type="Texture2D" uid="uid://ddprscrpsofah" path="res://world/textures/ground037_alb_ht.png" id="3_pc8ht"]
+[ext_resource type="Texture2D" uid="uid://g80pbqtklcws" path="res://world/textures/ground037_nrm_rgh.png" id="4_xi0fr"]
+[ext_resource type="Texture2D" uid="uid://b6p4oaxu0bdh6" path="res://world/textures/dirt_alb_ht.png" id="5_dirt"]
+[ext_resource type="Texture2D" path="res://world/textures/ground054_alb_ht.webp" id="sand_a"]
+[ext_resource type="Texture2D" path="res://world/textures/ground054_nrm_rgh.webp" id="sand_n"]
+[ext_resource type="Texture2D" path="res://world/textures/gravel022_alb_ht.webp" id="gravel_a"]
+[ext_resource type="Texture2D" path="res://world/textures/gravel022_nrm_rgh.webp" id="gravel_n"]
+[ext_resource type="Texture2D" path="res://world/textures/ground050_alb_ht.webp" id="mud_a"]
+[ext_resource type="Texture2D" path="res://world/textures/ground050_nrm_rgh.webp" id="mud_n"]
+[ext_resource type="Texture2D" path="res://world/textures/ground023_alb_ht.webp" id="forest_floor_a"]
+[ext_resource type="Texture2D" path="res://world/textures/ground023_nrm_rgh.webp" id="forest_floor_n"]
+[ext_resource type="Texture2D" path="res://world/textures/snow010a_alb_ht.webp" id="snow_a"]
+[ext_resource type="Texture2D" path="res://world/textures/snow010a_nrm_rgh.webp" id="snow_n"]
+[ext_resource type="Texture2D" path="res://world/textures/pavingstones070_alb_ht.webp" id="cobblestone_a"]
+[ext_resource type="Texture2D" path="res://world/textures/pavingstones070_nrm_rgh.webp" id="cobblestone_n"]
+[ext_resource type="Texture2D" path="res://world/textures/asphalt031_alb_ht.webp" id="asphalt_a"]
+[ext_resource type="Texture2D" path="res://world/textures/asphalt031_nrm_rgh.webp" id="asphalt_n"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fatay"]
 transparency = 4
@@ -51,6 +65,70 @@ ao_strength = 1.0
 uv_scale = 0.13
 detiling_rotation = 0.16
 
+[sub_resource type="Terrain3DTextureAsset" id="Tex_sand"]
+name = "Sand"
+id = 3
+albedo_texture = ExtResource("sand_a")
+normal_texture = ExtResource("sand_n")
+ao_strength = 1.0
+uv_scale = 0.12
+detiling_rotation = 0.16
+
+[sub_resource type="Terrain3DTextureAsset" id="Tex_gravel"]
+name = "Gravel"
+id = 4
+albedo_texture = ExtResource("gravel_a")
+normal_texture = ExtResource("gravel_n")
+ao_strength = 1.0
+uv_scale = 0.2
+detiling_rotation = 0.16
+
+[sub_resource type="Terrain3DTextureAsset" id="Tex_mud"]
+name = "Mud"
+id = 5
+albedo_texture = ExtResource("mud_a")
+normal_texture = ExtResource("mud_n")
+ao_strength = 1.0
+uv_scale = 0.12
+detiling_rotation = 0.16
+
+[sub_resource type="Terrain3DTextureAsset" id="Tex_forest_floor"]
+name = "Forest Floor"
+id = 6
+albedo_texture = ExtResource("forest_floor_a")
+normal_texture = ExtResource("forest_floor_n")
+ao_strength = 1.0
+uv_scale = 0.15
+detiling_rotation = 0.16
+
+[sub_resource type="Terrain3DTextureAsset" id="Tex_snow"]
+name = "Snow"
+id = 7
+albedo_color = Color(0.8, 0.82, 0.86, 1)
+albedo_texture = ExtResource("snow_a")
+normal_texture = ExtResource("snow_n")
+ao_strength = 1.0
+uv_scale = 0.1
+detiling_rotation = 0.16
+
+[sub_resource type="Terrain3DTextureAsset" id="Tex_cobblestone"]
+name = "Cobblestone"
+id = 8
+albedo_texture = ExtResource("cobblestone_a")
+normal_texture = ExtResource("cobblestone_n")
+ao_strength = 1.0
+uv_scale = 0.2
+
+[sub_resource type="Terrain3DTextureAsset" id="Tex_asphalt"]
+name = "Asphalt"
+id = 9
+albedo_color = Color(0.6, 0.6, 0.62, 1)
+albedo_texture = ExtResource("asphalt_a")
+normal_texture = ExtResource("asphalt_n")
+ao_strength = 1.0
+uv_scale = 0.2
+detiling_rotation = 0.16
+
 [resource]
 mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_ifo8h")])
-texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_froj2"), SubResource("Terrain3DTextureAsset_daovf"), SubResource("Terrain3DTextureAsset_pv6bb")])
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_froj2"), SubResource("Terrain3DTextureAsset_daovf"), SubResource("Terrain3DTextureAsset_pv6bb"), SubResource("Tex_sand"), SubResource("Tex_gravel"), SubResource("Tex_mud"), SubResource("Tex_forest_floor"), SubResource("Tex_snow"), SubResource("Tex_cobblestone"), SubResource("Tex_asphalt")])
