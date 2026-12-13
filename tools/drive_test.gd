@@ -42,6 +42,10 @@ func _run() -> void:
 		await physics_frame
 	if LEVELS.has(route):
 		await (current_scene as Game).change_level(LEVELS[route])
+		# This drive follows the middle of the road; traffic_test.gd looks at traffic.
+		var traffic := current_scene.get_node_or_null("World/Traffic")
+		if traffic:
+			traffic.free()
 	_car = current_scene.get_node("Car")
 	_car.select_vehicle(model - 1)
 	var first := 0 if closed else 3

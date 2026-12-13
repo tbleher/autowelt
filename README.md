@@ -44,4 +44,10 @@ snapping with a step of 12 m to add more road; place it below `Track/Road`.
 The town works the same way with the parts in `world/town/parts`; put new ones
 anywhere below `Solid`. Shop signs are `Label3D` nodes below `Signs`.
 
+Traffic follows the `Path3D` routes below `Traffic`. To add one, copy a route,
+drag its points (keep to the right-hand lane) and list one model per car under
+`Models`. Where routes meet there must be a `Junction` (below
+`Solid/Junctions`); with `TrafficLight` children it gets working lights, whose
+times are set on the junction.
+
 Third-party work is listed in [CREDITS.md](CREDITS.md).

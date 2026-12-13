@@ -30,6 +30,7 @@ changed, update it in the same commit.
 - `world/hills_world.tscn`: the first level (Terrain3D).
 - `world/race_track/`: the second level, built from Kenney's Racing Kit.
 - `world/town/`: the third level, built from Kenney's City Kits.
+- `world/traffic/`: routes, cars, junctions and traffic lights for any flat level.
 - `world/test_world.tscn`: flat test area without Terrain3D; everything must also
   work there.
 - `world/terrain_data/`, `terrain_assets.tres`, `terrain_material.tres`: Terrain3D.
@@ -88,6 +89,16 @@ changed, update it in the same commit.
 - House and shop palettes are defined in `make_town_parts.py`; one model always
   has the same colours.
 
+### Traffic
+- Cars follow fixed, closed `TrafficRoute` paths (editable in the editor) instead
+  of a road graph with random turns: simpler, and enough for a few cars.
+- `TrafficCar` is a `RigidBody3D` gliding on a level plane, so that the player can
+  push it away, but without the cost of a real vehicle. Routes must be flat.
+- `Junction` decides who may enter: green light and no car on a way that touches
+  the own one, first come, first served. Every place where routes cross needs one.
+- `TrafficLight` faces traffic along its +X; `Junction` sets what it shows.
+- The player is found through the group `player`.
+
 ### Terrain (Terrain3D 1.1.0)
 - The ID of a texture in `terrain_assets.tres` must match
   `WheelGround.Ground`. Append new textures at the end; never reorder.
@@ -101,7 +112,7 @@ changed, update it in the same commit.
 - Track and road are part of the terrain (height and paint), not objects.
 
 ### Physics layers
-- 1 ground, 2 trees. The camera ignores trees, or it would jump at every trunk.
+- 1 ground, 2 trees, 3 traffic. The camera ignores trees, or it would jump at every trunk.
 
 ### Performance
 - The reference machine has an Intel UHD 630. The goal is about 60 fps (16 ms)
@@ -124,6 +135,9 @@ $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- town
 Add `car=4` to drive another model. Each prints PASS or FAIL. The track takes
 about 98 s of game time, the road 69 s, the race track 46 s and the
 town 101 s (at a lower speed, because of its tight corners).
+
+`$G --headless --fixed-fps 60 --path . -s tools/traffic_test.gd` watches the traffic
+for crashes, ignored red lights and cars on the pavement. The drive test removes it.
 
 A fresh clone must be imported once (`--import` or opening the editor) before the
 game can run: `.godot/` is not committed, and without it Terrain3D is not loaded.

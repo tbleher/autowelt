@@ -413,6 +413,7 @@ next_level={
 
 3d_physics/layer_1="Ground"
 3d_physics/layer_2="Trees"
+3d_physics/layer_3="Traffic"
 
 [physics]
 

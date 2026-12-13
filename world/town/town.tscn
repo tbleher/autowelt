@@ -58,9 +58,12 @@
 [ext_resource type="PackedScene" path="res://car/model/hatchback-sports.glb" id="56_6ktos"]
 [ext_resource type="PackedScene" path="res://world/town/parts/roads/road-sign-stop.glb" id="57_1yr47"]
 [ext_resource type="PackedScene" path="res://world/town/parts/roads/light-curved.glb" id="58_fp0wj"]
-[ext_resource type="PackedScene" path="res://world/town/parts/roads/traffic-light.glb" id="59_qemtm"]
+[ext_resource type="Script" path="res://world/traffic/junction.gd" id="59_vw5l8"]
+[ext_resource type="PackedScene" path="res://world/traffic/traffic_light.tscn" id="60_lubh6"]
 [ext_resource type="PackedScene" path="res://nature/pine.tscn" id="60_xiwcm"]
 [ext_resource type="PackedScene" path="res://nature/leafy_tree.tscn" id="61_6dhbi"]
+[ext_resource type="Script" path="res://world/traffic/traffic_route.gd" id="63_gfc5m"]
+[ext_resource type="PackedScene" path="res://car/model/taxi.glb" id="64_yp548"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_8roxi"]
 sky_top_color = Color(0.25, 0.45, 0.75, 1)
@@ -107,6 +110,38 @@ size = Vector2(33.6, 19.2)
 [sub_resource type="PlaneMesh" id="PlaneMesh_12onn"]
 material = SubResource("StandardMaterial3D_o5jkv")
 size = Vector2(33.6, 19.2)
+
+[sub_resource type="Curve3D" id="Curve3D_pubsr"]
+closed = true
+_data = {
+"points": PackedVector3Array(0, 0, 3.6000001, 0, 0, -3.64518, -117.600006, 0.06, 9, -3.64518, 0, 0, 3.6000001, 0, 0, -111, 0.06, 2.4, -2.4, 0, 0, 2.4, 0, 0, -15, 0.06, 2.4, -1.6970565, 0, -1.697056, 1.6970565, 0, 1.697056, -6.3639603, 0.06, 6.363962, -2.4, 0, 2.8619715e-08, 2.4, 0, -2.8619715e-08, 1.0732392e-07, 0.06, 9, -1.6970565, 0, 1.697056, 1.6970565, 0, -1.697056, 6.3639603, 0.06, 6.363962, -2.4, 0, 0, 2.4, 0, 0, 15, 0.06, 2.4, -3.6000001, 0, 0, 2.3196597, 0, 0, 53.4, 0.06, 2.4, 0, 0, -2.3196597, 0, 0, 3.6000001, 57.600002, 0.06, 6.6000004, 0, 0, -3.6000001, 0, 0, 2.3196597, 57.600002, 0.06, 65.4, 2.3196597, 0, 0, -3.6000001, 0, 0, 53.4, 0.06, 69.600006, 3.6000001, 0, 0, -8.615879, 0, 0, -102, 0.06, 69.600006, 0, 0, 8.615879, 0, 0, -3.6000001, -117.600006, 0.06, 54),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 13
+
+[sub_resource type="Curve3D" id="Curve3D_0kxlu"]
+closed = true
+_data = {
+"points": PackedVector3Array(0, 0, -3.6000001, 0, 0, 3.64518, 57.600002, 0.06, -9, 3.64518, 0, 0, -3.6000001, 0, 0, 51, 0.06, -2.4, 2.4, 0, 0, -2.4, 0, 0, 15, 0.06, -2.4, 1.6970563, 0, 1.6970563, -1.6970563, 0, -1.6970563, 6.3639607, 0.06, -6.3639607, 2.4, 0, -1.04907336e-07, -2.4, 0, 1.04907336e-07, -3.9340247e-07, 0.06, -9, 1.6970563, 0, -1.6970563, -1.6970563, 0, 1.6970563, -6.3639607, 0.06, -6.3639607, 2.4, 0, 0, -2.4, 0, 0, -15, 0.06, -2.4, 3.6000001, 0, 0, -2.3196597, 0, 0, -53.4, 0.06, -2.4, 0, 0, 2.3196597, 0, 0, -3.6000001, -57.600002, 0.06, -6.6000004, 0, 0, 3.6000001, 0, 0, -2.3196597, -57.600002, 0.06, -65.4, -2.3196597, 0, 0, 3.6000001, 0, 0, -53.4, 0.06, -69.600006, -3.6000001, 0, 0, 2.3196597, 0, 0, 53.4, 0.06, -69.600006, 0, 0, -2.3196597, 0, 0, 3.6000001, 57.600002, 0.06, -65.4),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 13
+
+[sub_resource type="Curve3D" id="Curve3D_wjq4i"]
+closed = true
+_data = {
+"points": PackedVector3Array(-3.6000001, 0, 0, 11.26692, 0, 0, 174.00002, 0.06, 2.4, 0, 0, 11.26692, 0, 0, -3.6000001, 194.40001, 0.06, -18, 0, 0, 3.6000001, 0, 0, -11.26692, 194.40001, 0.06, -126, 11.26692, 0, 0, -3.6000001, 0, 0, 174.00002, 0.06, -146.4, 3.6000001, 0, 0, -11.26692, 0, 0, 18, 0.06, -146.4, 0, 0, -11.26692, 0, 0, 3.6000001, -2.4, 0.06, -126, 0, 0, -2.4, 0, 0, 2.4, -2.4, 0.06, -15, 1.6970563, 0, -1.6970563, -1.6970563, 0, 1.6970563, -6.3639607, 0.06, -6.3639607, -2.0981467e-07, 0, -2.4, 2.0981467e-07, 0, 2.4, -9, 0.06, 7.8680495e-07, -1.6970562, 0, -1.6970563, 1.6970562, 0, 1.6970563, -6.363961, 0.06, 6.3639607, -2.4, 0, 2.8619715e-08, 2.4, 0, -2.8619715e-08, 1.0732392e-07, 0.06, 9, -1.6970565, 0, 1.697056, 1.6970565, 0, -1.697056, 6.3639603, 0.06, 6.363962, -2.4, 0, 0, 2.4, 0, 0, 15, 0.06, 2.4),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 13
+
+[sub_resource type="Curve3D" id="Curve3D_tpl31"]
+closed = true
+_data = {
+"points": PackedVector3Array(-3.6000001, 0, 0, 11.26692, 0, 0, 102, 0.06, 74.399994, 0, 0, 11.26692, 0, 0, -3.6000001, 122.399994, 0.06, 54, 0, 0, 3.6000001, 0, 0, -11.26692, 122.399994, 0.06, -54, 11.26692, 0, 0, -3.6000001, 0, 0, 102, 0.06, -74.399994, 3.6000001, 0, 0, -11.26692, 0, 0, -102, 0.06, -74.399994, 0, 0, -11.26692, 0, 0, 3.6000001, -122.399994, 0.06, -54, 0, 0, -3.6000001, 0, 0, 11.26692, -122.399994, 0.06, 54, -11.26692, 0, 0, 3.6000001, 0, 0, -102, 0.06, 74.399994),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 8
 
 [node name="Town" type="Node3D" unique_id=151502805]
 script = ExtResource("1_i40v2")
@@ -931,55 +966,55 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 132, 0, 48)
 [node name="ParkedCars" type="Node3D" parent="Solid" unique_id=11559202]
 
 [node name="Firetruck" parent="Solid/ParkedCars" unique_id=611334214 instance=ExtResource("51_jhjdj")]
-transform = Transform3D(-1.45, 0, 0, 0, 1.4, 0, 0, 0, -1.55, 84.5, 0.44, 20.699999)
+transform = Transform3D(-1.45, 0, 0, 0, 1.4, 0, 0, 0, -1.55, 84.5, 0.05, 20.699999)
 
 [node name="Firetruck2" parent="Solid/ParkedCars" unique_id=1792623703 instance=ExtResource("51_jhjdj")]
-transform = Transform3D(-1.45, 0, 0, 0, 1.4, 0, 0, 0, -1.55, 90, 0.44, 20.699999)
+transform = Transform3D(-1.45, 0, 0, 0, 1.4, 0, 0, 0, -1.55, 90, 0.05, 20.699999)
 
 [node name="Ambulance" parent="Solid/ParkedCars" unique_id=1906077215 instance=ExtResource("52_bptyw")]
-transform = Transform3D(-1.45, 0, 0, 0, 1.4, 0, 0, 0, -1.55, 95.5, 0.44, 20.699999)
+transform = Transform3D(-1.45, 0, 0, 0, 1.4, 0, 0, 0, -1.55, 95.5, 0.05, 20.699999)
 
 [node name="Police" parent="Solid/ParkedCars" unique_id=265045447 instance=ExtResource("53_fsbkg")]
-transform = Transform3D(1.45, 0, 0, 0, 1.4, 0, 0, 0, 1.55, -94, 0.44, -20.699999)
+transform = Transform3D(1.45, 0, 0, 0, 1.4, 0, 0, 0, 1.55, -94, 0.05, -20.699999)
 
 [node name="Police2" parent="Solid/ParkedCars" unique_id=110455069 instance=ExtResource("53_fsbkg")]
-transform = Transform3D(1.45, 0, 0, 0, 1.4, 0, 0, 0, 1.55, -90, 0.44, -20.699999)
+transform = Transform3D(1.45, 0, 0, 0, 1.4, 0, 0, 0, 1.55, -90, 0.05, -20.699999)
 
 [node name="Police3" parent="Solid/ParkedCars" unique_id=1550581806 instance=ExtResource("53_fsbkg")]
-transform = Transform3D(1.45, 0, 0, 0, 1.4, 0, 0, 0, 1.55, -86, 0.44, -20.699999)
+transform = Transform3D(1.45, 0, 0, 0, 1.4, 0, 0, 0, 1.55, -86, 0.05, -20.699999)
 
 [node name="Ambulance2" parent="Solid/ParkedCars" unique_id=1073613923 instance=ExtResource("52_bptyw")]
-transform = Transform3D(-1.45, 0, 0, 0, 1.4, 0, 0, 0, -1.55, -95, 0.44, 20.699999)
+transform = Transform3D(-1.45, 0, 0, 0, 1.4, 0, 0, 0, -1.55, -95, 0.05, 20.699999)
 
 [node name="Ambulance3" parent="Solid/ParkedCars" unique_id=1180137437 instance=ExtResource("52_bptyw")]
-transform = Transform3D(-1.45, 0, 0, 0, 1.4, 0, 0, 0, -1.55, -90, 0.44, 20.699999)
+transform = Transform3D(-1.45, 0, 0, 0, 1.4, 0, 0, 0, -1.55, -90, 0.05, 20.699999)
 
 [node name="Truck" parent="Solid/ParkedCars" unique_id=261766687 instance=ExtResource("54_1jske")]
-transform = Transform3D(1.45, 0, 0, 0, 1.4, 0, 0, 0, 1.55, -12, 0.44, 61.4)
+transform = Transform3D(1.45, 0, 0, 0, 1.4, 0, 0, 0, 1.55, -12, 0.099999994, 61.4)
 
 [node name="Suv" parent="Solid/ParkedCars" unique_id=366073899 instance=ExtResource("55_u6der")]
-transform = Transform3D(1.45, 0, 0, 0, 1.4, 0, 0, 0, 1.55, -72, 0.44, 61.4)
+transform = Transform3D(1.45, 0, 0, 0, 1.4, 0, 0, 0, 1.55, -72, 0.099999994, 61.4)
 
 [node name="HatchbackSports" parent="Solid/ParkedCars" unique_id=194457112 instance=ExtResource("56_6ktos")]
-transform = Transform3D(0, 0, -1.55, 0, 1.4, 0, 1.45, 0, 0, -49.4, 0.44, 24)
+transform = Transform3D(0, 0, -1.55, 0, 1.4, 0, 1.45, 0, 0, -49.4, 0.099999994, 24)
 
 [node name="HatchbackSports2" parent="Solid/ParkedCars" unique_id=1605825059 instance=ExtResource("56_6ktos")]
-transform = Transform3D(-1.45, 0, 0, 0, 1.4, 0, 0, 0, -1.55, -24, 0.44, -61.4)
+transform = Transform3D(-1.45, 0, 0, 0, 1.4, 0, 0, 0, -1.55, -24, 0.099999994, -61.4)
 
 [node name="Truck2" parent="Solid/ParkedCars" unique_id=1505447131 instance=ExtResource("54_1jske")]
-transform = Transform3D(0, 0, -1.55, 0, 1.4, 0, 1.45, 0, 0, -70.6, 0.44, -24)
+transform = Transform3D(0, 0, -1.55, 0, 1.4, 0, 1.45, 0, 0, -70.6, 0.099999994, -24)
 
 [node name="Truck3" parent="Solid/ParkedCars" unique_id=1657019271 instance=ExtResource("54_1jske")]
-transform = Transform3D(-1.45, 0, 0, 0, 1.4, 0, 0, 0, -1.55, 84, 0.44, 82.6)
+transform = Transform3D(-1.45, 0, 0, 0, 1.4, 0, 0, 0, -1.55, 84, 0.099999994, 82.6)
 
 [node name="HatchbackSports3" parent="Solid/ParkedCars" unique_id=1294652136 instance=ExtResource("56_6ktos")]
-transform = Transform3D(1.45, 0, 0, 0, 1.4, 0, 0, 0, 1.55, 72, 0.44, -82.6)
+transform = Transform3D(1.45, 0, 0, 0, 1.4, 0, 0, 0, 1.55, 72, 0.099999994, -82.6)
 
 [node name="Suv2" parent="Solid/ParkedCars" unique_id=232286419 instance=ExtResource("55_u6der")]
-transform = Transform3D(0, 0, -1.55, 0, 1.4, 0, 1.45, 0, 0, 49.4, 0.44, 108)
+transform = Transform3D(0, 0, -1.55, 0, 1.4, 0, 1.45, 0, 0, 49.4, 0.099999994, 108)
 
 [node name="Suv3" parent="Solid/ParkedCars" unique_id=437170895 instance=ExtResource("55_u6der")]
-transform = Transform3D(0, 0, -1.55, 0, 1.4, 0, 1.45, 0, 0, 130.6, 0.44, 48)
+transform = Transform3D(0, 0, -1.55, 0, 1.4, 0, 1.45, 0, 0, 130.6, 0.099999994, 48)
 
 [node name="StreetFurniture" type="Node3D" parent="Solid" unique_id=338225564]
 
@@ -988,18 +1023,6 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -114.479996, 0.12, -5.52)
 
 [node name="LightCurved" parent="Solid/StreetFurniture" unique_id=877422869 instance=ExtResource("58_fp0wj")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -72, 0.12, -5.46)
-
-[node name="TrafficLight" parent="Solid/StreetFurniture" unique_id=1626689525 instance=ExtResource("59_qemtm")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -54.48, 0.12, -5.52)
-
-[node name="TrafficLight2" parent="Solid/StreetFurniture" unique_id=1177845338 instance=ExtResource("59_qemtm")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.520004, 0.12, 5.52)
-
-[node name="TrafficLight3" parent="Solid/StreetFurniture" unique_id=1683294728 instance=ExtResource("59_qemtm")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -54.48, 0.12, 5.52)
-
-[node name="TrafficLight4" parent="Solid/StreetFurniture" unique_id=444876965 instance=ExtResource("59_qemtm")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -65.520004, 0.12, -5.52)
 
 [node name="LightCurved2" parent="Solid/StreetFurniture" unique_id=1703421183 instance=ExtResource("58_fp0wj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48, 0.12, 5.46)
@@ -1012,18 +1035,6 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 24, 0.12, -5.46)
 
 [node name="LightCurved5" parent="Solid/StreetFurniture" unique_id=402756969 instance=ExtResource("58_fp0wj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48, 0.12, 5.46)
-
-[node name="TrafficLight5" parent="Solid/StreetFurniture" unique_id=1422083804 instance=ExtResource("59_qemtm")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 65.520004, 0.12, -5.52)
-
-[node name="TrafficLight6" parent="Solid/StreetFurniture" unique_id=1376467050 instance=ExtResource("59_qemtm")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.48, 0.12, 5.52)
-
-[node name="TrafficLight7" parent="Solid/StreetFurniture" unique_id=1286435603 instance=ExtResource("59_qemtm")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 65.520004, 0.12, 5.52)
-
-[node name="TrafficLight8" parent="Solid/StreetFurniture" unique_id=180980371 instance=ExtResource("59_qemtm")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 54.48, 0.12, -5.52)
 
 [node name="LightCurved6" parent="Solid/StreetFurniture" unique_id=1390638579 instance=ExtResource("58_fp0wj")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 72, 0.12, -5.46)
@@ -1165,6 +1176,77 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 65.46, 0.12, 84)
 
 [node name="LightCurved48" parent="Solid/StreetFurniture" unique_id=1453718566 instance=ExtResource("58_fp0wj")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 65.46, 0.12, 108)
+
+[node name="Junctions" type="Node3D" parent="Solid" unique_id=693628985]
+
+[node name="MainWest" type="Node3D" parent="Solid/Junctions" unique_id=1741934545]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 0)
+script = ExtResource("59_vw5l8")
+
+[node name="TrafficLight1" parent="Solid/Junctions/MainWest" unique_id=975452187 instance=ExtResource("60_lubh6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5.5200005, 0.12, -5.52)
+
+[node name="TrafficLight2" parent="Solid/Junctions/MainWest" unique_id=641027168 instance=ExtResource("60_lubh6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5200043, 0.12, 5.52)
+
+[node name="TrafficLight3" parent="Solid/Junctions/MainWest" unique_id=486563829 instance=ExtResource("60_lubh6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 5.5200005, 0.12, 5.52)
+
+[node name="TrafficLight4" parent="Solid/Junctions/MainWest" unique_id=1340765288 instance=ExtResource("60_lubh6")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -5.5200043, 0.12, -5.52)
+
+[node name="MainEast" type="Node3D" parent="Solid/Junctions" unique_id=1467851980]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 0)
+script = ExtResource("59_vw5l8")
+time_offset = 8.0
+
+[node name="TrafficLight1" parent="Solid/Junctions/MainEast" unique_id=1660386122 instance=ExtResource("60_lubh6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5.5200043, 0.12, -5.52)
+
+[node name="TrafficLight2" parent="Solid/Junctions/MainEast" unique_id=528452149 instance=ExtResource("60_lubh6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5200005, 0.12, 5.52)
+
+[node name="TrafficLight3" parent="Solid/Junctions/MainEast" unique_id=301690753 instance=ExtResource("60_lubh6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 5.5200043, 0.12, 5.52)
+
+[node name="TrafficLight4" parent="Solid/Junctions/MainEast" unique_id=893004444 instance=ExtResource("60_lubh6")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -5.5200005, 0.12, -5.52)
+
+[node name="Roundabout" type="Node3D" parent="Solid/Junctions" unique_id=849306949]
+script = ExtResource("59_vw5l8")
+radius = 14.0
+
+[node name="West" type="Node3D" parent="Solid/Junctions" unique_id=1712142781]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 0)
+script = ExtResource("59_vw5l8")
+
+[node name="East" type="Node3D" parent="Solid/Junctions" unique_id=1693839916]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 0)
+script = ExtResource("59_vw5l8")
+
+[node name="NorthWest" type="Node3D" parent="Solid/Junctions" unique_id=1051607132]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -72)
+script = ExtResource("59_vw5l8")
+
+[node name="North" type="Node3D" parent="Solid/Junctions" unique_id=1873495519]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -72)
+script = ExtResource("59_vw5l8")
+
+[node name="NorthEast" type="Node3D" parent="Solid/Junctions" unique_id=1542714310]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -72)
+script = ExtResource("59_vw5l8")
+
+[node name="SouthWest" type="Node3D" parent="Solid/Junctions" unique_id=745661662]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 72)
+script = ExtResource("59_vw5l8")
+
+[node name="South" type="Node3D" parent="Solid/Junctions" unique_id=1098733654]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 72)
+script = ExtResource("59_vw5l8")
+
+[node name="SouthEast" type="Node3D" parent="Solid/Junctions" unique_id=1234616663]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 72)
+script = ExtResource("59_vw5l8")
 
 [node name="Signs" type="Node3D" parent="." unique_id=1058779673]
 
@@ -2213,3 +2295,25 @@ transform = Transform3D(-0.59102994, 0, -0.7834435, 0, 0.98137665, 0, 0.7834435,
 
 [node name="Tree300" parent="Trees" unique_id=1133927695 instance=ExtResource("61_6dhbi")]
 transform = Transform3D(-0.6852115, 0, -0.38941652, 0, 0.788137, 0, 0.38941652, 0, -0.6852115, 33.494873, 0, 20.059662)
+
+[node name="Traffic" type="Node3D" parent="." unique_id=512966892]
+
+[node name="SouthLoop" type="Path3D" parent="Traffic" unique_id=559851127]
+curve = SubResource("Curve3D_pubsr")
+script = ExtResource("63_gfc5m")
+models = Array[PackedScene]([ExtResource("55_u6der"), ExtResource("64_yp548")])
+
+[node name="NorthLoop" type="Path3D" parent="Traffic" unique_id=96340713]
+curve = SubResource("Curve3D_0kxlu")
+script = ExtResource("63_gfc5m")
+models = Array[PackedScene]([ExtResource("54_1jske"), ExtResource("55_u6der")])
+
+[node name="CountryLoop" type="Path3D" parent="Traffic" unique_id=911648749]
+curve = SubResource("Curve3D_wjq4i")
+script = ExtResource("63_gfc5m")
+models = Array[PackedScene]([ExtResource("64_yp548"), ExtResource("56_6ktos")])
+
+[node name="RingRoad" type="Path3D" parent="Traffic" unique_id=149894993]
+curve = SubResource("Curve3D_tpl31")
+script = ExtResource("63_gfc5m")
+models = Array[PackedScene]([ExtResource("54_1jske"), ExtResource("53_fsbkg")])
