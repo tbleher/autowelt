@@ -1,0 +1,121 @@
+class_name Car
+extends VehicleBody3D
+## Drivable car. The front of the car points along its local +Z axis.
+
+@export_group("Engine")
+## Total drive force in newtons, shared by the driven wheels.
+@export_range(1000, 20000, 100) var max_engine_force := 7000.0
+@export_range(1000, 20000, 100) var max_reverse_force := 4000.0
+## Engine force fades to zero towards this speed.
+@export_range(20, 300, 5, "suffix:km/h") var top_speed_kmh := 130.0
+@export_range(5, 100, 5, "suffix:km/h") var top_reverse_speed_kmh := 35.0
+
+@export_group("Brakes")
+@export_range(1, 200, 1) var brake_strength := 40.0
+@export_range(1, 200, 1) var handbrake_strength := 60.0
+## Slight braking when no pedal is pressed.
+@export_range(0, 20, 0.5) var rolling_resistance := 3.0
+
+@export_group("Steering")
+## Maximum steering angle when driving slowly.
+@export_range(5, 50, 1, "suffix:°") var steer_angle_slow := 32.0
+## Cornering force allowed at speed, in multiples of gravity. The steering angle
+## shrinks with speed to stay within it. Higher turns tighter but may spin.
+@export_range(0.3, 3.0, 0.05, "suffix:g") var max_cornering := 1.2
+## How quickly the front wheels turn.
+@export_range(10, 300, 5, "suffix:°/s") var steer_speed := 90.0
+
+@export_group("Reset")
+## Falling below this height puts the car back at its starting point.
+@export var fall_height := -30.0
+
+var _start_transform: Transform3D
+
+@onready var _rear_wheels: Array[VehicleWheel3D] = [$WheelRearLeft, $WheelRearRight]
+@onready var _wheelbase: float = absf($WheelFrontLeft.position.z - $WheelRearLeft.position.z)
+
+
+func _ready() -> void:
+	_start_transform = global_transform
+
+
+func _physics_process(delta: float) -> void:
+	if global_position.y < fall_height:
+		_place_at(_start_transform)
+	elif Input.is_action_just_pressed("reset_car"):
+		_set_upright()
+
+	_update_steering(delta)
+	_update_pedals()
+
+
+## Signed speed along the car's nose in m/s; negative when reversing.
+func get_forward_speed() -> float:
+	return linear_velocity.dot(global_basis.z)
+
+
+func get_speed_kmh() -> float:
+	return absf(get_forward_speed()) * 3.6
+
+
+func _update_steering(delta: float) -> void:
+	# Cornering force is speed² / turn radius, and radius is wheelbase / tan(angle).
+	var speed := maxf(absf(get_forward_speed()), 1.0)
+	var grip_angle := atan(_wheelbase * max_cornering * 9.8 / (speed * speed))
+	var max_angle := minf(deg_to_rad(steer_angle_slow), grip_angle)
+	# Positive steering turns left.
+	var target := Input.get_axis("steer_right", "steer_left") * max_angle
+	steering = move_toward(steering, target, deg_to_rad(steer_speed) * delta)
+
+
+func _update_pedals() -> void:
+	var throttle := Input.get_action_strength("accelerate")
+	var reverse := Input.get_action_strength("brake_reverse")
+	var speed := get_forward_speed()
+	var force := 0.0
+	var braking := 0.0
+
+	# Each pedal brakes first if the car is still rolling the other way.
+	if throttle > 0.0:
+		if speed < -1.0:
+			braking = throttle * brake_strength
+		else:
+			force = throttle * max_engine_force * _power_left(speed, top_speed_kmh)
+	elif reverse > 0.0:
+		if speed > 1.0:
+			braking = reverse * brake_strength
+		else:
+			force = -reverse * max_reverse_force * _power_left(-speed, top_reverse_speed_kmh)
+	else:
+		braking = rolling_resistance
+
+	# Godot applies engine_force to every driven wheel separately.
+	engine_force = force / _rear_wheels.size()
+	brake = braking
+	if Input.is_action_pressed("handbrake"):
+		engine_force = 0.0
+		for wheel in _rear_wheels:
+			wheel.brake = handbrake_strength
+
+
+func _power_left(speed: float, limit_kmh: float) -> float:
+	var ratio := clampf(speed * 3.6 / limit_kmh, 0.0, 1.0)
+	return 1.0 - ratio * ratio
+
+
+## Puts the car back on its wheels where it is, keeping its direction.
+func _set_upright() -> void:
+	var forward := global_basis.z
+	forward.y = 0.0
+	if forward.length() < 0.1:
+		forward = _start_transform.basis.z
+	var upright := Basis.looking_at(forward, Vector3.UP, true)
+	_place_at(Transform3D(upright, global_position + Vector3.UP))
+
+
+func _place_at(new_transform: Transform3D) -> void:
+	global_transform = new_transform
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	steering = 0.0
+	reset_physics_interpolation()

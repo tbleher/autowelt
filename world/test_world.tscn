@@ -1,0 +1,169 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://world/grid.gdshader" id="1"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.25, 0.45, 0.75, 1)
+sky_horizon_color = Color(0.68, 0.77, 0.85, 1)
+ground_bottom_color = Color(0.3, 0.35, 0.3, 1)
+ground_horizon_color = Color(0.68, 0.77, 0.85, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+tonemap_mode = 2
+ssao_enabled = true
+
+[sub_resource type="ShaderMaterial" id="ground_mat"]
+shader = ExtResource("1")
+
+[sub_resource type="BoxShape3D" id="ground_shape"]
+size = Vector3(600, 2, 600)
+
+[sub_resource type="BoxMesh" id="ground_mesh"]
+material = SubResource("ground_mat")
+size = Vector3(600, 2, 600)
+
+[sub_resource type="StandardMaterial3D" id="ramp_mat"]
+albedo_color = Color(0.9, 0.6, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="block_mat"]
+albedo_color = Color(0.55, 0.6, 0.68, 1)
+
+[node name="TestWorld" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.766, 0.492, -0.413, 0, 0.643, 0.766, 0.643, -0.587, 0.492, 0, 30, 0)
+shadow_enabled = true
+directional_shadow_max_distance = 150.0
+
+[node name="Ground" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("ground_mesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("ground_shape")
+
+[node name="Obstacles" type="Node3D" parent="."]
+
+[node name="RampSmall" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, -0, 0, 0, 0.98769, 0.15643, -0, -0.15643, 0.98769, 0, 0.55, 50)
+use_collision = true
+size = Vector3(6, 0.5, 10)
+material = SubResource("ramp_mat")
+
+[node name="RampLarge" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, -0, 0, 0, 0.96593, 0.25882, -0, -0.25882, 0.96593, 30, 1.8, 70)
+use_collision = true
+size = Vector3(8, 0.5, 16)
+material = SubResource("ramp_mat")
+
+[node name="HillUp" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, -0, 0, 0, 0.98481, 0.17365, -0, -0.17365, 0.98481, -35, 1.45, 40)
+use_collision = true
+size = Vector3(10, 0.5, 20)
+material = SubResource("ramp_mat")
+
+[node name="HillTop" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -35, 3.12, 55.7)
+use_collision = true
+size = Vector3(10, 0.5, 12)
+material = SubResource("block_mat")
+
+[node name="HillDown" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, 0, 0, 0, 0.98481, -0.17365, -0, 0.17365, 0.98481, -35, 1.45, 71.4)
+use_collision = true
+size = Vector3(10, 0.5, 20)
+material = SubResource("ramp_mat")
+
+[node name="Slalom1" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 14, 1, 10)
+use_collision = true
+size = Vector3(1, 2, 1)
+material = SubResource("block_mat")
+
+[node name="Slalom2" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 14, 1, 24)
+use_collision = true
+size = Vector3(1, 2, 1)
+material = SubResource("block_mat")
+
+[node name="Slalom3" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 14, 1, 38)
+use_collision = true
+size = Vector3(1, 2, 1)
+material = SubResource("block_mat")
+
+[node name="Slalom4" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 14, 1, 52)
+use_collision = true
+size = Vector3(1, 2, 1)
+material = SubResource("block_mat")
+
+[node name="Slalom5" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 14, 1, 66)
+use_collision = true
+size = Vector3(1, 2, 1)
+material = SubResource("block_mat")
+
+[node name="Slalom6" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 14, 1, 80)
+use_collision = true
+size = Vector3(1, 2, 1)
+material = SubResource("block_mat")
+
+[node name="Bump1" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -14, 0, 20)
+use_collision = true
+size = Vector3(8, 0.3, 1)
+material = SubResource("ramp_mat")
+
+[node name="Bump2" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -14, 0, 25)
+use_collision = true
+size = Vector3(8, 0.3, 1)
+material = SubResource("ramp_mat")
+
+[node name="Bump3" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -14, 0, 30)
+use_collision = true
+size = Vector3(8, 0.3, 1)
+material = SubResource("ramp_mat")
+
+[node name="Bump4" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -14, 0, 35)
+use_collision = true
+size = Vector3(8, 0.3, 1)
+material = SubResource("ramp_mat")
+
+[node name="Bump5" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, -14, 0, 40)
+use_collision = true
+size = Vector3(8, 0.3, 1)
+material = SubResource("ramp_mat")
+
+[node name="HouseA" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(0.93969, 0, 0.34202, 0, 1, -0, -0.34202, 0, 0.93969, -20, 3.5, -35)
+use_collision = true
+size = Vector3(12, 7, 9)
+material = SubResource("block_mat")
+
+[node name="HouseB" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(0.96593, -0, -0.25882, 0, 1, -0, 0.25882, 0, 0.96593, 22, 5, -40)
+use_collision = true
+size = Vector3(9, 10, 9)
+material = SubResource("block_mat")
+
+[node name="Wall" type="CSGBox3D" parent="Obstacles"]
+transform = Transform3D(1, 0, 0, 0, 1, -0, -0, 0, 1, 0, 1.5, -70)
+use_collision = true
+size = Vector3(30, 3, 1)
+material = SubResource("block_mat")
