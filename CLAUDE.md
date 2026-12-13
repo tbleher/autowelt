@@ -62,6 +62,11 @@ changed, update it in the same commit.
   other Kenney emergency vehicles get flashing lights without extra setup.
 - In deep water the car is put back on the last dry place.
 
+### Camera
+- Height, distance and bonnet position belong to the vehicle (`CarSpec`); the
+  view (normal, wide, bonnet; key C) is the player's choice and stays when the
+  vehicle changes. The wide view scales the vehicle's values.
+
 ### Terrain (Terrain3D 1.1.0)
 - The ID of a texture in `terrain_assets.tres` must match
   `WheelGround.Ground`. Append new textures at the end; never reorder.

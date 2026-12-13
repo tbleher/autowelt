@@ -40,6 +40,15 @@ extends Resource
 ## Only for the looks: it does not affect the driving.
 @export_range(0, 10, 0.5, "suffix:°") var body_lean := 0.0
 
+@export_group("Camera")
+## Height of the camera behind the vehicle. Tall vehicles need more, or their
+## rear hides the road.
+@export_range(0.5, 10, 0.1, "suffix:m") var camera_height := 2.4
+@export_range(2, 20, 0.1, "suffix:m") var camera_distance := 6.5
+## Camera position for the bonnet view: just above the bonnet, or in front of
+## the windscreen if there is no bonnet. +Z is forward.
+@export var bonnet_camera := Vector3(0.0, 1.5, 0.8)
+
 @export_group("Sound")
 ## Below 1 the engine sounds bigger and deeper, above 1 smaller and higher.
 @export_range(0.4, 2.0, 0.05) var engine_pitch := 1.0

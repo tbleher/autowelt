@@ -14,4 +14,6 @@ max_cornering = 1.1
 loose_ground_loss = 0.7
 suspension_stiffness = 34.0
 body_lean = 3.5
+camera_height = 2.6
+bonnet_camera = Vector3(0, 1.6, 0.9)
 engine_pitch = 0.8

@@ -18,4 +18,7 @@ grip = 1.4
 loose_ground_loss = 1.2
 suspension_stiffness = 65.0
 body_lean = 1.0
+camera_height = 2.0
+camera_distance = 5.8
+bonnet_camera = Vector3(0, 1.25, -0.1)
 engine_pitch = 1.35
