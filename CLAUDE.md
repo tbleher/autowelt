@@ -52,6 +52,8 @@ changed, update it in the same commit.
   Sound, dust, spray and grip all read it, so ground logic belongs there.
 - `WheelGrip` sets friction and drag per ground. Godot ignores grip when driving
   or braking straight ahead, so `car.gd` limits those forces itself.
+- `WheelDust` has one emitter per wheel and ground colour: recolouring a single one
+  would also change the dust already in the air.
 - Gears exist only in `EngineSound`. Engine, tyre and siren loops are
   synthesised.
 - Each vehicle is a `CarSpec` resource in `car/vehicles/` (model, handling,
