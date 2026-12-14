@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[sub_resource type="Curve" id="grow"]
+_data = [Vector2(0, 0.5), 0.0, 1.8, 0, 0, Vector2(1, 1), 0.3, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="grow_tex"]
+curve = SubResource("grow")
+
+[sub_resource type="Gradient" id="fade"]
+offsets = PackedFloat32Array(0, 0.03, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.75, 1, 1, 1, 0.45, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="fade_tex"]
+gradient = SubResource("fade")
+
+[sub_resource type="ParticleProcessMaterial" id="process"]
+emission_shape = 1
+emission_sphere_radius = 1.7
+angle_min = -180.0
+angle_max = 180.0
+angular_velocity_min = -25.0
+angular_velocity_max = 25.0
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 2.0
+initial_velocity_max = 6.0
+gravity = Vector3(0, -5, 0)
+damping_min = 0.5
+damping_max = 1.2
+scale_min = 0.5
+scale_max = 1.8
+scale_curve = SubResource("grow_tex")
+color = Color(0.8, 0.69, 0.55, 1)
+color_ramp = SubResource("fade_tex")
+
+[sub_resource type="Gradient" id="puff"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.45, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="puff_tex"]
+gradient = SubResource("puff")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="material"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("puff_tex")
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+proximity_fade_enabled = true
+proximity_fade_distance = 0.3
+distance_fade_mode = 1
+distance_fade_min_distance = 0.8
+distance_fade_max_distance = 3.0
+
+[sub_resource type="QuadMesh" id="quad"]
+material = SubResource("material")
+
+[node name="Burst" type="GPUParticles3D"]
+cast_shadow = 0
+emitting = false
+amount = 150
+lifetime = 1.3
+one_shot = true
+explosiveness = 0.95
+visibility_aabb = AABB(-40, -15, -40, 80, 30, 80)
+process_material = SubResource("process")
+draw_pass_1 = SubResource("quad")

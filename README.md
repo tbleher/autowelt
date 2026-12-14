@@ -53,6 +53,13 @@ times are set on the junction.
 With the siren on, the cars pull over and the lights turn green. Distances and
 times are set on the junctions and in `world/traffic/traffic_car.tscn`.
 
+## Marks on the ground
+
+The wheels leave tracks in snow, sand, mud and dirt, and skid marks on other
+ground when sliding or braking hard. Hard landings leave a crater. Everything
+vanishes when the level changes. Colours, visibility and the largest number are
+set on `TireMarks` and `LandingMarks` in `car/car.tscn`.
+
 ## Animals
 
 The herds in the hills are markers below `Animals` in `world/hills_world.tscn`.

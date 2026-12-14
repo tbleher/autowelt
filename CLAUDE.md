@@ -74,6 +74,16 @@ changed, update it in the same commit.
   30 m away goes further back, at last to the start, so no trap is final. Only a
   car that tipped over on flat ground is set upright where it is.
 
+### Marks on the ground (`car/marks/`)
+- Tyre tracks and craters are meshes painted over the ground, never changes to the
+  terrain: its 1 m grid is too coarse, and nothing may end up in the saved data.
+  They work in every level and are children of the level, so they vanish with it.
+- `TireMarks` and `LandingMarks` read `WheelGround`. Which ground shows tracks, and
+  how strongly, is set there per ground. Old tracks are removed (`max_length`).
+- Their shaders move them towards the camera in depth only (`ground_mark.gdshaderinc`),
+  so that the ground does not poke through, and hide them where Terrain3D gets coarse.
+- Being put somewhere by the game (`Car._place_at`) must not leave a crater.
+
 ### Camera
 - Height, distance and bonnet position belong to the vehicle (`CarSpec`); the
   view (normal, wide, bonnet; key K) is the player's choice and stays when the

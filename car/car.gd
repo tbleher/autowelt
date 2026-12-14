@@ -41,6 +41,9 @@ var spec: CarSpec
 ## How hard the engine is pulling, from 0 to 1. Used by the engine sound.
 var engine_load := 0.0
 
+## How hard the foot brake is pressed, from 0 to 1. Used by the tyre marks.
+var braking := 0.0
+
 ## Whether the handbrake is locking the rear wheels.
 var handbrake_on := false
 
@@ -63,6 +66,8 @@ var _driven_wheels := 2
 @onready var _model: CarModel = $Model
 @onready var _siren: Siren = $Siren
 @onready var _ground: WheelGround = $WheelGround
+@onready var _tire_marks: TireMarks = $TireMarks
+@onready var _landing_marks: LandingMarks = $LandingMarks
 @onready var _wheelbase: float = absf($WheelFrontLeft.position.z - $WheelRearLeft.position.z)
 
 
@@ -101,6 +106,8 @@ func _physics_process(delta: float) -> void:
 ## after falling off.
 func enter_world(world: Node3D, start: Transform3D) -> void:
 	_ground.find_terrain(world)
+	_tire_marks.enter_world(world)
+	_landing_marks.enter_world(world)
 	# The old water is gone and can no longer tell that the car has left it.
 	water_depth = 0.0
 	_sunk_time = 0.0
@@ -166,24 +173,27 @@ func _update_pedals() -> void:
 	var reverse := Input.get_action_strength("brake_reverse")
 	var speed := get_forward_speed()
 	var force := 0.0
-	var braking := 0.0
+	var brake_force := 0.0
+	braking = 0.0
 	engine_load = 0.0
 
 	# Each pedal brakes first if the car is still rolling the other way.
 	if throttle > 0.0:
 		if speed < -1.0:
-			braking = throttle * spec.brake_strength
+			braking = throttle
+			brake_force = throttle * spec.brake_strength
 		else:
 			engine_load = throttle
 			force = throttle * spec.engine_force * _power_left(speed, spec.top_speed_kmh)
 	elif reverse > 0.0:
 		if speed > 1.0:
-			braking = reverse * spec.brake_strength
+			braking = reverse
+			brake_force = reverse * spec.brake_strength
 		else:
 			engine_load = reverse
 			force = -reverse * spec.engine_force * reverse_force * _power_left(-speed, top_reverse_speed_kmh)
 	else:
-		braking = rolling_resistance
+		brake_force = rolling_resistance
 
 	# Godot ignores grip when driving or braking in a straight line, so limit the
 	# forces here. On dirt the tyres could take GRIP_RESERVE times as much.
@@ -196,7 +206,7 @@ func _update_pedals() -> void:
 	engine_force = force / _driven_wheels
 	# Heavier vehicles need stronger brakes for the same effect.
 	var weight := mass / REFERENCE_MASS
-	brake = braking * bite * weight
+	brake = brake_force * bite * weight
 	handbrake_on = Input.is_action_pressed("handbrake")
 	if handbrake_on:
 		engine_force = 0.0
@@ -263,4 +273,5 @@ func _place_at(new_transform: Transform3D) -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	steering = 0.0
+	_landing_marks.cancel_jump()
 	reset_physics_interpolation()

@@ -28,6 +28,11 @@
 [ext_resource type="Script" path="res://car/wheel_splash.gd" id="w2"]
 [ext_resource type="PackedScene" path="res://car/splash_particles.tscn" id="w3"]
 [ext_resource type="Script" path="res://car/wheel_grip.gd" id="g1"]
+[ext_resource type="Script" path="res://car/marks/tire_marks.gd" id="m1"]
+[ext_resource type="Material" path="res://car/marks/tire_mark.tres" id="m2"]
+[ext_resource type="Script" path="res://car/marks/landing_marks.gd" id="m3"]
+[ext_resource type="Material" path="res://car/marks/crater.tres" id="m4"]
+[ext_resource type="PackedScene" path="res://car/marks/landing_burst.tscn" id="m5"]
 
 [sub_resource type="BoxShape3D" id="body_shape"]
 size = Vector3(1.8, 0.5, 4.2)
@@ -192,3 +197,14 @@ script = ExtResource("w2")
 [node name="Siren" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
 script = ExtResource("si")
+
+[node name="TireMarks" type="Node" parent="."]
+script = ExtResource("m1")
+material = ExtResource("m2")
+
+[node name="LandingMarks" type="Node3D" parent="."]
+script = ExtResource("m3")
+material = ExtResource("m4")
+
+[node name="Burst" parent="LandingMarks" instance=ExtResource("m5")]
+top_level = true
