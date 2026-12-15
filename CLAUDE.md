@@ -33,7 +33,7 @@ changed, update it in the same commit.
 - `world/town/`: the third level, built from Kenney's City Kits.
 - `world/traffic/`: routes, cars, junctions and traffic lights for any flat level.
 - `world/test_world.tscn`: flat test area without Terrain3D, also the last level;
-  everything must also work there.
+  everything must also work there. It has a loop and a skate park.
 - `world/terrain_data/`, `terrain_assets.tres`, `terrain_material.tres`: Terrain3D.
 - `world/lake/water.tscn`: reusable water surface; set its `size`, do not scale it.
 - `car/`: car scene, scripts, sounds, particles. `car/model/`: Kenney models.
@@ -98,6 +98,18 @@ changed, update it in the same commit.
   handling is unchanged. Smaller loops than 12 m failed at high speed.
 - On a loop (`Car.on_loop`) the camera turns its up with the car, by the shortest
   way, and back afterwards.
+
+### Skate park (`world/skate_ramp.gd`)
+- One generator for every element: a 2D profile, either stretched along X or
+  turned around the middle (bowl, banked turn). Edited in the Inspector like the
+  loop. Collision is the mesh itself, both sides.
+- Every `GroundBody` has `suspension_boost`; pipes need it like the loop, or the
+  springs bottom out.
+- Without help a car flying up a vertical wall turns over and lands on its roof.
+  `Car._update_vert_air` stops it turning and steers it back onto the wall, which
+  each ramp describes in `SkateRamp.wall_at` (plane or circle). It only acts after
+  leaving a ramp nose up; switch it off with `catch_vert_air`.
+- Kicker lips are straight, not curved, or cars leave them turning backwards.
 
 ### Camera
 - Height, distance and bonnet position belong to the vehicle (`CarSpec`); the

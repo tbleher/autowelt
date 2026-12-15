@@ -34,6 +34,12 @@ and a looping follow each other with N. The looping needs a run-up: drive
 straight at it at full throttle (about 100 km/h). Its size can be changed on
 the `Loop` node in `world/test_world.tscn`.
 
+Behind the start (turn round) the test area has a small skate park: quarter pipe,
+half pipe, kicker with a landing behind a gap, funbox, bowl and banked turn. Each
+is a `SkateRamp` node under `SkatePark`; choose its shape and sizes in the
+Inspector, and it is rebuilt at once, also in the editor. Duplicate one to add
+more.
+
 The list is on the `Main` node in `root.tscn`. To make a new level:
 
 1. Create a scene with a `Node3D` as root and attach `world/level.gd`.

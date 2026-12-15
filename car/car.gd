@@ -3,6 +3,8 @@ extends VehicleBody3D
 ## Drivable car. The front of the car points along its local +Z axis.
 
 const GRIP_RESERVE := 1.6
+## How far from the wall a car comes back down after a vert air.
+const VERT_AIR_GAP := 0.15
 
 ## Mass the brakes and the inertia in the scene are set up for.
 const REFERENCE_MASS := 1200.0
@@ -28,6 +30,10 @@ signal vehicle_changed(spec: CarSpec)
 ## Deeper than this the car is rescued and put back on dry land.
 @export_range(0.5, 5, 0.1, "suffix:m") var rescue_depth := 1.3
 @export_range(0, 10, 0.1, "suffix:s") var rescue_delay := 1.2
+
+@export_group("Vert air")
+## How quickly the car stops turning in the air after leaving a vertical wall.
+@export_range(0, 20, 0.5) var vert_air_damping := 6.0
 
 @export_group("Reset")
 ## Falling below this height puts the car back at its starting point.
@@ -57,6 +63,13 @@ var water_depth := 0.0
 var ground_grip := 1.0
 
 var _trail := RescueTrail.new()
+## Direction away from the wall the car took off from, or zero.
+## The ramp a car flew up from, or null; its wall and the distance at take-off.
+var _vert_air_ramp: SkateRamp
+var _vert_air_distance := 0.0
+var _vert_air_time := 0.0
+## The ramp the wheels touched last, or null.
+var _last_ramp: SkateRamp
 var _sunk_time := 0.0
 var _driven_wheels := 2
 
@@ -101,6 +114,7 @@ func _physics_process(delta: float) -> void:
 
 	_update_water(delta)
 	_update_suspension()
+	_update_vert_air(delta)
 	_update_trail()
 	_update_steering(delta)
 	_update_pedals()
@@ -219,17 +233,58 @@ func _update_pedals() -> void:
 			wheel.brake = handbrake_strength * weight
 
 
-## Some ground, such as a loop, makes the springs stronger.
+## Some ground, such as loops and pipes, makes the springs stronger.
 func _update_suspension() -> void:
 	on_loop = false
+	# Remember the ramp the wheels were last on, for the vert air.
+	var any_ground := false
+	var ramp: SkateRamp = null
 	var weight := mass / REFERENCE_MASS
 	for wheel: VehicleWheel3D in _front_wheels + _rear_wheels:
-		var loop := wheel.get_contact_body() as Loop if wheel.is_in_contact() else null
-		var boost := loop.suspension_boost if loop else 1.0
-		if loop:
+		var body := wheel.get_contact_body() as GroundBody if wheel.is_in_contact() else null
+		var boost := body.suspension_boost if body else 1.0
+		if wheel.is_in_contact():
+			any_ground = true
+			if body is SkateRamp:
+				ramp = body
+		if body is Loop:
 			on_loop = true
 		wheel.suspension_stiffness = spec.suspension_stiffness * boost
 		wheel.suspension_max_force = _suspension_force * weight * boost
+	if any_ground:
+		_last_ramp = ramp
+
+
+## Keeps a car that flies up out of a pipe pointing straight up, so that it falls
+## back onto the wall. Without wheels touching the ground nothing else helps.
+func _update_vert_air(delta: float) -> void:
+	var touching := (_front_wheels + _rear_wheels).any(func(w: VehicleWheel3D) -> bool: return w.is_in_contact())
+	if touching:
+		_vert_air_ramp = null
+		_vert_air_time = 0.0
+		return
+	if _vert_air_ramp == null:
+		# Only just after leaving a ramp's vertical wall, nose up and climbing.
+		var ramp := _last_ramp
+		_last_ramp = null
+		if ramp == null or not ramp.catch_vert_air or global_basis.z.y < 0.85 or linear_velocity.y < 2.0:
+			return
+		var wall: Array = ramp.wall_at(global_position)
+		if wall[0] == Vector3.ZERO:
+			return
+		_vert_air_ramp = ramp
+		_vert_air_distance = wall[1]
+	_vert_air_time += delta
+	if _vert_air_time > 5.0:
+		return
+	var keep := exp(-vert_air_damping * delta)
+	angular_velocity *= keep
+	# Come back down onto the wall, wheels first, a few centimetres off it.
+	var wall: Array = _vert_air_ramp.wall_at(global_position)
+	var normal: Vector3 = wall[0]
+	var away := linear_velocity.dot(normal)
+	var wanted := clampf((_vert_air_distance + VERT_AIR_GAP - wall[1]) * 2.0, -1.0, 1.0)
+	linear_velocity += normal * (wanted - away) * (1.0 - keep)
 
 
 func _update_water(delta: float) -> void:
@@ -290,5 +345,7 @@ func _place_at(new_transform: Transform3D) -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	steering = 0.0
+	_vert_air_ramp = null
+	_last_ramp = null
 	_landing_marks.cancel_jump()
 	reset_physics_interpolation()

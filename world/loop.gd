@@ -31,16 +31,15 @@ extends GroundBody
 		material = value
 		_rebuild()
 
-## How much stronger the springs of a car on the loop are. The load at the bottom
-## is several times the weight; normal springs would bottom out and the body
-## would hit the road. Only used while a wheel touches the loop.
-@export_range(1, 10, 0.5) var suspension_boost := 3.0
-
 const STEPS := 160
 const THICKNESS := 0.4
 const LIFT := 0.04
 ## Height of the rails that keep the car on the road.
 const RAIL := 0.7
+
+
+func _init() -> void:
+	suspension_boost = 3.0
 
 
 func _ready() -> void:
