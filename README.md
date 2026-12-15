@@ -29,6 +29,9 @@ After that, start the game with F5 in the editor or with `godot --path .`.
 
 ## Levels
 
+The Hügelland, the race track, the town and the test area with its grid and
+ramps follow each other with N.
+
 The list is on the `Main` node in `root.tscn`. To make a new level:
 
 1. Create a scene with a `Node3D` as root and attach `world/level.gd`.

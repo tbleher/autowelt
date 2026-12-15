@@ -32,8 +32,8 @@ changed, update it in the same commit.
 - `world/race_track/`: the second level, built from Kenney's Racing Kit.
 - `world/town/`: the third level, built from Kenney's City Kits.
 - `world/traffic/`: routes, cars, junctions and traffic lights for any flat level.
-- `world/test_world.tscn`: flat test area without Terrain3D; everything must also
-  work there.
+- `world/test_world.tscn`: flat test area without Terrain3D, also the last level;
+  everything must also work there.
 - `world/terrain_data/`, `terrain_assets.tres`, `terrain_material.tres`: Terrain3D.
 - `world/lake/water.tscn`: reusable water surface; set its `size`, do not scale it.
 - `car/`: car scene, scripts, sounds, particles. `car/model/`: Kenney models.
