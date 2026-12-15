@@ -44,6 +44,9 @@ var engine_load := 0.0
 ## How hard the foot brake is pressed, from 0 to 1. Used by the tyre marks.
 var braking := 0.0
 
+## Whether a wheel is on a loop. The camera then turns with the car.
+var on_loop := false
+
 ## Whether the handbrake is locking the rear wheels.
 var handbrake_on := false
 
@@ -97,6 +100,7 @@ func _physics_process(delta: float) -> void:
 			_rescue()
 
 	_update_water(delta)
+	_update_suspension()
 	_update_trail()
 	_update_steering(delta)
 	_update_pedals()
@@ -213,6 +217,19 @@ func _update_pedals() -> void:
 		engine_load = 0.0
 		for wheel in _rear_wheels:
 			wheel.brake = handbrake_strength * weight
+
+
+## Some ground, such as a loop, makes the springs stronger.
+func _update_suspension() -> void:
+	on_loop = false
+	var weight := mass / REFERENCE_MASS
+	for wheel: VehicleWheel3D in _front_wheels + _rear_wheels:
+		var loop := wheel.get_contact_body() as Loop if wheel.is_in_contact() else null
+		var boost := loop.suspension_boost if loop else 1.0
+		if loop:
+			on_loop = true
+		wheel.suspension_stiffness = spec.suspension_stiffness * boost
+		wheel.suspension_max_force = _suspension_force * weight * boost
 
 
 func _update_water(delta: float) -> void:

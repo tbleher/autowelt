@@ -29,8 +29,10 @@ After that, start the game with F5 in the editor or with `godot --path .`.
 
 ## Levels
 
-The Hügelland, the race track, the town and the test area with its grid and
-ramps follow each other with N.
+The Hügelland, the race track, the town and the test area with its grid, ramps
+and a looping follow each other with N. The looping needs a run-up: drive
+straight at it at full throttle (about 100 km/h). Its size can be changed on
+the `Loop` node in `world/test_world.tscn`.
 
 The list is on the `Main` node in `root.tscn`. To make a new level:
 

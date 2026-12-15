@@ -86,6 +86,19 @@ changed, update it in the same commit.
   so that the ground does not poke through, and hide them where Terrain3D gets coarse.
 - Being put somewhere by the game (`Car._place_at`) must not leave a crater.
 
+### Loop (`world/loop.gd`)
+- Built in code from its settings. It is a helix: the profile is extruded along X
+  and shifted in step with the distance driven, so a car going straight ahead
+  follows it without steering. The curve tightens towards the top (curvature
+  2 sin²), like real loops. The shift must keep the way down clear of the way up.
+- Only the road and the rails are solid, one-sided from the inside, without
+  friction: a body that dips in is pushed out instead of catching on edges.
+- The load at the bottom is several times the weight. On the loop the springs are
+  stronger (`suspension_boost`, applied in `Car._update_suspension`); elsewhere the
+  handling is unchanged. Smaller loops than 12 m failed at high speed.
+- On a loop (`Car.on_loop`) the camera turns its up with the car, by the shortest
+  way, and back afterwards.
+
 ### Camera
 - Height, distance and bonnet position belong to the vehicle (`CarSpec`); the
   view (normal, wide, bonnet; key K) is the player's choice and stays when the

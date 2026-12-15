@@ -29,6 +29,8 @@ const MAX_HEIGHT_LAG := 0.4
 ## Physics layers that block the camera. Trees are on layer 2 and are ignored,
 ## because thin trunks passing by would make the camera jump.
 @export_flags_3d_physics var obstacle_mask := 1
+## How quickly the camera turns with the car on a loop, and back afterwards.
+@export_range(0.5, 20, 0.1) var loop_turn_speed := 5.0
 ## A jump larger than this (such as a reset) moves the camera immediately.
 @export var snap_distance := 15.0
 
@@ -37,6 +39,9 @@ var _pitch := 0.0
 var _focus := Vector3.ZERO
 var _height := 0.0
 var _distance := 0.0
+## The camera's idea of up, rotated with the car on a loop. Everything else is
+## worked out in this frame, as if the ground were level.
+var _frame := Basis()
 
 
 func _ready() -> void:
@@ -68,6 +73,7 @@ func _on_vehicle_changed(_spec: CarSpec) -> void:
 func _physics_process(delta: float) -> void:
 	if target == null:
 		return
+	_update_frame(delta)
 	if _focus.distance_to(_target_focus()) > snap_distance:
 		snap()
 		return
@@ -76,19 +82,22 @@ func _physics_process(delta: float) -> void:
 	_height = lerpf(_height, _target_height(), blend)
 	_distance = lerpf(_distance, _target_distance(), blend)
 	# When the car points nearly straight up or down its heading means nothing.
-	if absf(target.global_basis.z.y) < 0.9:
+	if absf((_frame.inverse() * target.global_basis.z).y) < 0.9:
 		_yaw = lerp_angle(_yaw, _target_yaw(), 1.0 - exp(-turn_speed * delta))
 		_pitch = lerpf(_pitch, _target_pitch(), 1.0 - exp(-slope_speed * delta))
-	var goal := _target_focus()
-	var smooth_y := lerpf(_focus.y, goal.y, 1.0 - exp(-height_speed * delta))
+	var goal := _frame.inverse() * _target_focus()
+	var focus := _frame.inverse() * _focus
+	var smooth_y := lerpf(focus.y, goal.y, 1.0 - exp(-height_speed * delta))
 	# Limit the lag, or the focus ends up inside the hill on fast climbs.
 	goal.y = clampf(smooth_y, goal.y - MAX_HEIGHT_LAG, goal.y + MAX_HEIGHT_LAG)
-	_focus = goal
+	_focus = _frame * goal
 	_update_transform()
 
 
 ## Moves the camera to its place immediately.
 func snap() -> void:
+	if target and not target.on_loop:
+		_frame = Basis()
 	_yaw = _target_yaw()
 	_pitch = _target_pitch()
 	_focus = _target_focus()
@@ -106,18 +115,33 @@ func _target_distance() -> float:
 	return target.spec.camera_distance * (wide_distance if view == View.WIDE else 1.0)
 
 
+## Turns up towards the car's up on a loop, and back to the sky afterwards. Always
+## by the shortest way from the current up, so that the camera never flips.
+func _update_frame(delta: float) -> void:
+	var wanted := target.global_basis.y if target.on_loop else Vector3.UP
+	var up := _frame.y.normalized()
+	if up.is_equal_approx(wanted):
+		if wanted == Vector3.UP:
+			_frame = Basis()
+		return
+	var next := up.slerp(wanted, 1.0 - exp(-loop_turn_speed * delta)).normalized()
+	_frame = (Basis(Quaternion(up, next)) * _frame).orthonormalized()
+	if not target.on_loop and next.y > 0.9999:
+		_frame = Basis()
+
+
 func _target_yaw() -> float:
-	var forward := target.global_basis.z
+	var forward := _frame.inverse() * target.global_basis.z
 	return atan2(forward.x, forward.z)
 
 
 ## Positive when the car points uphill.
 func _target_pitch() -> float:
-	return asin(clampf(target.global_basis.z.y, -1.0, 1.0)) * slope_follow
+	return asin(clampf((_frame.inverse() * target.global_basis.z).y, -1.0, 1.0)) * slope_follow
 
 
 func _target_focus() -> Vector3:
-	return target.global_position + Vector3.UP * look_height
+	return target.global_position + _frame.y * look_height
 
 
 func _update_transform() -> void:
@@ -127,9 +151,9 @@ func _update_transform() -> void:
 		global_transform = target.global_transform * Transform3D(turned, target.spec.bonnet_camera)
 		return
 	var behind := Vector3(-sin(_yaw) * cos(_pitch), -sin(_pitch), -cos(_yaw) * cos(_pitch))
-	var wanted := _focus + behind * _distance + Vector3.UP * (_height - look_height)
+	var wanted := _focus + _frame * (behind * _distance + Vector3.UP * (_height - look_height))
 	global_position = _avoid_obstacles(wanted)
-	look_at(_focus)
+	look_at(_focus, _frame.y)
 
 
 func _avoid_obstacles(wanted: Vector3) -> Vector3:
