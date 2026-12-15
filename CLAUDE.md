@@ -31,6 +31,8 @@ changed, update it in the same commit.
 - `world/hills_world.tscn`: the first level (Terrain3D).
 - `world/race_track/`: the second level, built from Kenney's Racing Kit.
 - `world/town/`: the third level, built from Kenney's City Kits.
+- `world/megacity/`: the fourth level, built from Quaternius's Downtown City
+  MegaKit (`kit/`) by `tools/make_megacity.gd`.
 - `world/traffic/`: routes, cars, junctions and traffic lights for any flat level.
 - `world/test_world.tscn`: flat test area without Terrain3D, also the last level;
   everything must also work there. It has a loop and a skate park.
@@ -131,6 +133,33 @@ changed, update it in the same commit.
 - House and shop palettes are defined in `make_town_parts.py`; one model always
   has the same colours.
 
+### Big city (`world/megacity/`)
+- Laid out once by `tools/make_megacity.gd` (5 x 5 blocks of 66 m, ring road,
+  park in the middle, buildings outside the ring and walls behind them); since
+  then the scene is the source. Do not run the tool again over the user's edits.
+- `CityBuilding` builds a building from 2 m facade parts on all four sides, or
+  shows one of the kit's finished models. It is @tool and built at start, not
+  saved: a few milliseconds each.
+- The city is too big to draw in full on the UHD 630. What keeps it fast:
+  - Parts are drawn as `MultiMesh` batches per side and band of 4 storeys, so
+    culling, LOD and the near/far switch work per band. Merging into one mesh
+    per building took 200 ms per building and much more memory.
+  - Beyond 60 m a band is drawn simplified: plain walls with the room pictures
+    on them.
+  - Buildings cast their shadow from a plain box; facades and streets cast none.
+  - Each building has a box occluder (occlusion culling is on in the project).
+  - The window glass is left out: thousands of transparent panes were slow.
+    The rooms behind the windows show the kit's room pictures, because the
+    kit's interior shader is only in its paid version.
+  - Kit textures are VRAM compressed with mipmaps. Godot only switches that on
+    itself in the editor; without it the city took twice as long to draw.
+  - `MeshGround` merges the street pieces per 100 m area (`merge_meshes`).
+    Lane markings lie 2-4 cm above the asphalt, so they are in a second
+    `MeshGround` with `solid` off; the junctions' crosswalks share their
+    material and must stay solid.
+  - Measured while driving: GPU 13 ms on average, 18 ms in the slowest 5 % of
+    frames (the town: 8 ms).
+
 ### Traffic
 - Cars follow fixed, closed `TrafficRoute` paths (editable in the editor) instead
   of a road graph with random turns: simpler, and enough for a few cars.
@@ -191,11 +220,12 @@ $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- track
 $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- road
 $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- race
 $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- town
+$G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- city
 ```
 
 Add `car=4` to drive another model. Each prints PASS or FAIL. The track takes
-about 98 s of game time, the road 69 s, the race track 46 s and the
-town 101 s (at a lower speed, because of its tight corners).
+about 98 s of game time, the road 69 s, the race track 46 s, the
+town 101 s and the city 80 s (both at a lower speed, because of tight corners).
 
 `$G --headless --fixed-fps 60 --path . -s tools/traffic_test.gd` watches the traffic
 for crashes, ignored red lights and cars on the pavement. The drive test removes it,

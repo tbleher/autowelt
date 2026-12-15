@@ -29,8 +29,8 @@ After that, start the game with F5 in the editor or with `godot --path .`.
 
 ## Levels
 
-The Hügelland, the race track, the town and the test area with its grid, ramps
-and a looping follow each other with N. The looping needs a run-up: drive
+The Hügelland, the race track, the town, the big city and the test area with its
+grid, ramps and a looping follow each other with N. The looping needs a run-up: drive
 straight at it at full throttle (about 100 km/h). Its size can be changed on
 the `Loop` node in `world/test_world.tscn`.
 
@@ -54,6 +54,14 @@ snapping with a step of 12 m to add more road; place it below `Track/Road`.
 
 The town works the same way with the parts in `world/town/parts`; put new ones
 anywhere below `Solid`. Shop signs are `Label3D` nodes below `Signs`.
+
+The big city (`world/megacity/megacity.tscn`) is built from the Downtown City
+MegaKit in `world/megacity/kit`. Streets snap to a 6 m grid (junctions are 24 m);
+put new ones below `Solid/Streets` and lane markings below `Markings`. Each
+building is a `CityBuilding` node: choose a style (brick, stone, metal or one of
+the kit's three finished buildings), its width and depth in 2 m facade parts and
+its number of storeys in the Inspector. `tools/make_megacity.gd` laid out the
+first version; running it again overwrites the scene, including your changes.
 
 Traffic follows the `Path3D` routes below `Traffic`. To add one, copy a route,
 drag its points (keep to the right-hand lane) and list one model per car under
