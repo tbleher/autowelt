@@ -244,3 +244,17 @@ MESA_VK_WSI_DEBUG=sw VK_DRIVER_FILES=/usr/share/vulkan/icd.d/intel_icd.json \
 ```
 
 "Resources still in use at exit" is harmless; it comes from looping sounds.
+
+### Web export
+
+The `Web` preset exports to `build/` (ignored by git), single-threaded so any
+web server works, with extension support for Terrain3D. It needs the 4.8 web
+templates in `~/.local/share/godot/export_templates/4.8.stable/`.
+
+```sh
+$G --headless --path . --export-release Web build/web/index.html
+cd build/web && python3 -m http.server 8060   # then open localhost:8060
+```
+
+The browser uses the Compatibility renderer (WebGL 2) and has no occlusion
+culling. Terrain3D's export plugin prints a harmless `get_version` error.
