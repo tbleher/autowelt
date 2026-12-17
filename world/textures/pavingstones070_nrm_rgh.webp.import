@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cljmi8h7v5i07"
 path.bptc="res://.godot/imported/pavingstones070_nrm_rgh.webp-a4da16992da343376fe0c7c0658989ed.bptc.ctex"
+path.astc="res://.godot/imported/pavingstones070_nrm_rgh.webp-a4da16992da343376fe0c7c0658989ed.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://world/textures/pavingstones070_nrm_rgh.webp"
-dest_files=["res://.godot/imported/pavingstones070_nrm_rgh.webp-a4da16992da343376fe0c7c0658989ed.bptc.ctex"]
+dest_files=["res://.godot/imported/pavingstones070_nrm_rgh.webp-a4da16992da343376fe0c7c0658989ed.bptc.ctex", "res://.godot/imported/pavingstones070_nrm_rgh.webp-a4da16992da343376fe0c7c0658989ed.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0r5kkfr0cyc1"
 path.bptc="res://.godot/imported/ground050_nrm_rgh.webp-d5009f5acd9b9cce8f76019d5cf9b24c.bptc.ctex"
+path.astc="res://.godot/imported/ground050_nrm_rgh.webp-d5009f5acd9b9cce8f76019d5cf9b24c.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://world/textures/ground050_nrm_rgh.webp"
-dest_files=["res://.godot/imported/ground050_nrm_rgh.webp-d5009f5acd9b9cce8f76019d5cf9b24c.bptc.ctex"]
+dest_files=["res://.godot/imported/ground050_nrm_rgh.webp-d5009f5acd9b9cce8f76019d5cf9b24c.bptc.ctex", "res://.godot/imported/ground050_nrm_rgh.webp-d5009f5acd9b9cce8f76019d5cf9b24c.astc.ctex"]
 
 [params]
 

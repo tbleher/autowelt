@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dtwtxajsyphpx"
 path.s3tc="res://.godot/imported/T_RoofSlate_ORM.png-553342c029141f347417f031ff03d7bb.s3tc.ctex"
+path.etc2="res://.godot/imported/T_RoofSlate_ORM.png-553342c029141f347417f031ff03d7bb.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://world/megacity/kit/T_RoofSlate_ORM.png"
-dest_files=["res://.godot/imported/T_RoofSlate_ORM.png-553342c029141f347417f031ff03d7bb.s3tc.ctex"]
+dest_files=["res://.godot/imported/T_RoofSlate_ORM.png-553342c029141f347417f031ff03d7bb.s3tc.ctex", "res://.godot/imported/T_RoofSlate_ORM.png-553342c029141f347417f031ff03d7bb.etc2.ctex"]
 
 [params]
 

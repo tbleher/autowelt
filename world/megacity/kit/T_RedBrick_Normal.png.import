@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bptofr4oud503"
 path.s3tc="res://.godot/imported/T_RedBrick_Normal.png-bf391e81a3c42108bc922b28d6e4ade6.s3tc.ctex"
+path.etc2="res://.godot/imported/T_RedBrick_Normal.png-bf391e81a3c42108bc922b28d6e4ade6.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://world/megacity/kit/T_RedBrick_Normal.png"
-dest_files=["res://.godot/imported/T_RedBrick_Normal.png-bf391e81a3c42108bc922b28d6e4ade6.s3tc.ctex"]
+dest_files=["res://.godot/imported/T_RedBrick_Normal.png-bf391e81a3c42108bc922b28d6e4ade6.s3tc.ctex", "res://.godot/imported/T_RedBrick_Normal.png-bf391e81a3c42108bc922b28d6e4ade6.etc2.ctex"]
 
 [params]
 

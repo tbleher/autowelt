@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dabyathlpy04p"
 path.bptc="res://.godot/imported/rock023_nrm_rgh.png-c06185ba94443882a6944f474091c35b.bptc.ctex"
+path.astc="res://.godot/imported/rock023_nrm_rgh.png-c06185ba94443882a6944f474091c35b.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://world/textures/rock023_nrm_rgh.png"
-dest_files=["res://.godot/imported/rock023_nrm_rgh.png-c06185ba94443882a6944f474091c35b.bptc.ctex"]
+dest_files=["res://.godot/imported/rock023_nrm_rgh.png-c06185ba94443882a6944f474091c35b.bptc.ctex", "res://.godot/imported/rock023_nrm_rgh.png-c06185ba94443882a6944f474091c35b.astc.ctex"]
 
 [params]
 

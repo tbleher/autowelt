@@ -252,7 +252,11 @@ web server works, with extension support for Terrain3D. It is a small build with
 only the hills and the test area: one project for desktop and web, not a fork.
 Its feature tag `lite` makes `Game` use `lite_levels`, and its exclude filter
 leaves out the other levels' folders (and `world/traffic/`). A new level for the
-web goes into both. It needs the 4.8 web
+web goes into both.
+
+Textures are imported for desktop (S3TC/BPTC) and mobile (ETC2/ASTC,
+`import_etc2_astc`), and the web build carries both, so mobile browsers do not
+unpack them into memory. This roughly doubles the texture part of the download. It needs the 4.8 web
 templates in `~/.local/share/godot/export_templates/4.8.stable/`.
 
 ```sh

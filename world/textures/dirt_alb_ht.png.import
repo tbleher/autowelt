@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b6p4oaxu0bdh6"
 path.bptc="res://.godot/imported/dirt_alb_ht.png-5087d489367de8ae20e458301848f405.bptc.ctex"
+path.astc="res://.godot/imported/dirt_alb_ht.png-5087d489367de8ae20e458301848f405.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://world/textures/dirt_alb_ht.png"
-dest_files=["res://.godot/imported/dirt_alb_ht.png-5087d489367de8ae20e458301848f405.bptc.ctex"]
+dest_files=["res://.godot/imported/dirt_alb_ht.png-5087d489367de8ae20e458301848f405.bptc.ctex", "res://.godot/imported/dirt_alb_ht.png-5087d489367de8ae20e458301848f405.astc.ctex"]
 
 [params]
 
