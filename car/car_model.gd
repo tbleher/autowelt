@@ -83,6 +83,45 @@ func _update_wheels() -> void:
 		mesh.transform = Transform3D(wheel.basis.orthonormalized().scaled_local(Vector3.ONE * wheel_scale), place)
 
 
+## Floats in get_pose(): the body's tilt, then each wheel's height and turn.
+const POSE_SIZE := 4 + 5 * 4
+
+
+## The current look of the body and wheels, for ghost cars to replay.
+func get_pose() -> PackedFloat32Array:
+	var pose := PackedFloat32Array()
+	var tilt := _body.basis.get_rotation_quaternion()
+	pose.append_array([tilt.x, tilt.y, tilt.z, tilt.w])
+	for mesh in _wheels:
+		var turn := mesh.basis.get_rotation_quaternion()
+		pose.append_array([mesh.position.y, turn.x, turn.y, turn.z, turn.w])
+	return pose
+
+
+## A copy of the visible model, without collision or lights: the body first,
+## then the wheels in the order of get_pose().
+func copy_model() -> Array[Node3D]:
+	var parts: Array[Node3D] = [_body.duplicate() as Node3D]
+	for mesh in _wheels:
+		parts.append(mesh.duplicate() as Node3D)
+	return parts
+
+
+## Puts parts from copy_model() into a pose from get_pose(), or a blend of two.
+func apply_pose(parts: Array[Node3D], from: PackedFloat32Array, to: PackedFloat32Array, weight: float) -> void:
+	parts[0].transform = Transform3D(Basis(_quat(from, 0).slerp(_quat(to, 0), weight)).scaled_local(body_scale),
+			_upright.origin)
+	for i in parts.size() - 1:
+		var at := 4 + i * 5
+		var wheel := parts[i + 1]
+		wheel.basis = Basis(_quat(from, at + 1).slerp(_quat(to, at + 1), weight)).scaled_local(Vector3.ONE * wheel_scale)
+		wheel.position.y = lerpf(from[at], to[at], weight)
+
+
+static func _quat(pose: PackedFloat32Array, at: int) -> Quaternion:
+	return Quaternion(pose[at], pose[at + 1], pose[at + 2], pose[at + 3]).normalized()
+
+
 ## Tilts only the visible body, so that heavy vehicles look heavy without ever
 ## tipping over.
 func _update_lean(delta: float) -> void:

@@ -6,8 +6,8 @@ extends SceneTree
 ## Add car=4 to drive another model (numbered like the keys).
 ## Add siren to switch it on and to keep the traffic, which must make way.
 ## With a folder as second argument and a display, it also saves screenshots.
-## In a level with a LapTimer the drive goes on over the finish line, and a lap
-## must have been timed.
+## In a level with a LapTimer it drives two laps and a bit: both must be timed,
+## and in the second the ghost car must follow the first one.
 
 const PEDALS: Array[String] = ["accelerate", "brake_reverse", "steer_left", "steer_right"]
 const LEVELS: Dictionary[String, int] = {"race": 1, "town": 2, "city": 3, "tokyo": 4, "circuit": 5}  # others: hills
@@ -65,10 +65,14 @@ func _run() -> void:
 	for node in current_scene.find_children("*", "Node3D", true, false):
 		if node is LapTimer:
 			lap_timer = node
+	var laps: Array[float] = []  # an array, because lambdas copy plain values
+	var ghost_seen := 0
+	var ghost_apart := 0.0
 	if lap_timer:
-		lap_timer.save_path = ""
-		lap_timer.best_time = INF
-		goal += 15  # 30 m: over the finish line once more
+		lap_timer.save_dir = ""
+		lap_timer.best = null
+		lap_timer.lap_finished.connect(func(time: float, _record: bool) -> void: laps.append(time))
+		goal += points.size() + 15  # once more, and 30 m: over the finish line again
 	var index := first
 	var frames := 0
 	var max_offset := 0.0
@@ -93,6 +97,10 @@ func _run() -> void:
 		if last_speed - speed > 2.0:
 			hits += 1
 		last_speed = speed
+		var ghost := lap_timer.get_node("Ghost") as GhostCar if lap_timer else null
+		if ghost and laps.size() == 1 and ghost.visible:
+			ghost_seen += 1
+			ghost_apart = maxf(ghost_apart, ghost.global_position.distance_to(_car.global_position))
 		for wheel in (_car.get_node("WheelGround") as WheelGround).wheels:
 			if wheel.touching:
 				grounds[WheelGround.Ground.find_key(wheel.ground)] = true
@@ -104,8 +112,10 @@ func _run() -> void:
 	var passed := index >= goal and hits == 0 and max_offset < 4.0 and min_upright > 0.8
 	var lap := ""
 	if lap_timer:
-		passed = passed and not is_inf(lap_timer.last_time)
-		lap = ", lap " + LapTimer.format(lap_timer.last_time)
+		# The same line twice: the ghost must stay close, though faded out when closer than fade_distance.
+		passed = passed and laps.size() == 2 and ghost_seen > 600 and ghost_apart < 10.0
+		lap = ", laps %s, ghost shown %.0f s, at most %.1f m away" % [
+			", ".join(laps.map(LapTimer.format)), ghost_seen / 60.0, ghost_apart]
 	print("%s %s: %.0f s, point %d/%d, max offset %.1f m, hits %d, min upright %.2f, grounds %s%s" % [
 		"PASS" if passed else "FAIL", route, frames / 60.0, index, goal, max_offset, hits, min_upright, grounds.keys(), lap])
 	quit(0 if passed else 1)

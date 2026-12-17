@@ -221,8 +221,20 @@ changed, update it in the same commit.
   the finish line first, then checkpoints that a lap must pass in order, so
   cutting across does not count. Gates are lines checked against the car's
   movement, not physics areas, and jumps (rescue) never cross one. Any level
-  can have one; the HUD shows it when present. Best times are kept per level
-  and vehicle in `user://lap_times.cfg`; changing vehicle gives up the lap.
+  can have one; the HUD shows it when present. Changing vehicle gives up the lap.
+- The best lap per level and vehicle is a `LapRecord` in `user://laps/`: time,
+  checkpoint times and the car's movement (30 samples a second, with the
+  visible pose from `CarModel.get_pose()`, about 140 kB). A record is replaced
+  only when beaten, never reset on its own. It also stores a fingerprint of
+  what it was driven under (the vehicle's `CarSpec`, `WheelGrip`, the gates,
+  the level's `MeshGround` settings); if that changes, the record is dropped,
+  so old times never become unbeatable. Changes it cannot see, such as to
+  `car.gd`, need `LapTimer.RULES_VERSION` raised.
+- `GhostCar` replays the best lap of the same vehicle during the next one: a
+  copy of the visible model, without collision or shadow, blue and see-through
+  (depth pre-pass, so only the front surface shows), fading out within 8 m of
+  the player. Key G switches it off and on. At each checkpoint and the finish
+  the HUD shows the time ahead (green) or behind (red) the best lap.
 - Measured while driving: GPU 11 ms on average (the race track 8 ms).
 
 ### Traffic
@@ -293,8 +305,9 @@ $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- circuit
 Add `car=4` to drive another model. Each prints PASS or FAIL. The track takes
 about 98 s of game time, the road 69 s, the race track 46 s, the
 town 101 s, the city 80 s and Tokyo 138 s (these three at a lower speed,
-because of tight corners) and the grand prix circuit 39 s. Where the level
-has a `LapTimer`, the drive must also finish a timed lap (not saved).
+because of tight corners) and the grand prix circuit 76 s. Where the level
+has a `LapTimer`, it drives two timed laps (not saved), and the ghost car must
+follow the first lap during the second.
 
 `$G --headless --fixed-fps 60 --path . -s tools/traffic_test.gd` watches the traffic
 for crashes, ignored red lights and cars on the pavement. The drive test removes it,

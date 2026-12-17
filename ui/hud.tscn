@@ -50,7 +50,7 @@ offset_bottom = 68.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
 theme_override_constants/outline_size = 6
 text = "WASD / Pfeiltasten: Fahren    Leertaste: Handbremse    R: Auto befreien    1–8: Fahrzeug wechseln
-L: Blaulicht    H: Martinshorn    K: Kamera    N: Nächste Strecke"
+L: Blaulicht    H: Martinshorn    K: Kamera    N: Nächste Strecke    G: Geisterauto"
 
 [node name="Laps" type="Label" parent="."]
 visible = false
@@ -66,6 +66,22 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
 text = "Runde 0:00,00"
+horizontal_alignment = 2
+
+[node name="Split" type="Label" parent="."]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -300.0
+offset_top = 110.0
+offset_right = -24.0
+offset_bottom = 150.0
+grow_horizontal = 0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 30
+text = "−0,00"
 horizontal_alignment = 2
 
 [node name="Title" type="Label" parent="."]

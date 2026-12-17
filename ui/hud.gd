@@ -2,17 +2,23 @@ extends CanvasLayer
 
 ## How long the name of a new level stays visible.
 const TITLE_TIME := 2.5
+## How long a split time stays visible.
+const SPLIT_TIME := 3.0
+const AHEAD_COLOR := Color(0.45, 1.0, 0.45)
+const BEHIND_COLOR := Color(1.0, 0.45, 0.4)
 
 @export var car: Car
 @export var game: Game
 
 var _title_tween: Tween
 var _lap_timer: LapTimer
+var _split_tween: Tween
 
 @onready var _speed: Label = $Speed
 @onready var _vehicle: Label = $Vehicle
 @onready var _title: Label = $Title
 @onready var _laps: Label = $Laps
+@onready var _split: Label = $Split
 @onready var _help: Label = $Help
 @onready var _touch: TouchControls = $TouchControls
 
@@ -50,9 +56,27 @@ func _on_level_changed(level: Level) -> void:
 			_lap_timer = node
 			break
 	_laps.visible = _lap_timer != null
+	_split.hide()
 	if _lap_timer:
 		_lap_timer.lap_finished.connect(_on_lap_finished)
 		_lap_timer.lap_cancelled.connect(_show_title.bind("Runde ungültig", true))
+		_lap_timer.split.connect(_on_split)
+		_lap_timer.ghost_toggled.connect(func(on: bool) -> void:
+			_show_title("Geisterauto an" if on else "Geisterauto aus", true))
+
+
+## Seconds ahead (green) or behind (red) the best lap at a checkpoint.
+func _on_split(difference: float) -> void:
+	if _split_tween:
+		_split_tween.kill()
+	_split.text = LapTimer.format_difference(difference)
+	_split.add_theme_color_override("font_color", AHEAD_COLOR if difference < 0.0 else BEHIND_COLOR)
+	_split.modulate.a = 1.0
+	_split.show()
+	_split_tween = create_tween()
+	_split_tween.tween_interval(SPLIT_TIME)
+	_split_tween.tween_property(_split, "modulate:a", 0.0, 0.6)
+	_split_tween.tween_callback(_split.hide)
 
 
 func _on_lap_finished(time: float, record: bool) -> void:
