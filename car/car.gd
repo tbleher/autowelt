@@ -241,7 +241,8 @@ func _update_suspension() -> void:
 	var ramp: SkateRamp = null
 	var weight := mass / REFERENCE_MASS
 	for wheel: VehicleWheel3D in _front_wheels + _rear_wheels:
-		var body := wheel.get_contact_body() as GroundBody if wheel.is_in_contact() else null
+		var contact := wheel.get_contact_body() if wheel.is_in_contact() else null
+		var body := contact as GroundBody if is_instance_valid(contact) else null
 		var boost := body.suspension_boost if body else 1.0
 		if wheel.is_in_contact():
 			any_ground = true

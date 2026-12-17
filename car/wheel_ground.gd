@@ -7,6 +7,8 @@ class WheelInfo:
 	var node: VehicleWheel3D
 	var touching := false
 	var ground: int = Ground.DIRT
+	## The GroundBody below, or null (terrain, other bodies, in the air).
+	var body: GroundBody
 	var soft := false
 	var dusty := true
 	## Depth of the wheel's lowest point in water, and the height of the surface.
@@ -65,10 +67,13 @@ func _physics_process(delta: float) -> void:
 		wheel.touching = wheel.node.is_in_contact()
 		var slide_limit := wheel.slide + delta / SLIDE_TIME
 		wheel.slide = 0.0
+		wheel.body = null
 		if wheel.touching:
 			wheel.contact_point = wheel.node.get_contact_point()
-			var body := wheel.node.get_contact_body() as GroundBody
-			wheel.ground = body.ground if body else _get_ground(wheel.contact_point)
+			# The body may just have been freed, with a level or a test strip.
+			var contact := wheel.node.get_contact_body()
+			wheel.body = contact as GroundBody if is_instance_valid(contact) else null
+			wheel.ground = wheel.body.ground if wheel.body else _get_ground(wheel.contact_point)
 			wheel.soft = wheel.ground in SOFT
 			wheel.dusty = wheel.ground in DUSTY and wheel.water_depth <= 0.0
 			# Build up over a moment: wheels that hop over a bump report a full

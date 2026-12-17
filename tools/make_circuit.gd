@@ -44,6 +44,13 @@ func _initialize() -> void:
 		"Base_Earth": WheelGround.Ground.DIRT,
 	}
 	ground.set("grounds", grounds)
+	# Run-off braking, so that cutting across the grass does not pay.
+	var slowing: Dictionary[WheelGround.Ground, float] = {
+		WheelGround.Ground.GRASS: 0.2, WheelGround.Ground.DIRT: 0.2, WheelGround.Ground.GRAVEL: 0.32}
+	var slow_above: Dictionary[WheelGround.Ground, float] = {
+		WheelGround.Ground.GRASS: 20.0, WheelGround.Ground.DIRT: 20.0, WheelGround.Ground.GRAVEL: 10.0}
+	ground.set("slowing", slowing)
+	ground.set("slow_above", slow_above)
 	# Leaves and bushes would stop the car in mid-air; the trunks stay solid.
 	var not_solid: Array[String] = ["Tree_Leaf", "Pine_Dark", "Bush_Green", "Flood_Glow"]
 	ground.set("not_solid", not_solid)
@@ -72,7 +79,7 @@ func _initialize() -> void:
 		_add(walls, body)
 		_add(body, collision)
 
-	# Lap timing: the chequered line, then two checkpoints far from other parts
+	# Lap timing: the chequered line, then checkpoints far from other parts
 	# of the track. The line reaches over the pit lane, which also counts.
 	var laps := Node3D.new()
 	laps.name = "LapTimer"
@@ -81,7 +88,10 @@ func _initialize() -> void:
 	for gate: Array in [
 			["Finish", Vector3(-20.0, 2.0, -45.25), Vector2(1.0, 0.0), 25.0],
 			["Checkpoint1", Vector3(78.0, 2.0, 26.9), Vector2(-0.96, 0.28), 15.0],
-			["Checkpoint2", Vector3(-62.8, 2.0, 65.2), Vector2(-0.89, -0.45), 15.0]]:
+			["Checkpoint2", Vector3(-62.8, 2.0, 65.2), Vector2(-0.89, -0.45), 15.0],
+			# In the bends on the left, which a straight line across the grass
+			# skips; wide enough for cutting the inside of the bend itself.
+			["Checkpoint3", Vector3(-100.7, 2.0, -30.2), Vector2(0.03, -1.0), 22.0]]:
 		var marker := Marker3D.new()
 		marker.name = gate[0]
 		marker.set_script(load("res://world/lap_gate.gd"))

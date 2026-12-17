@@ -39,6 +39,8 @@ func _physics_process(_delta: float) -> void:
 			_base_friction.append(wheel.node.wheel_friction_slip)
 
 	var total_drag := 0.0
+	var run_off := 0.0
+	var speed_kmh := _car.linear_velocity.length() * 3.6
 	var grip_sum := 0.0
 	for i in _ground.wheels.size():
 		var wheel := _ground.wheels[i]
@@ -48,6 +50,8 @@ func _physics_process(_delta: float) -> void:
 		wheel.node.wheel_friction_slip = _base_friction[i] * _car.spec.grip * wheel_grip
 		if wheel.touching:
 			total_drag += drag.get(wheel.ground, 0.0) / _ground.wheels.size()
+		if wheel.body:
+			run_off += wheel.body.slowing * maxf(speed_kmh - wheel.body.slow_above, 0.0) / _ground.wheels.size()
 		grip_sum += wheel_grip
 	total_drag *= _car.spec.loose_ground_loss
 	_car.ground_grip = grip_sum / _ground.wheels.size()
@@ -55,3 +59,7 @@ func _physics_process(_delta: float) -> void:
 	# Fades out near standstill, so that it only slows and never pushes.
 	var velocity := _car.linear_velocity
 	_car.apply_central_force(-velocity.limit_length(2.0) / 2.0 * total_drag * _car.mass)
+	# Run-off areas of race tracks (GroundBody.slowing): the same for every
+	# vehicle, as a rule of the track rather than a property of the ground.
+	if run_off > 0.0:
+		_car.apply_central_force(-velocity.normalized() * run_off * _car.mass)

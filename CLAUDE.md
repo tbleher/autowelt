@@ -56,7 +56,8 @@ changed, update it in the same commit.
   the feel there without asking. Compare with the drive test.
 - `WheelGround` works out per wheel: contact, ground type, sliding, water depth.
   Sound, dust, spray and grip all read it, so ground logic belongs there.
-- `WheelGrip` sets friction and drag per ground. Godot ignores grip when driving
+- `WheelGrip` sets friction and drag per ground, plus a `GroundBody`'s
+  run-off braking where a level sets one. Godot ignores grip when driving
   or braking straight ahead, so `car.gd` limits those forces itself.
 - `WheelDust` has one emitter per wheel and ground colour: recolouring a single one
   would also change the dust already in the air.
@@ -207,6 +208,15 @@ changed, update it in the same commit.
   settings (`_subresources` in `circuit.glb.import`): standing still, they would
   block the lap. The ones parked in the pit lane stay.
 - Grass banks, tyre walls and invisible walls keep the car on the 260 x 200 m map.
+- Run-off braking: off the asphalt the car is slowed in proportion to its speed
+  above a threshold (`GroundBody.slowing`/`slow_above`, set per ground in the
+  circuit's `MeshGround`), so that cutting corners does not pay. Each wheel
+  counts a quarter, so a wheel over the kerb costs little. It is a rule of this
+  track, the same for every vehicle; other levels have none, and the grounds'
+  own grip and drag are unchanged. Top speeds of the hatchback: grass 43 km/h,
+  gravel 26 km/h (asphalt 122). Cutting single bends gains nothing (tested with
+  a driver who brakes for corners); a third checkpoint in the bends on the left
+  makes the one long cut across the infield, which skips them all, invalid.
 - Lap times: `LapTimer` (`world/lap_timer.gd`) watches its `LapGate` children,
   the finish line first, then checkpoints that a lap must pass in order, so
   cutting across does not count. Gates are lines checked against the car's

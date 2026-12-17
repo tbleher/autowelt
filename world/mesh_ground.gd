@@ -8,6 +8,11 @@ extends Node3D
 @export var grounds: Dictionary[String, WheelGround.Ground] = {}
 ## Ground for all other materials.
 @export var default_ground := WheelGround.Ground.ASPHALT
+## Extra braking per ground for the run-off areas of a race track, in m/s²
+## per km/h (see GroundBody.slowing). Empty for ordinary levels.
+@export var slowing: Dictionary[WheelGround.Ground, float] = {}
+## Speed per ground up to which that braking does nothing.
+@export var slow_above: Dictionary[WheelGround.Ground, float] = {}
 ## Off for meshes that only need merging, such as road markings lying a few
 ## centimetres above the asphalt, which would make bumps.
 @export var solid := true
@@ -78,6 +83,8 @@ func _add_body(ground: WheelGround.Ground, triangles: PackedVector3Array) -> voi
 	var body := GroundBody.new()
 	body.name = "Collision" + (WheelGround.Ground.find_key(ground) as String).to_pascal_case()
 	body.ground = ground
+	body.slowing = slowing.get(ground, 0.0)
+	body.slow_above = slow_above.get(ground, body.slow_above)
 	body.add_child(collision)
 	add_child(body)
 
