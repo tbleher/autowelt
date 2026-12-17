@@ -1,0 +1,86 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/level.gd" id="1_7jeb1"]
+[ext_resource type="Script" path="res://world/mesh_ground.gd" id="2_o3owg"]
+[ext_resource type="PackedScene" path="res://world/circuit/model/circuit.glb" id="3_2o4uq"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_8a8cm"]
+sky_top_color = Color(0.25, 0.45, 0.75, 1)
+sky_horizon_color = Color(0.68, 0.77, 0.85, 1)
+ground_bottom_color = Color(0.3, 0.35, 0.3, 1)
+ground_horizon_color = Color(0.68, 0.77, 0.85, 1)
+
+[sub_resource type="Sky" id="Sky_a52yn"]
+sky_material = SubResource("ProceduralSkyMaterial_8a8cm")
+
+[sub_resource type="Environment" id="Environment_hbrqj"]
+background_mode = 2
+sky = SubResource("Sky_a52yn")
+tonemap_mode = 2
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_76pom"]
+size = Vector3(262, 20, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lkeb2"]
+size = Vector3(262, 20, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_qsn2o"]
+size = Vector3(1, 20, 202)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_p267u"]
+size = Vector3(1, 20, 202)
+
+[node name="Circuit" type="Node3D" unique_id=398512923]
+script = ExtResource("1_7jeb1")
+display_name = "Grand-Prix-Kurs"
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=600668777]
+environment = SubResource("Environment_hbrqj")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1008289556]
+transform = Transform3D(0.766, 0.492, -0.413, 0, 0.643, 0.766, 0.643, -0.587, 0.492, 0, 30, 0)
+shadow_enabled = true
+directional_shadow_max_distance = 250.0
+
+[node name="Ground" type="Node3D" parent="." unique_id=917166057]
+script = ExtResource("2_o3owg")
+grounds = Dictionary[String, int]({
+"Bank_Grass": 1,
+"Base_Earth": 2,
+"Dirt": 2,
+"Grass_Track": 1,
+"Gravel_Trap": 4
+})
+not_solid = Array[String](["Tree_Leaf", "Pine_Dark", "Bush_Green", "Flood_Glow"])
+merge_meshes = true
+
+[node name="Model" type="Node3D" parent="Ground" unique_id=1005933808 instance=ExtResource("3_2o4uq")]
+
+[node name="Walls" type="Node3D" parent="." unique_id=548902009]
+
+[node name="Wall0" type="StaticBody3D" parent="Walls" unique_id=2002683552]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 100.5)
+
+[node name="Shape" type="CollisionShape3D" parent="Walls/Wall0" unique_id=912253267]
+shape = SubResource("BoxShape3D_76pom")
+
+[node name="Wall1" type="StaticBody3D" parent="Walls" unique_id=2108014245]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, -100.5)
+
+[node name="Shape" type="CollisionShape3D" parent="Walls/Wall1" unique_id=168403791]
+shape = SubResource("BoxShape3D_lkeb2")
+
+[node name="Wall2" type="StaticBody3D" parent="Walls" unique_id=724098951]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 130.5, 10, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Walls/Wall2" unique_id=47019517]
+shape = SubResource("BoxShape3D_qsn2o")
+
+[node name="Wall3" type="StaticBody3D" parent="Walls" unique_id=1999430433]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -130.5, 10, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Walls/Wall3" unique_id=872874471]
+shape = SubResource("BoxShape3D_p267u")
+
+[node name="Start" type="Marker3D" parent="." unique_id=1749593283]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -30.7, 2.6, -45.5)

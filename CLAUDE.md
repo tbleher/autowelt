@@ -35,6 +35,8 @@ changed, update it in the same commit.
   MegaKit (`kit/`) by `tools/make_megacity.gd`.
 - `world/tokyo/`: the fifth level, a real part of Tokyo from Japan's PLATEAU
   city models, converted by `tools/citygml_to_gltf.py` (see its `README.md`).
+- `world/circuit/`: the sixth level, vinish.dev's "Race Circuit with Pit Lane"
+  in one model, set up by `tools/make_circuit.gd`.
 - `world/traffic/`: routes, cars, junctions and traffic lights for any flat level.
 - `world/test_world.tscn`: flat test area without Terrain3D, also the last level;
   everything must also work there. It has a loop and a skate park.
@@ -196,6 +198,17 @@ changed, update it in the same commit.
 - Measured while driving: GPU 10 ms on average (the megacity 16 ms in the same
   measurement).
 
+### Grand prix circuit (`world/circuit/`)
+- One glTF from vinish.dev (CC BY 4.0), used as it is; its material names say
+  what a surface is, so one `MeshGround` maps them (grass, gravel, dirt; the
+  rest asphalt). Leaves and bushes are listed in its `not_solid`; tree trunks,
+  tyre walls and buildings are solid.
+- The race cars on the grid and on the track are skipped in the model's import
+  settings (`_subresources` in `circuit.glb.import`): standing still, they would
+  block the lap. The ones parked in the pit lane stay.
+- Grass banks, tyre walls and invisible walls keep the car on the 260 x 200 m map.
+- Measured while driving: GPU 11 ms on average (the race track 8 ms).
+
 ### Traffic
 - Cars follow fixed, closed `TrafficRoute` paths (editable in the editor) instead
   of a road graph with random turns: simpler, and enough for a few cars.
@@ -258,12 +271,13 @@ $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- race
 $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- town
 $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- city
 $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- tokyo
+$G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- circuit
 ```
 
 Add `car=4` to drive another model. Each prints PASS or FAIL. The track takes
 about 98 s of game time, the road 69 s, the race track 46 s, the
 town 101 s, the city 80 s and Tokyo 138 s (these three at a lower speed,
-because of tight corners).
+because of tight corners) and the grand prix circuit 38 s.
 
 `$G --headless --fixed-fps 60 --path . -s tools/traffic_test.gd` watches the traffic
 for crashes, ignored red lights and cars on the pavement. The drive test removes it,

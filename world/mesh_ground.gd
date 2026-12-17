@@ -11,6 +11,8 @@ extends Node3D
 ## Off for meshes that only need merging, such as road markings lying a few
 ## centimetres above the asphalt, which would make bumps.
 @export var solid := true
+## Materials that are only drawn, never solid, such as leaves and bushes.
+@export var not_solid: Array[String] = []
 ## Draws all meshes below with one mesh per material and area, which is much
 ## faster for levels built from hundreds of small pieces.
 @export var merge_meshes := false
@@ -37,9 +39,10 @@ func _ready() -> void:
 					merged[[area, material]] = SurfaceTool.new()
 					merged[[area, material]].begin(Mesh.PRIMITIVE_TRIANGLES)
 				merged[[area, material]].append_from(node.mesh, surface, place)
-			if not solid:
+			var material_name := material.resource_name if material else ""
+			if not solid or material_name in not_solid:
 				continue
-			var ground: WheelGround.Ground = grounds.get(material.resource_name if material else "", default_ground)
+			var ground: WheelGround.Ground = grounds.get(material_name, default_ground)
 			var points := place * _get_triangles(node.mesh, surface)
 			if not faces.has(ground):
 				faces[ground] = PackedVector3Array()
