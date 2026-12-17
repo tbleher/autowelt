@@ -1,49 +1,51 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://world/level.gd" id="1_7jeb1"]
-[ext_resource type="Script" path="res://world/mesh_ground.gd" id="2_o3owg"]
-[ext_resource type="PackedScene" path="res://world/circuit/model/circuit.glb" id="3_2o4uq"]
+[ext_resource type="Script" path="res://world/level.gd" id="1_2o4uq"]
+[ext_resource type="Script" path="res://world/mesh_ground.gd" id="2_8a8cm"]
+[ext_resource type="PackedScene" path="res://world/circuit/model/circuit.glb" id="3_a52yn"]
+[ext_resource type="Script" path="res://world/lap_timer.gd" id="4_hbrqj"]
+[ext_resource type="Script" path="res://world/lap_gate.gd" id="5_76pom"]
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_8a8cm"]
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_lkeb2"]
 sky_top_color = Color(0.25, 0.45, 0.75, 1)
 sky_horizon_color = Color(0.68, 0.77, 0.85, 1)
 ground_bottom_color = Color(0.3, 0.35, 0.3, 1)
 ground_horizon_color = Color(0.68, 0.77, 0.85, 1)
 
-[sub_resource type="Sky" id="Sky_a52yn"]
-sky_material = SubResource("ProceduralSkyMaterial_8a8cm")
+[sub_resource type="Sky" id="Sky_qsn2o"]
+sky_material = SubResource("ProceduralSkyMaterial_lkeb2")
 
-[sub_resource type="Environment" id="Environment_hbrqj"]
+[sub_resource type="Environment" id="Environment_p267u"]
 background_mode = 2
-sky = SubResource("Sky_a52yn")
+sky = SubResource("Sky_qsn2o")
 tonemap_mode = 2
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_76pom"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_sap6m"]
 size = Vector3(262, 20, 1)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_lkeb2"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_lrjkj"]
 size = Vector3(262, 20, 1)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_qsn2o"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_n4wo1"]
 size = Vector3(1, 20, 202)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_p267u"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_y4tgv"]
 size = Vector3(1, 20, 202)
 
-[node name="Circuit" type="Node3D" unique_id=398512923]
-script = ExtResource("1_7jeb1")
+[node name="Circuit" type="Node3D" unique_id=487700364]
+script = ExtResource("1_2o4uq")
 display_name = "Grand-Prix-Kurs"
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=600668777]
-environment = SubResource("Environment_hbrqj")
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=62622132]
+environment = SubResource("Environment_p267u")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1008289556]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=2070853002]
 transform = Transform3D(0.766, 0.492, -0.413, 0, 0.643, 0.766, 0.643, -0.587, 0.492, 0, 30, 0)
 shadow_enabled = true
 directional_shadow_max_distance = 250.0
 
-[node name="Ground" type="Node3D" parent="." unique_id=917166057]
-script = ExtResource("2_o3owg")
+[node name="Ground" type="Node3D" parent="." unique_id=1498177203]
+script = ExtResource("2_8a8cm")
 grounds = Dictionary[String, int]({
 "Bank_Grass": 1,
 "Base_Earth": 2,
@@ -54,33 +56,49 @@ grounds = Dictionary[String, int]({
 not_solid = Array[String](["Tree_Leaf", "Pine_Dark", "Bush_Green", "Flood_Glow"])
 merge_meshes = true
 
-[node name="Model" type="Node3D" parent="Ground" unique_id=1005933808 instance=ExtResource("3_2o4uq")]
+[node name="Model" type="Node3D" parent="Ground" unique_id=1005933808 instance=ExtResource("3_a52yn")]
 
-[node name="Walls" type="Node3D" parent="." unique_id=548902009]
+[node name="Walls" type="Node3D" parent="." unique_id=1972992684]
 
-[node name="Wall0" type="StaticBody3D" parent="Walls" unique_id=2002683552]
+[node name="Wall0" type="StaticBody3D" parent="Walls" unique_id=2107206788]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 100.5)
 
-[node name="Shape" type="CollisionShape3D" parent="Walls/Wall0" unique_id=912253267]
-shape = SubResource("BoxShape3D_76pom")
+[node name="Shape" type="CollisionShape3D" parent="Walls/Wall0" unique_id=535963094]
+shape = SubResource("BoxShape3D_sap6m")
 
-[node name="Wall1" type="StaticBody3D" parent="Walls" unique_id=2108014245]
+[node name="Wall1" type="StaticBody3D" parent="Walls" unique_id=1434678874]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, -100.5)
 
-[node name="Shape" type="CollisionShape3D" parent="Walls/Wall1" unique_id=168403791]
-shape = SubResource("BoxShape3D_lkeb2")
+[node name="Shape" type="CollisionShape3D" parent="Walls/Wall1" unique_id=504079031]
+shape = SubResource("BoxShape3D_lrjkj")
 
-[node name="Wall2" type="StaticBody3D" parent="Walls" unique_id=724098951]
+[node name="Wall2" type="StaticBody3D" parent="Walls" unique_id=335107033]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 130.5, 10, 0)
 
-[node name="Shape" type="CollisionShape3D" parent="Walls/Wall2" unique_id=47019517]
-shape = SubResource("BoxShape3D_qsn2o")
+[node name="Shape" type="CollisionShape3D" parent="Walls/Wall2" unique_id=1482648179]
+shape = SubResource("BoxShape3D_n4wo1")
 
-[node name="Wall3" type="StaticBody3D" parent="Walls" unique_id=1999430433]
+[node name="Wall3" type="StaticBody3D" parent="Walls" unique_id=757348599]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -130.5, 10, 0)
 
-[node name="Shape" type="CollisionShape3D" parent="Walls/Wall3" unique_id=872874471]
-shape = SubResource("BoxShape3D_p267u")
+[node name="Shape" type="CollisionShape3D" parent="Walls/Wall3" unique_id=1201474085]
+shape = SubResource("BoxShape3D_y4tgv")
 
-[node name="Start" type="Marker3D" parent="." unique_id=1749593283]
+[node name="LapTimer" type="Node3D" parent="." unique_id=1978157230]
+script = ExtResource("4_hbrqj")
+
+[node name="Finish" type="Marker3D" parent="LapTimer" unique_id=1598444943]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -20, 2, -45.25)
+script = ExtResource("5_76pom")
+half_width = 25.0
+
+[node name="Checkpoint1" type="Marker3D" parent="LapTimer" unique_id=1408531245]
+transform = Transform3D(0.28, 0, -0.96, 0, 1, 0, 0.96, 0, 0.28, 78, 2, 26.9)
+script = ExtResource("5_76pom")
+
+[node name="Checkpoint2" type="Marker3D" parent="LapTimer" unique_id=1551877591]
+transform = Transform3D(-0.45122, 0, -0.8924127, 0, 1, 0, 0.8924127, 0, -0.45122, -62.8, 2, 65.2)
+script = ExtResource("5_76pom")
+
+[node name="Start" type="Marker3D" parent="." unique_id=1806825300]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -30.7, 2.6, -45.5)

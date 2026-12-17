@@ -7,10 +7,12 @@ const TITLE_TIME := 2.5
 @export var game: Game
 
 var _title_tween: Tween
+var _lap_timer: LapTimer
 
 @onready var _speed: Label = $Speed
 @onready var _vehicle: Label = $Vehicle
 @onready var _title: Label = $Title
+@onready var _laps: Label = $Laps
 @onready var _help: Label = $Help
 @onready var _touch: TouchControls = $TouchControls
 
@@ -42,6 +44,19 @@ func _make_room_for_touch_controls() -> void:
 
 func _on_level_changed(level: Level) -> void:
 	_show_title(level.display_name if level else "", true)
+	_lap_timer = null
+	for node in level.find_children("*", "Node3D", true, false) if level else []:
+		if node is LapTimer:
+			_lap_timer = node
+			break
+	_laps.visible = _lap_timer != null
+	if _lap_timer:
+		_lap_timer.lap_finished.connect(_on_lap_finished)
+		_lap_timer.lap_cancelled.connect(_show_title.bind("Runde ungültig", true))
+
+
+func _on_lap_finished(time: float, record: bool) -> void:
+	_show_title(("Bestzeit! " if record else "Runde ") + LapTimer.format(time), true)
 
 
 func _show_title(text: String, fade: bool) -> void:
@@ -61,3 +76,7 @@ func _process(_delta: float) -> void:
 	if car:
 		_speed.text = "%d km/h" % roundi(car.get_speed_kmh())
 		_vehicle.text = car.spec.display_name
+	if is_instance_valid(_lap_timer):
+		_laps.text = "Runde %s\nLetzte %s\nBeste %s" % [
+			LapTimer.format(_lap_timer.time if _lap_timer.running else INF),
+			LapTimer.format(_lap_timer.last_time), LapTimer.format(_lap_timer.best_time)]

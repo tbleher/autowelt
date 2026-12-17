@@ -207,6 +207,12 @@ changed, update it in the same commit.
   settings (`_subresources` in `circuit.glb.import`): standing still, they would
   block the lap. The ones parked in the pit lane stay.
 - Grass banks, tyre walls and invisible walls keep the car on the 260 x 200 m map.
+- Lap times: `LapTimer` (`world/lap_timer.gd`) watches its `LapGate` children,
+  the finish line first, then checkpoints that a lap must pass in order, so
+  cutting across does not count. Gates are lines checked against the car's
+  movement, not physics areas, and jumps (rescue) never cross one. Any level
+  can have one; the HUD shows it when present. Best times are kept per level
+  and vehicle in `user://lap_times.cfg`; changing vehicle gives up the lap.
 - Measured while driving: GPU 11 ms on average (the race track 8 ms).
 
 ### Traffic
@@ -277,7 +283,8 @@ $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- circuit
 Add `car=4` to drive another model. Each prints PASS or FAIL. The track takes
 about 98 s of game time, the road 69 s, the race track 46 s, the
 town 101 s, the city 80 s and Tokyo 138 s (these three at a lower speed,
-because of tight corners) and the grand prix circuit 38 s.
+because of tight corners) and the grand prix circuit 39 s. Where the level
+has a `LapTimer`, the drive must also finish a timed lap (not saved).
 
 `$G --headless --fixed-fps 60 --path . -s tools/traffic_test.gd` watches the traffic
 for crashes, ignored red lights and cars on the pavement. The drive test removes it,

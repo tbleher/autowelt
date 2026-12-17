@@ -6,6 +6,8 @@ extends SceneTree
 ## Add car=4 to drive another model (numbered like the keys).
 ## Add siren to switch it on and to keep the traffic, which must make way.
 ## With a folder as second argument and a display, it also saves screenshots.
+## In a level with a LapTimer the drive goes on over the finish line, and a lap
+## must have been timed.
 
 const PEDALS: Array[String] = ["accelerate", "brake_reverse", "steer_left", "steer_right"]
 const LEVELS: Dictionary[String, int] = {"race": 1, "town": 2, "city": 3, "tokyo": 4, "circuit": 5}  # others: hills
@@ -59,6 +61,14 @@ func _run() -> void:
 	_car._place_at(Transform3D(Basis(Vector3.UP, atan2(ahead.x, ahead.z)), points[first] + Vector3.UP * 0.6))
 
 	var goal := points.size() if closed else points.size() - 14
+	var lap_timer: LapTimer = null
+	for node in current_scene.find_children("*", "Node3D", true, false):
+		if node is LapTimer:
+			lap_timer = node
+	if lap_timer:
+		lap_timer.save_path = ""
+		lap_timer.best_time = INF
+		goal += 15  # 30 m: over the finish line once more
 	var index := first
 	var frames := 0
 	var max_offset := 0.0
@@ -92,8 +102,12 @@ func _run() -> void:
 			root.get_texture().get_image().save_png("%s/%s_%04d.png" % [shots, route, frames])
 
 	var passed := index >= goal and hits == 0 and max_offset < 4.0 and min_upright > 0.8
-	print("%s %s: %.0f s, point %d/%d, max offset %.1f m, hits %d, min upright %.2f, grounds %s" % [
-		"PASS" if passed else "FAIL", route, frames / 60.0, index, goal, max_offset, hits, min_upright, grounds.keys()])
+	var lap := ""
+	if lap_timer:
+		passed = passed and not is_inf(lap_timer.last_time)
+		lap = ", lap " + LapTimer.format(lap_timer.last_time)
+	print("%s %s: %.0f s, point %d/%d, max offset %.1f m, hits %d, min upright %.2f, grounds %s%s" % [
+		"PASS" if passed else "FAIL", route, frames / 60.0, index, goal, max_offset, hits, min_upright, grounds.keys(), lap])
 	quit(0 if passed else 1)
 
 

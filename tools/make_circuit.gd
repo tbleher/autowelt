@@ -72,6 +72,24 @@ func _initialize() -> void:
 		_add(walls, body)
 		_add(body, collision)
 
+	# Lap timing: the chequered line, then two checkpoints far from other parts
+	# of the track. The line reaches over the pit lane, which also counts.
+	var laps := Node3D.new()
+	laps.name = "LapTimer"
+	laps.set_script(load("res://world/lap_timer.gd"))
+	_add(root, laps)
+	for gate: Array in [
+			["Finish", Vector3(-20.0, 2.0, -45.25), Vector2(1.0, 0.0), 25.0],
+			["Checkpoint1", Vector3(78.0, 2.0, 26.9), Vector2(-0.96, 0.28), 15.0],
+			["Checkpoint2", Vector3(-62.8, 2.0, 65.2), Vector2(-0.89, -0.45), 15.0]]:
+		var marker := Marker3D.new()
+		marker.name = gate[0]
+		marker.set_script(load("res://world/lap_gate.gd"))
+		var heading: Vector2 = gate[2]
+		marker.transform = Transform3D(Basis(Vector3.UP, atan2(heading.x, heading.y)), gate[1])
+		marker.set("half_width", gate[3])
+		_add(laps, marker)
+
 	var start := Marker3D.new()
 	start.name = "Start"
 	# The car faces the marker's +Z.
