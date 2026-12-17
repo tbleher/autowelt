@@ -356,7 +356,7 @@ then rsyncs `build/web/` into `/auto/` only). The site's landing page is
 service worker, so that each game can be its own PWA in its folder.
 
 The game is an installable PWA (full screen, landscape; icons and the German
-offline page in `tools/pwa/`). Its service worker caches everything, so an
+offline page in `tools/pwa/`; `icon.png` is the same picture). Its service worker caches everything, so an
 installed game starts offline; it opens `index.html`, which is why links point
 there and not to the folder. The project is called "Autowelt" (it names the
 app, the window and the desktop save folder).
