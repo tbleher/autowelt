@@ -7,9 +7,12 @@ Needs ffmpeg, NumPy and SciPy; --plot also needs Matplotlib.
 
 The engine speed is tracked from the firing frequency (4 cylinders: rpm / 30).
 Each loop is cut around a moment at the wanted speed, from a rising rev for the
-engine pulling ("power") or a falling rev for the engine coasting ("coast"). The
-piece is then resampled so that the speed is constant, cut to whole engine
-cycles and cross-faded into itself, so it loops without a click.
+engine pulling ("power") or a falling rev for the engine coasting ("coast"),
+where the level stays steady. The piece is then resampled so that the speed is
+constant, cut to whole engine cycles and cross-faded into itself, so it loops
+without a click. Level changes slower than an engine cycle are evened out: below
+2000 rpm the recording only has short turns between revs, and a loop with a
+swell in it pulses audibly at its own length when the car drives slowly.
 
 Writes the loops to car/engine/rover/ and lists them in car/engine/rover.tres
 (an EngineSamples resource; the idle loop is the first of the coasting ones).
@@ -34,14 +37,15 @@ LOUDNESS = -16.0  # dB RMS of every loop, as loud as the synthesised ones
 # Loops to make: set, wanted engine speed, then whether the speed must rise or
 # fall there (None: steady), and which part of the recording to search (s).
 LOOPS = (
-    # The recording has no clean idle: the slowest steady moments are the turns
-    # between small revs, at about 1100 rpm.
-    [("idle", 1100, None, (4.0, 9.0))]
+    # The recording has no clean idle: the slowest moments are the turns between
+    # small revs and the end, at about 1100 rpm. The turns are followed by the next
+    # rev, so the steady level at the end wins.
+    [("idle", 1100, None, (4.0, 21.3))]
     + [("coast", rpm, "fall", (4.0, 21.0)) for rpm in range(1500, 6501, 500)]
     + [("power", rpm, "rise", (10.5, 18.0)) for rpm in range(2000, 6501, 500)]
 )
 # Length of a loop in engine cycles (2 revolutions each), and of its cross-fade.
-LOOP_CYCLES = {"idle": 8, "coast": 10, "power": 6}
+LOOP_CYCLES = {"idle": 6, "coast": 10, "power": 6}
 FADE_CYCLES = {"idle": 2, "coast": 3, "power": 2}
 
 
@@ -87,11 +91,22 @@ def smooth(f):
     return out
 
 
-def find_moment(f, rpm, direction, span):
-    """Index of the best moment at the wanted speed: on a steady slope, as slow as possible."""
+def level_track(x):
+    """Level (dB) every HOP seconds, averaged over 80 ms (at least one engine cycle above
+    1500 rpm), so that single firings do not count as changes."""
+    hop = int(HOP * RATE)
+    power = np.mean(x[:len(x) // hop * hop].reshape(-1, hop) ** 2, axis=1)
+    power = np.convolve(power, np.ones(16) / 16, mode="same")
+    return 10.0 * np.log10(power + 1e-12)
+
+
+def find_moment(f, level, rpm, direction, span, seconds):
+    """Index of the best moment at the wanted speed: on a slow slope, with a steady level
+    over the loop's length (seconds), so that the loop does not pulse."""
     want = rpm / 60.0 * CYLINDERS / 2.0
     t = np.arange(len(f)) * HOP
     slope = np.gradient(f, HOP)
+    half = max(int(seconds / 2.0 / HOP), 1)
     best, best_score = None, np.inf
     for i in range(2, len(f) - 2):
         if not (span[0] <= t[i] <= span[1]) or np.isnan(f[i - 2:i + 3]).any():
@@ -100,7 +115,9 @@ def find_moment(f, rpm, direction, span):
             continue
         if direction == "rise" and slope[i] < 20.0 or direction == "fall" and slope[i] > -5.0:
             continue
-        score = abs(slope[i]) / want + abs(f[i] - want) / want * 20.0
+        around = level[max(i - half, 0):i + half + 1]
+        swing = np.percentile(around, 90) - np.percentile(around, 10)
+        score = abs(slope[i]) / want + abs(f[i] - want) / want * 20.0 + swing * 0.15
         if score < best_score:
             best, best_score = i, score
     if best is None:
@@ -132,9 +149,21 @@ def make_loop(x, f, index, rpm, cycles, fade_cycles):
     ramp = np.linspace(0.0, 1.0, fade)
     loop = piece[:loop_len].copy()
     loop[:fade] = loop[:fade] * np.sin(ramp * np.pi / 2) + piece[loop_len:] * np.cos(ramp * np.pi / 2)
+    loop = even_out(loop, cycles)
     loop -= np.mean(loop)
     loop *= 10 ** (LOUDNESS / 20.0) / np.sqrt(np.mean(loop ** 2))
     return loop, source_time[0], source_time[-1]
+
+
+def even_out(loop, cycles):
+    """Removes level changes slower than an engine cycle, which would make the loop pulse
+    at its own length. The level within each cycle (the firings) stays."""
+    edges = np.linspace(0, len(loop), cycles + 1).astype(int)
+    rms = np.array([np.sqrt(np.mean(loop[a:b] ** 2)) for a, b in zip(edges[:-1], edges[1:])])
+    centres = (edges[:-1] + edges[1:]) / 2.0
+    # Interpolate around the loop, so that the gain also joins up at its end.
+    gain = 1.0 / np.interp(np.arange(len(loop)), centres, rms, period=len(loop))
+    return loop * gain
 
 
 def main():
@@ -143,10 +172,12 @@ def main():
         raise SystemExit(__doc__)
     x = read(args[0])
     f = smooth(track_firing_frequency(x))
+    level = level_track(x)[:len(f)]
     TARGET.mkdir(parents=True, exist_ok=True)
     pieces = []
     for name, rpm, direction, span in LOOPS:
-        index = find_moment(f, rpm, direction, span)
+        seconds = LOOP_CYCLES[name] * 2.0 * 60.0 / rpm
+        index = find_moment(f, level, rpm, direction, span, seconds)
         loop, start, end = make_loop(x, f, index, rpm, LOOP_CYCLES[name], FADE_CYCLES[name])
         if np.max(np.abs(loop)) > 0.98:
             loop *= 0.98 / np.max(np.abs(loop))

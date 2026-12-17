@@ -63,6 +63,8 @@ changed, update it in the same commit.
   made from a free rev recording by `tools/make_engine_loops.py`): the two
   nearest are blended and pitched, coasting loops from falling revs, pulling
   loops from rising ones. The synthesised loops remain (`use_synthesised`).
+  Loops are cut where the level is steady and evened out per engine cycle;
+  otherwise the slow ones pulse at their own length (about twice a second).
 - Each vehicle is a `CarSpec` resource in `car/vehicles/` (model, handling,
   engine pitch, siren). `Car.vehicles` lists them in the order of the keys 1-8.
   The defaults in `car_spec.gd` are the hatchback, the reference vehicle: its
