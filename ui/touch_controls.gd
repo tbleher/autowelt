@@ -92,6 +92,13 @@ func _layout() -> void:
 	queue_redraw()
 
 
+## Lowest point of the buttons at the top right, so that the HUD can make room.
+func get_buttons_bottom() -> float:
+	var s := controls_scale
+	var rows := ceili((PADS.size() - 3) / 3.0)
+	return margin * s * 0.6 + rows * (46.0 + 10.0) * s
+
+
 func _stick_rest() -> Vector2:
 	var r := stick_radius * controls_scale
 	return Vector2(margin * controls_scale + r * 1.3, size.y - margin * controls_scale - r * 1.3)

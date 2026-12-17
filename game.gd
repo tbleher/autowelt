@@ -12,6 +12,7 @@ signal level_changed(level: Level)
 ## Its export preset must leave out the files of all other levels.
 @export_file("*.tscn") var lite_levels: Array[String] = [
 	"res://world/hills_world.tscn",
+	"res://world/circuit/circuit.tscn",
 	"res://world/test_world.tscn",
 ]
 

@@ -135,7 +135,9 @@ changed, update it in the same commit.
   reach the `_unhandled_input` handlers. Steering is analog.
 - Each finger is tracked by its touch index. The steering stick centres under
   the finger, so touching it never steers by itself.
-- While they are shown, the HUD puts the speed at the bottom middle.
+- While they are shown, the HUD puts the speed at the bottom middle and the
+  lap times below the buttons (`TouchControls.get_buttons_bottom()`). The
+  ghost car has no button: it is on unless switched off with G.
 
 ### Levels
 - A level is a scene with `level.gd` on its root and a `Start` marker. Only one
@@ -330,7 +332,7 @@ MESA_VK_WSI_DEBUG=sw VK_DRIVER_FILES=/usr/share/vulkan/icd.d/intel_icd.json \
 
 The `Web` preset exports to `build/` (ignored by git), single-threaded so any
 web server works, with extension support for Terrain3D. It is a small build with
-only the hills and the test area: one project for desktop and web, not a fork.
+only the hills, the grand prix circuit and the test area: one project for desktop and web, not a fork.
 Its feature tag `lite` makes `Game` use `lite_levels`, and its exclude filter
 leaves out the other levels' folders (and `world/traffic/`). A new level for the
 web goes into both.
@@ -339,7 +341,7 @@ Textures are imported for desktop (S3TC/BPTC) and mobile (ETC2/ASTC,
 `import_etc2_astc`), and the web build carries both, so mobile browsers do not
 unpack them into memory. The terrain textures, 53 of 64 MB, are replaced while
 exporting by `addons/lite_export/` (only for `lite`): 512 px, Basis Universal,
-which every browser turns into its GPU's format. Game data: 17 MB. Exporting
+which every browser turns into its GPU's format. Game data: 22 MB (the circuit adds 5 MB). Exporting
 with it prints harmless `p_pass` errors from the particles' unused draw passes. It needs the 4.8 web
 templates in `~/.local/share/godot/export_templates/4.8.stable/`.
 

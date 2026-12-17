@@ -43,6 +43,11 @@ func _make_room_for_touch_controls() -> void:
 		label.offset_right = 150.0
 		label.offset_top = top
 		label.offset_bottom = bottom
+	# The buttons take the top right corner: lap times go below them.
+	var below := _touch.get_buttons_bottom() + 8.0 - _laps.offset_top
+	for label: Label in [_laps, _split]:
+		label.offset_top += below
+		label.offset_bottom += below
 	# Keyboard help is of no use on a phone, but helps when testing on a desktop.
 	if DisplayServer.is_touchscreen_available():
 		_help.hide()
