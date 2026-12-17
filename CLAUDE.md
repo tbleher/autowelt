@@ -269,7 +269,10 @@ web goes into both.
 
 Textures are imported for desktop (S3TC/BPTC) and mobile (ETC2/ASTC,
 `import_etc2_astc`), and the web build carries both, so mobile browsers do not
-unpack them into memory. This roughly doubles the texture part of the download. It needs the 4.8 web
+unpack them into memory. The terrain textures, 53 of 64 MB, are replaced while
+exporting by `addons/lite_export/` (only for `lite`): 512 px, Basis Universal,
+which every browser turns into its GPU's format. Game data: 17 MB. Exporting
+with it prints harmless `p_pass` errors from the particles' unused draw passes. It needs the 4.8 web
 templates in `~/.local/share/godot/export_templates/4.8.stable/`.
 
 ```sh
