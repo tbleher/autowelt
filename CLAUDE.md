@@ -274,6 +274,11 @@ changed, update it in the same commit.
 - Unpainted ground uses the autoshader: grass, or rock where it is steep.
 - In a running game Terrain3D frees its texture list; change `.tres` instead.
 - Track and road are part of the terrain (height and paint), not objects.
+- The terrain uses `world/terrain_lightweight.gdshader`, a copy of the addon's
+  lightweight shader with at most 64 regions and the region map packed into
+  `ivec4`s. Its uniform block must stay under 16 KB, the limit of Safari on iOS:
+  the original (36 KB) made the whole terrain invisible there. Merge addon
+  updates into it by hand. More than 64 regions need `MAX_REGIONS` raised.
 - The mountains at the edge come from an erosion simulation (uplift, streams, slope
   limit), which gives sharp ridges and gullies; plain noise looked too round. They
   also keep the car in the world: after changing them, drive at them at full speed.
@@ -362,4 +367,5 @@ there and not to the folder. The project is called "Autowelt" (it names the
 app, the window and the desktop save folder).
 
 The browser uses the Compatibility renderer (WebGL 2) and has no occlusion
-culling. Terrain3D's export plugin prints a harmless `get_version` error.
+culling. Safari on iOS limits a material's uniforms to 16 KB (other browsers
+64 KB): a shader above that is not drawn at all. Terrain3D's export plugin prints a harmless `get_version` error.

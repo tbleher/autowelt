@@ -1,6 +1,6 @@
 [gd_resource type="Terrain3DMaterial" format=3 uid="uid://dgmd1mf4vg8x4"]
 
-[ext_resource type="Shader" uid="uid://bbx2xhanpq5l3" path="res://addons/terrain_3d/extras/shaders/lightweight.gdshader" id="1_light"]
+[ext_resource type="Shader" uid="uid://xjqk5gurb0il" path="res://world/terrain_lightweight.gdshader" id="1_light"]
 
 [sub_resource type="Gradient" id="Gradient_cg3rl"]
 offsets = PackedFloat32Array(0.2, 1)
