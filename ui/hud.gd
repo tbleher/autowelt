@@ -11,13 +11,33 @@ var _title_tween: Tween
 @onready var _speed: Label = $Speed
 @onready var _vehicle: Label = $Vehicle
 @onready var _title: Label = $Title
+@onready var _help: Label = $Help
+@onready var _touch: TouchControls = $TouchControls
 
 
 func _ready() -> void:
 	_title.hide()
+	if _touch.visible:
+		_make_room_for_touch_controls()
 	if game:
 		game.level_loading.connect(_show_title.bind("Lädt …", false))
 		game.level_changed.connect(_on_level_changed)
+
+
+## The pedals take the bottom right corner: show the speed in the middle.
+func _make_room_for_touch_controls() -> void:
+	for label: Label in [_speed, _vehicle]:
+		var top := label.offset_top
+		var bottom := label.offset_bottom
+		label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.offset_left = -150.0
+		label.offset_right = 150.0
+		label.offset_top = top
+		label.offset_bottom = bottom
+	# Keyboard help is of no use on a phone, but helps when testing on a desktop.
+	if DisplayServer.is_touchscreen_available():
+		_help.hide()
 
 
 func _on_level_changed(level: Level) -> void:

@@ -118,6 +118,16 @@ changed, update it in the same commit.
   view (normal, wide, bonnet; key K) is the player's choice and stays when the
   vehicle changes. The wide view scales the vehicle's values.
 
+### Touch controls (`ui/touch_controls.gd`)
+- Shown in web builds and on touchscreens (`mode`). A mouse works them too
+  (`emulate_touch_from_mouse`), so they can be tested in a desktop browser.
+- They send `InputEventAction` events through `Input.parse_input_event`, so
+  nothing else knows about touch. Merely setting the action state would not
+  reach the `_unhandled_input` handlers. Steering is analog.
+- Each finger is tracked by its touch index. The steering stick centres under
+  the finger, so touching it never steers by itself.
+- While they are shown, the HUD puts the speed at the bottom middle.
+
 ### Levels
 - A level is a scene with `level.gd` on its root and a `Start` marker. Only one
   is loaded at a time; `Game.levels` holds paths, not scenes, to save memory.
