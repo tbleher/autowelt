@@ -368,4 +368,8 @@ app, the window and the desktop save folder).
 
 The browser uses the Compatibility renderer (WebGL 2) and has no occlusion
 culling. Safari on iOS limits a material's uniforms to 16 KB (other browsers
-64 KB): a shader above that is not drawn at all. Terrain3D's export plugin prints a harmless `get_version` error.
+64 KB): a shader above that is not drawn at all.
+The preset's `html/head_include` has a script for Safari on iOS: it sets
+`navigator.audioSession` to playback, so sound plays with the silent switch on,
+and resumes the audio on `touchend`/`click` (Godot does it on `touchstart`,
+which Safari does not accept). Terrain3D's export plugin prints a harmless `get_version` error.
