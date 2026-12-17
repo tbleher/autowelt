@@ -33,6 +33,8 @@ changed, update it in the same commit.
 - `world/town/`: the third level, built from Kenney's City Kits.
 - `world/megacity/`: the fourth level, built from Quaternius's Downtown City
   MegaKit (`kit/`) by `tools/make_megacity.gd`.
+- `world/tokyo/`: the fifth level, a real part of Tokyo from Japan's PLATEAU
+  city models, converted by `tools/citygml_to_gltf.py` (see its `README.md`).
 - `world/traffic/`: routes, cars, junctions and traffic lights for any flat level.
 - `world/test_world.tscn`: flat test area without Terrain3D, also the last level;
   everything must also work there. It has a loop and a skate park.
@@ -173,6 +175,25 @@ changed, update it in the same commit.
   - Measured while driving: GPU 13 ms on average, 18 ms in the slowest 5 % of
     frames (the town: 8 ms).
 
+### Tokyo (`world/tokyo/`)
+- Real city data (PLATEAU, Public Data License 1.0, compatible with CC BY 4.0;
+  changed data must say so, see `CREDITS.md`). Other cities' open models were
+  considered; Hong Kong's photogrammetry was rejected (melted single mesh,
+  licence without modification rights).
+- `tools/citygml_to_gltf.py` converts CityGML to one .glb per layer in local
+  metres (+X east, -Z north, heights above sea level). Material names say what
+  a surface is (`TrafficArea_1000` carriageway, `_2000` pavement...), so
+  `MeshGround` maps them to grounds. Textures are separate files, VRAM
+  compressed with mipmaps.
+- PLATEAU roads mostly have height 0: the converter subdivides them and lays
+  them 5 cm above the terrain. The terrain is resampled to a 3 m grid and the
+  sea lowered to -3 m, so that the normal `Water` at 0 m lies on top and deep
+  water rescues the car.
+- Roads, terrain, buildings and bridges are solid; street furniture and trees
+  are not, or every pole would catch the car. Invisible walls at the tile edge.
+- Measured while driving: GPU 10 ms on average (the megacity 16 ms in the same
+  measurement).
+
 ### Traffic
 - Cars follow fixed, closed `TrafficRoute` paths (editable in the editor) instead
   of a road graph with random turns: simpler, and enough for a few cars.
@@ -234,11 +255,13 @@ $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- road
 $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- race
 $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- town
 $G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- city
+$G --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- tokyo
 ```
 
 Add `car=4` to drive another model. Each prints PASS or FAIL. The track takes
 about 98 s of game time, the road 69 s, the race track 46 s, the
-town 101 s and the city 80 s (both at a lower speed, because of tight corners).
+town 101 s, the city 80 s and Tokyo 138 s (these three at a lower speed,
+because of tight corners).
 
 `$G --headless --fixed-fps 60 --path . -s tools/traffic_test.gd` watches the traffic
 for crashes, ignored red lights and cars on the pavement. The drive test removes it,

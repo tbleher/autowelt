@@ -1,14 +1,14 @@
 extends SceneTree
 ## Drives a route automatically and reports how it went. Usage:
 ##   godot --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- track
-## Routes: track (closed loop), road (from junction to junction), race, town and
-## city (closed loops in the other levels).
+## Routes: track (closed loop), road (from junction to junction), race, town,
+## city and tokyo (closed loops in the other levels).
 ## Add car=4 to drive another model (numbered like the keys).
 ## Add siren to switch it on and to keep the traffic, which must make way.
 ## With a folder as second argument and a display, it also saves screenshots.
 
 const PEDALS: Array[String] = ["accelerate", "brake_reverse", "steer_left", "steer_right"]
-const LEVELS: Dictionary[String, int] = {"race": 1, "town": 2, "city": 3}  # others: hills
+const LEVELS: Dictionary[String, int] = {"race": 1, "town": 2, "city": 3, "tokyo": 4}  # others: hills
 const CRUISE_SPEED := 16.0
 const TOWN_SPEED := 10.0  # tight corners
 const TIME_LIMIT := 60 * 180
@@ -39,7 +39,7 @@ func _run() -> void:
 	for p: Array in routes[route]:
 		points.append(Vector3(p[0], p[1], p[2]))
 	var closed := route != "road"
-	_cruise_speed = TOWN_SPEED if route in ["town", "city"] else CRUISE_SPEED
+	_cruise_speed = TOWN_SPEED if route in ["town", "city", "tokyo"] else CRUISE_SPEED
 
 	for i in 60:
 		await physics_frame

@@ -10,16 +10,24 @@ into one mesh per texture; untextured ones per kind of surface (roof, wall,
 carriageway, pavement...), so that the game can map mesh or material names to
 ground types. Textures are embedded.
 
+Output files are named after the layer (bldg.glb, tran.glb...). With
+--texture-dir, textures are written as files next to them instead, so that
+Godot can import them VRAM compressed with mipmaps.
+
 Roads (tran:Road) mostly have no heights in PLATEAU. With --ground, their
-polygons at height 0 are laid onto that terrain (a dem TIN file), slightly
-above it.
+polygons at height 0 are subdivided and laid onto that terrain (a dem TIN
+file), slightly above it. --terrain-grid replaces the dem's own triangles by
+a regular grid sampled from --ground, and lowers the sea below --sea-level to
+--seabed, so that a water surface can lie on top.
 
 Usage:
   citygml_to_gltf.py --origin LAT,LON [--codelists DIR] [--ground DEM.gml]
-                     OUT_DIR FILE.gml...
+                     [--terrain-grid M --sea-level M --seabed M]
+                     [--texture-dir DIR] [--max-texture PX] OUT_DIR FILE.gml...
 """
 
 import argparse
+import hashlib
 import io
 import json
 import math
@@ -32,7 +40,7 @@ import numpy as np
 from lxml import etree
 from PIL import Image
 
-MAX_TEXTURE = 4096  # px; larger images are scaled down
+MAX_TEXTURE = 4096  # px; larger images are scaled down (--max-texture)
 
 GML = "http://www.opengis.net/gml"
 APP = "http://www.opengis.net/citygml/appearance/2.0"
@@ -52,12 +60,14 @@ COLOURS = {
     "TrafficArea:2000": (0.62, 0.6, 0.57),
     "AuxiliaryTrafficArea:3000": (0.6, 0.58, 0.55),
     "AuxiliaryTrafficArea:5000": (0.3, 0.45, 0.22),
-    "TINRelief": (0.45, 0.48, 0.35),
+    "TINRelief": (0.56, 0.55, 0.5),  # mostly paved squares and lots
+    "Seabed": (0.35, 0.33, 0.28),
     "WaterBody": (0.2, 0.35, 0.5),
 }
 DEFAULT_COLOUR = (0.7, 0.7, 0.7)
 DRAPED = ("Road",)  # features laid onto --ground
 DRAPE_OFFSET = 0.05  # m above the terrain
+DRAPE_EDGE = 6.0  # m; longest edge of draped triangles, so they follow the ground
 
 
 def local(tag):
@@ -97,6 +107,7 @@ class Ground:
         pts = np.array(" ".join(lists).split(), dtype=np.float64).reshape(-1, 3)
         pts = np.unique(proj.to_local(pts).round(3), axis=0)
         xz, y = pts[:, [0, 2]], pts[:, 1]
+        self.bounds = (xz.min(axis=0), xz.max(axis=0))
         self.linear = LinearNDInterpolator(xz, y)
         self.nearest = NearestNDInterpolator(xz, y)
         print(f"ground: {len(pts)} points", flush=True)
@@ -331,7 +342,8 @@ class Group:
         self.count = 0
 
 
-def convert(path, out_dir, proj, codelists, stats, ground=None):
+def convert(path, out_dir, proj, codelists, stats, opts):
+    ground = opts.ground_data
     textures, colours = read_appearance(path)
     groups = {}
     base_dir = os.path.dirname(path)
@@ -354,15 +366,82 @@ def convert(path, out_dir, proj, codelists, stats, ground=None):
                 add_polygon(poly, feature, groups, textures, colours, base_dir, proj, codelists, stats,
                             ground if ground and local(feature.tag) in DRAPED else None)
         if triangles:
-            add_triangles(triangles, feature, groups, proj, codelists, stats)
+            if opts.terrain_grid:
+                add_terrain_grid(ground, opts, groups, stats)
+            else:
+                add_triangles(triangles, feature, groups, proj, codelists, stats)
         # No member.clear(): lxml took many minutes to free the terrain's
         # 500 000 triangles. The files fit in memory.
-    name = os.path.splitext(os.path.basename(path))[0]
+    name = layer_name(path)
     out = os.path.join(out_dir, name + ".glb")
-    write_glb(out, groups, codelists)
+    write_glb(out, groups, codelists, name, opts)
     tri = sum(len(g.idx) // 3 for g in groups.values())
     print(f"{name}: {n_features} features, {len(groups)} meshes, {tri} triangles -> {out}"
           f" ({os.path.getsize(out) / 1e6:.1f} MB)", flush=True)
+
+
+def layer_name(path):
+    """bldg for 53393681_bldg_6697_203040.gml."""
+    parts = os.path.splitext(os.path.basename(path))[0].split("_")
+    return parts[1] if len(parts) > 1 else parts[0]
+
+
+def add_terrain_grid(ground, opts, groups, stats):
+    """A regular grid sampled from the ground, with the sea lowered."""
+    if ground is None:
+        raise SystemExit("--terrain-grid needs --ground")
+    lo, hi = ground.bounds
+    step = opts.terrain_grid
+    xs = np.arange(lo[0], hi[0] + step / 2, step)
+    zs = np.arange(lo[1], hi[1] + step / 2, step)
+    gx, gz = np.meshgrid(xs, zs)
+    h = ground.height(np.stack([gx.ravel(), gz.ravel()], axis=1)).reshape(gx.shape)
+    h[h < opts.sea_level] = opts.seabed
+    # Smooth normals from the height gradient.
+    dz, dx = np.gradient(h, step)
+    normals = np.stack([-dx, np.ones_like(h), -dz], axis=-1)
+    normals /= np.linalg.norm(normals, axis=-1, keepdims=True)
+    pos = np.stack([gx, h, gz], axis=-1).reshape(-1, 3)
+    nz, nx = gx.shape
+    i = np.arange(nz - 1)[:, None] * nx + np.arange(nx - 1)[None, :]
+    i = i.ravel()
+    # Counter-clockwise seen from above (+Y), with -Z north.
+    quads = np.stack([i, i + nx, i + 1, i + 1, i + nx, i + nx + 1], axis=1).reshape(-1, 3)
+    sea = h.ravel()[quads].max(axis=1) <= opts.seabed + 0.01
+    for kind, tris in (("TINRelief", quads[~sea]), ("Seabed", quads[sea])):
+        if not len(tris):
+            continue
+        used, inverse = np.unique(tris, return_inverse=True)
+        g = Group(kind, colour=COLOURS.get(kind, DEFAULT_COLOUR))
+        g.pos.append(pos[used].astype(np.float32))
+        g.nrm.append(normals.reshape(-1, 3)[used].astype(np.float32))
+        g.uv.append(np.zeros((len(used), 2), np.float32))
+        g.idx.extend(inverse.ravel().tolist())
+        g.count = len(used)
+        groups[("kind", kind)] = g
+        stats["polygons"] += len(tris)
+
+
+def subdivide(pts, uv, tris, max_edge):
+    """Halve the longest edge of each triangle until all edges are at most
+    max_edge long. Long thin triangles (common in roads) are only cut across."""
+    out_p, out_uv = list(pts), list(uv)
+    out_t = []
+    stack = [tuple(t) for t in tris]
+    while stack:
+        t = stack.pop()
+        edges = [(np.linalg.norm(out_p[t[k]] - out_p[t[(k + 1) % 3]]), k) for k in range(3)]
+        longest, k = max(edges)
+        if longest <= max_edge:
+            out_t.append(t)
+            continue
+        a, b, c = t[k], t[(k + 1) % 3], t[(k + 2) % 3]
+        out_p.append((out_p[a] + out_p[b]) / 2)
+        out_uv.append((out_uv[a] + out_uv[b]) / 2)
+        m = len(out_p) - 1
+        stack.append((a, m, c))
+        stack.append((m, b, c))
+    return np.array(out_p), np.array(out_uv), np.array(out_t)
 
 
 def add_triangles(triangles, feature, groups, proj, codelists, stats):
@@ -422,9 +501,7 @@ def add_polygon(poly, feature, groups, textures, colours, base_dir, proj, codeli
             uv = uv[:-1]
         uvs.append(uv if uv is not None and len(uv) == len(pts) else None)
     # Only polygons without any height are draped; the rest is already placed.
-    if ground is not None and all(np.abs(r[:, 1]).max() < 0.01 for r in rings):
-        for r in rings:
-            r[:, 1] = ground.height(r[:, [0, 2]]) + DRAPE_OFFSET
+    drape = ground is not None and all(np.abs(r[:, 1]).max() < 0.01 for r in rings)
     if image and any(u is None for u in uvs):
         image = None
     if image and not os.path.exists(image):
@@ -447,6 +524,10 @@ def add_polygon(poly, feature, groups, textures, colours, base_dir, proj, codeli
         if key not in groups:
             groups[key] = Group(kind, colour=colour)
         uv = np.zeros((len(pts), 2))
+    if drape:
+        pts, uv, tris = subdivide(pts, uv, tris, DRAPE_EDGE)
+        pts[:, 1] = ground.height(pts[:, [0, 2]]) + DRAPE_OFFSET
+        normal = np.array([0.0, 1.0, 0.0])
     g = groups[key]
     g.pos.append(pts.astype(np.float32))
     g.nrm.append(np.tile(normal.astype(np.float32), (len(pts), 1)))
@@ -458,18 +539,34 @@ def add_polygon(poly, feature, groups, textures, colours, base_dir, proj, codeli
 
 # --- writing ---------------------------------------------------------------
 
-def material_name(group, codelists):
-    if group.image:
-        return group.name
-    kind = group.name
-    if ":" in kind:
-        feat, code = kind.split(":", 1)
+def material_name(group):
+    """Plain ASCII, so that levels can map it to a ground type."""
+    return group.name.replace(":", "_")
+
+
+def mesh_name(group, codelists):
+    """The material name, with the code's meaning if known."""
+    if ":" in group.name:
+        feat, code = group.name.split(":", 1)
         label = codelists.get(feat, {}).get(code)
-        return f"{feat}_{code}" + (f" ({label})" if label else "")
-    return kind
+        if label:
+            return f"{feat}_{code} ({label})"
+    return material_name(group)
 
 
-def load_image(path):
+def ascii_name(name):
+    """File names in plain ASCII, unique through a hash of the original."""
+    clean = re.sub(r"[^A-Za-z0-9_-]+", "_", name).strip("_")
+    if clean == name:
+        return name
+    return f"{clean}_{hashlib.md5(name.encode()).hexdigest()[:6]}"
+
+
+def srgb_to_linear(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def load_image(path, max_size=MAX_TEXTURE):
     """Image bytes for glTF: JPEG or PNG, at most MAX_TEXTURE px.
 
     Returns (bytes, mime type, has transparency). Other formats (the trees
@@ -480,13 +577,13 @@ def load_image(path):
     if alpha:
         im = im.convert("RGBA")
         alpha = im.getchannel("A").getextrema()[0] < 255
-    fits = max(im.size) <= MAX_TEXTURE
+    fits = max(im.size) <= max_size
     if fits and im.format == "JPEG" and im.mode in ("RGB", "L"):
         return open(path, "rb").read(), "image/jpeg", False
     if fits and im.format == "PNG" and not alpha:
         return open(path, "rb").read(), "image/png", False
     if not fits:
-        scale = MAX_TEXTURE / max(im.size)
+        scale = max_size / max(im.size)
         im = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)
     buf = io.BytesIO()
     if alpha:
@@ -496,7 +593,7 @@ def load_image(path):
     return buf.getvalue(), "image/jpeg", False
 
 
-def write_glb(out, groups, codelists):
+def write_glb(out, groups, codelists, layer, opts):
     gltf = {
         "asset": {"version": "2.0", "generator": "car-3d-world citygml_to_gltf.py"},
         "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "meshes": [],
@@ -527,13 +624,22 @@ def write_glb(out, groups, codelists):
     for g in groups.values():
         if not g.idx:
             continue
-        mat = {"name": material_name(g, codelists), "doubleSided": True,
+        mat = {"name": material_name(g), "doubleSided": True,
                "pbrMetallicRoughness": {"metallicFactor": 0.0, "roughnessFactor": 0.9}}
         if g.image:
             if g.image not in images:
-                data, mime, alpha = load_image(g.image)
-                gltf.setdefault("images", []).append(
-                    {"name": os.path.basename(g.image), "mimeType": mime, "bufferView": view(data)})
+                data, mime, alpha = load_image(g.image, opts.max_texture)
+                image = {"name": os.path.basename(g.image)}
+                if opts.texture_dir:
+                    ext = ".png" if mime == "image/png" else ".jpg"
+                    stem = ascii_name(os.path.splitext(os.path.basename(g.image))[0])
+                    uri = f"{opts.texture_dir}/{layer}_{stem}{ext}"
+                    with open(os.path.join(os.path.dirname(out), uri), "wb") as f:
+                        f.write(data)
+                    image["uri"] = uri
+                else:
+                    image.update({"mimeType": mime, "bufferView": view(data)})
+                gltf.setdefault("images", []).append(image)
                 gltf.setdefault("textures", []).append({"source": len(gltf["images"]) - 1})
                 images[g.image] = (len(gltf["textures"]) - 1, alpha)
             index, alpha = images[g.image]
@@ -541,7 +647,8 @@ def write_glb(out, groups, codelists):
             if alpha:
                 mat["alphaMode"] = "MASK"
         else:
-            mat["pbrMetallicRoughness"]["baseColorFactor"] = list(g.colour) + [1.0]
+            # glTF colours are linear; ours and CityGML's are sRGB.
+            mat["pbrMetallicRoughness"]["baseColorFactor"] = [srgb_to_linear(c) for c in g.colour] + [1.0]
         gltf["materials"].append(mat)
         pos = np.concatenate(g.pos)
         idx = np.array(g.idx, dtype=np.uint32)
@@ -555,8 +662,9 @@ def write_glb(out, groups, codelists):
         }
         if g.image:
             prim["attributes"]["TEXCOORD_0"] = accessor(np.concatenate(g.uv), 5126, "VEC2", 34962)
-        gltf["meshes"].append({"name": mat["name"], "primitives": [prim]})
-        gltf["nodes"].append({"name": mat["name"], "mesh": len(gltf["meshes"]) - 1})
+        name = mesh_name(g, codelists)
+        gltf["meshes"].append({"name": name, "primitives": [prim]})
+        gltf["nodes"].append({"name": name, "mesh": len(gltf["meshes"]) - 1})
         gltf["scenes"][0]["nodes"].append(len(gltf["nodes"]) - 1)
     gltf["buffers"].append({"byteLength": len(blob)})
     js = json.dumps(gltf, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -576,6 +684,11 @@ def main():
     ap.add_argument("--origin", required=True, help="LAT,LON of the local origin")
     ap.add_argument("--codelists", help="folder with the PLATEAU code list XML files")
     ap.add_argument("--ground", help="dem file to lay the roads onto")
+    ap.add_argument("--terrain-grid", type=float, help="spacing in m of a regular terrain grid")
+    ap.add_argument("--sea-level", type=float, default=0.5, help="terrain below it is sea (m)")
+    ap.add_argument("--seabed", type=float, default=-3.0, help="height of the lowered sea floor (m)")
+    ap.add_argument("--texture-dir", help="write textures into OUT_DIR/DIR instead of embedding them")
+    ap.add_argument("--max-texture", type=int, default=MAX_TEXTURE, help="largest texture size (px)")
     ap.add_argument("out_dir")
     ap.add_argument("files", nargs="+")
     args = ap.parse_args()
@@ -586,10 +699,12 @@ def main():
         for feat in ("TrafficArea", "AuxiliaryTrafficArea"):
             codelists[feat] = load_codelist(os.path.join(args.codelists, f"{feat}_function.xml"))
     os.makedirs(args.out_dir, exist_ok=True)
-    ground = Ground(args.ground, proj) if args.ground else None
+    args.ground_data = Ground(args.ground, proj) if args.ground else None
+    if args.texture_dir:
+        os.makedirs(os.path.join(args.out_dir, args.texture_dir), exist_ok=True)
     for path in args.files:
         stats = {"polygons": 0, "skipped": 0, "missing_textures": set()}
-        convert(path, args.out_dir, proj, codelists, stats, ground)
+        convert(path, args.out_dir, proj, codelists, stats, args)
         if stats["skipped"] or stats["missing_textures"]:
             print(f"  skipped {stats['skipped']} polygons, "
                   f"{len(stats['missing_textures'])} missing textures", file=sys.stderr)

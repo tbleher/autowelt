@@ -1,0 +1,124 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/level.gd" id="1_21los"]
+[ext_resource type="Script" path="res://world/mesh_ground.gd" id="2_obf50"]
+[ext_resource type="PackedScene" path="res://world/tokyo/model/dem.glb" id="3_v6jqp"]
+[ext_resource type="PackedScene" path="res://world/tokyo/model/tran.glb" id="4_7e2mw"]
+[ext_resource type="PackedScene" path="res://world/tokyo/model/rwy.glb" id="5_0wc8f"]
+[ext_resource type="PackedScene" path="res://world/tokyo/model/bldg.glb" id="6_vnb6g"]
+[ext_resource type="PackedScene" path="res://world/tokyo/model/brid.glb" id="7_6g22c"]
+[ext_resource type="PackedScene" path="res://world/tokyo/model/frn.glb" id="8_fve3f"]
+[ext_resource type="PackedScene" path="res://world/tokyo/model/veg.glb" id="9_qlh2d"]
+[ext_resource type="PackedScene" path="res://world/lake/water.tscn" id="10_o32h3"]
+[ext_resource type="Script" path="res://world/lake/water.gd" id="11_8gu61"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_mi7p5"]
+sky_top_color = Color(0.25, 0.45, 0.75, 1)
+sky_horizon_color = Color(0.68, 0.77, 0.85, 1)
+ground_bottom_color = Color(0.3, 0.32, 0.33, 1)
+ground_horizon_color = Color(0.68, 0.77, 0.85, 1)
+
+[sub_resource type="Sky" id="Sky_w7f6c"]
+sky_material = SubResource("ProceduralSkyMaterial_mi7p5")
+
+[sub_resource type="Environment" id="Environment_xrau7"]
+background_mode = 2
+sky = SubResource("Sky_w7f6c")
+ambient_light_source = 3
+ambient_light_color = Color(0.8, 0.78, 0.74, 1)
+ambient_light_sky_contribution = 0.5
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.68, 0.74, 0.82, 1)
+fog_density = 0.0015
+fog_sky_affect = 0.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_eirdo"]
+size = Vector3(1132, 40, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_gmqbg"]
+size = Vector3(1132, 40, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8hrov"]
+size = Vector3(1, 40, 926)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_r3eiy"]
+size = Vector3(1, 40, 926)
+
+[node name="Tokyo" type="Node3D" unique_id=748550668]
+script = ExtResource("1_21los")
+display_name = "Tokio"
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=261844111]
+environment = SubResource("Environment_xrau7")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1026526881]
+transform = Transform3D(0.81915206, 0.50643796, -0.26927787, 0, 0.4694716, 0.88294756, 0.57357645, -0.72326833, 0.38456863, 0, 100, 0)
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 90.0
+
+[node name="Ground" type="Node3D" parent="." unique_id=664185017]
+script = ExtResource("2_obf50")
+grounds = Dictionary[String, int]({
+"AuxiliaryTrafficArea_5000": 1,
+"Seabed": 3
+})
+merge_meshes = true
+merged_shadows = false
+
+[node name="Dem" type="Node3D" parent="Ground" unique_id=124736518 instance=ExtResource("3_v6jqp")]
+
+[node name="Tran" type="Node3D" parent="Ground" unique_id=10418066 instance=ExtResource("4_7e2mw")]
+
+[node name="Rwy" type="Node3D" parent="Ground" unique_id=755547327 instance=ExtResource("5_0wc8f")]
+
+[node name="Buildings" type="Node3D" parent="." unique_id=1336674593]
+script = ExtResource("2_obf50")
+merge_meshes = true
+
+[node name="Bldg" type="Node3D" parent="Buildings" unique_id=1739972665 instance=ExtResource("6_vnb6g")]
+
+[node name="Brid" type="Node3D" parent="Buildings" unique_id=671604521 instance=ExtResource("7_6g22c")]
+
+[node name="Decor" type="Node3D" parent="." unique_id=122612181]
+script = ExtResource("2_obf50")
+solid = false
+merge_meshes = true
+
+[node name="Frn" type="Node3D" parent="Decor" unique_id=129919042 instance=ExtResource("8_fve3f")]
+
+[node name="Veg" type="Node3D" parent="Decor" unique_id=622601409 instance=ExtResource("9_qlh2d")]
+
+[node name="Sea" type="Area3D" parent="." unique_id=1043809236 instance=ExtResource("10_o32h3")]
+script = ExtResource("11_8gu61")
+size = Vector2(1130, 924)
+
+[node name="Walls" type="Node3D" parent="." unique_id=503372142]
+
+[node name="Wall0" type="StaticBody3D" parent="Walls" unique_id=934161985]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 15, 462.5)
+
+[node name="Shape" type="CollisionShape3D" parent="Walls/Wall0" unique_id=600498457]
+shape = SubResource("BoxShape3D_eirdo")
+
+[node name="Wall1" type="StaticBody3D" parent="Walls" unique_id=283845805]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 15, -462.5)
+
+[node name="Shape" type="CollisionShape3D" parent="Walls/Wall1" unique_id=300672647]
+shape = SubResource("BoxShape3D_gmqbg")
+
+[node name="Wall2" type="StaticBody3D" parent="Walls" unique_id=260731077]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 565.5, 15, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Walls/Wall2" unique_id=1831206042]
+shape = SubResource("BoxShape3D_8hrov")
+
+[node name="Wall3" type="StaticBody3D" parent="Walls" unique_id=1118292784]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -565.5, 15, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Walls/Wall3" unique_id=383873050]
+shape = SubResource("BoxShape3D_r3eiy")
+
+[node name="Start" type="Marker3D" parent="." unique_id=358849041]
+transform = Transform3D(0.770677, 0, 0.6372261, 0, 1.0000001, 0, -0.6372261, 0, 0.770677, 15.36, 3, -65.65)
