@@ -248,7 +248,11 @@ MESA_VK_WSI_DEBUG=sw VK_DRIVER_FILES=/usr/share/vulkan/icd.d/intel_icd.json \
 ### Web export
 
 The `Web` preset exports to `build/` (ignored by git), single-threaded so any
-web server works, with extension support for Terrain3D. It needs the 4.8 web
+web server works, with extension support for Terrain3D. It is a small build with
+only the hills and the test area: one project for desktop and web, not a fork.
+Its feature tag `lite` makes `Game` use `lite_levels`, and its exclude filter
+leaves out the other levels' folders (and `world/traffic/`). A new level for the
+web goes into both. It needs the 4.8 web
 templates in `~/.local/share/godot/export_templates/4.8.stable/`.
 
 ```sh

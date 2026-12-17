@@ -8,6 +8,12 @@ signal level_changed(level: Level)
 ## The levels in the order of the level key. The node "World" is the first one
 ## to be driven; it may be any of them, or another scene for testing.
 @export_file("*.tscn") var levels: Array[String] = []
+## The levels of a small build (feature tag "lite", set by the web export).
+## Its export preset must leave out the files of all other levels.
+@export_file("*.tscn") var lite_levels: Array[String] = [
+	"res://world/hills_world.tscn",
+	"res://world/test_world.tscn",
+]
 
 var _busy := false
 
@@ -17,6 +23,8 @@ var _busy := false
 
 
 func _ready() -> void:
+	if OS.has_feature("lite"):
+		levels = lite_levels
 	_enter_world()
 
 
