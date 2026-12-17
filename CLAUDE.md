@@ -1,4 +1,4 @@
-# Car 3D World
+# Autowelt
 
 A small Godot 4.8 game: drive a car freely through an editable 3D landscape,
 seen from a camera that follows the car. GDScript only, Jolt physics, Forward+.
@@ -354,6 +354,12 @@ Published at https://spiele.fam-bleher.de/auto/ by `tools/deploy_web.sh` (export
 then rsyncs `build/web/` into `/auto/` only). The site's landing page is
 `tools/web/` (`deploy_web.sh landing`): one tile per game, deliberately no
 service worker, so that each game can be its own PWA in its folder.
+
+The game is an installable PWA (full screen, landscape; icons and the German
+offline page in `tools/pwa/`). Its service worker caches everything, so an
+installed game starts offline; it opens `index.html`, which is why links point
+there and not to the folder. The project is called "Autowelt" (it names the
+app, the window and the desktop save folder).
 
 The browser uses the Compatibility renderer (WebGL 2) and has no occlusion
 culling. Terrain3D's export plugin prints a harmless `get_version` error.

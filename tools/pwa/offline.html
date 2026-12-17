@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keine Internetverbindung</title>
+<!-- Shown by the service worker when the game is opened offline before it was cached. -->
+<style>
+	html { background: #000; color: #fff; }
+	body { font-family: system-ui, sans-serif; margin: 2rem; text-align: center; }
+	button { padding: 1rem 2rem; margin-top: 2rem; font-size: 1.1rem; }
+</style>
+</head>
+<body>
+<h1>Keine Internetverbindung</h1>
+<p>Beim ersten Start muss die Autowelt einmal aus dem Internet geladen werden.</p>
+<button type="button" onclick="location.reload()">Nochmal versuchen</button>
+</body>
+</html>
