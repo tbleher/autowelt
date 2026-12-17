@@ -350,5 +350,10 @@ $G --headless --path . --export-release Web build/web/index.html
 cd build/web && python3 -m http.server 8060   # then open localhost:8060
 ```
 
+Published at https://spiele.fam-bleher.de/auto/ by `tools/deploy_web.sh` (exports,
+then rsyncs `build/web/` into `/auto/` only). The site's landing page is
+`tools/web/` (`deploy_web.sh landing`): one tile per game, deliberately no
+service worker, so that each game can be its own PWA in its folder.
+
 The browser uses the Compatibility renderer (WebGL 2) and has no occlusion
 culling. Terrain3D's export plugin prints a harmless `get_version` error.
