@@ -56,8 +56,11 @@ changed, update it in the same commit.
   or braking straight ahead, so `car.gd` limits those forces itself.
 - `WheelDust` has one emitter per wheel and ground colour: recolouring a single one
   would also change the dust already in the air.
-- Gears exist only in `EngineSound`. Engine, tyre and siren loops are
-  synthesised.
+- Gears exist only in `EngineSound`. Tyre and siren loops are synthesised.
+- The engine plays recorded loops at fixed engine speeds (`EngineSamples`,
+  made from a free rev recording by `tools/make_engine_loops.py`): the two
+  nearest are blended and pitched, coasting loops from falling revs, pulling
+  loops from rising ones. The synthesised loops remain (`use_synthesised`).
 - Each vehicle is a `CarSpec` resource in `car/vehicles/` (model, handling,
   engine pitch, siren). `Car.vehicles` lists them in the order of the keys 1-8.
   The defaults in `car_spec.gd` are the hatchback, the reference vehicle: its

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EngineSamples" format=3]
+
+[ext_resource type="Script" path="res://car/engine/engine_samples.gd" id="1"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/idle_1100.wav" id="2"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/coast_1500.wav" id="3"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/coast_2000.wav" id="4"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/coast_2500.wav" id="5"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/coast_3000.wav" id="6"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/coast_3500.wav" id="7"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/coast_4000.wav" id="8"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/coast_4500.wav" id="9"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/coast_5000.wav" id="10"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/coast_5500.wav" id="11"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/coast_6000.wav" id="12"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/coast_6500.wav" id="13"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/power_2000.wav" id="14"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/power_2500.wav" id="15"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/power_3000.wav" id="16"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/power_3500.wav" id="17"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/power_4000.wav" id="18"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/power_4500.wav" id="19"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/power_5000.wav" id="20"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/power_5500.wav" id="21"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/power_6000.wav" id="22"]
+[ext_resource type="AudioStream" path="res://car/engine/rover/power_6500.wav" id="23"]
+
+[resource]
+script = ExtResource("1")
+coast = Array[AudioStream]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13")])
+coast_rpm = PackedFloat32Array(1100, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500)
+power = Array[AudioStream]([ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23")])
+power_rpm = PackedFloat32Array(2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500)
