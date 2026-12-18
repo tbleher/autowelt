@@ -62,6 +62,9 @@ changed, update it in the same commit.
 - `WheelDust` has one emitter per wheel and ground colour: recolouring a single one
   would also change the dust already in the air.
 - Gears exist only in `EngineSound`. Tyre and siren loops are synthesised.
+  The dirt loop (`tools/make_tire_dirt.py`) plays on all hard ground; it is
+  meant to sound muddy: its first version had 14 hard gravel clicks a second,
+  which the user heard as crackling while driving.
 - The engine plays the synthesised loops (idle, coasting, pulling). Recorded
   loops at fixed engine speeds (`EngineSamples`, made from a free rev recording
   by `tools/make_engine_loops.py`) are set up too, but `use_synthesised` is on
