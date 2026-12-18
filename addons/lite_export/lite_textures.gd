@@ -13,7 +13,7 @@ extends EditorExportPlugin
 ## Folders whose textures are replaced.
 const FOLDERS: PackedStringArray = ["res://world/textures/"]
 ## Largest width and height of a replaced texture.
-const MAX_SIZE := 1024
+const MAX_SIZE := 512
 ## Basis Universal: small to download and stays compressed on the GPU. Lossy
 ## WebP was as small but takes four times the video memory.
 const MODE := PortableCompressedTexture2D.COMPRESSION_MODE_BASIS_UNIVERSAL
