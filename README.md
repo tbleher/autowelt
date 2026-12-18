@@ -25,6 +25,7 @@ After that, start the game with F5 in the editor or with `godot --path .`.
 | L | Blue lights (police car, ambulance, fire truck) |
 | H | Siren |
 | N | Next level |
+| Esc | Menu: choose a level, credits, device information, version |
 | K | Change camera view (normal, wide, bonnet) |
 
 ## Levels

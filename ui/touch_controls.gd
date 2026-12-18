@@ -31,7 +31,7 @@ const PADS := [
 	["reset_car", "Befreien", false],
 	["next_car", "Fahrzeug", false],
 	["change_view", "Kamera", false],
-	["next_level", "Strecke", false],
+	["menu", "Menü", false],
 ]
 
 ## Rect of each pad, same order as PADS.
@@ -60,7 +60,8 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_VISIBILITY_CHANGED:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_VISIBILITY_CHANGED \
+			or what == NOTIFICATION_PAUSED:
 		_release_all()
 
 

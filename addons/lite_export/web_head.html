@@ -1,0 +1,134 @@
+<style>
+/* The version on the loading page; it vanishes with it when the game starts. */
+#status::after {
+	content: "Version @VERSION@" var(--last-end, "");
+	position: absolute;
+	right: 12px;
+	bottom: 8px;
+	white-space: pre;
+	text-align: right;
+	font: 12px sans-serif;
+	color: #fff;
+	text-shadow: 0 0 3px #000, 0 0 3px #000;
+}
+</style>
+<script>
+// Notes for debugging, shown in the game's menu under "Geräteinfo". Nothing is sent
+// anywhere. A phone short of memory ends the page without any message: so while the
+// game is visible, what it is doing stands in localStorage. If that is still there at
+// the next start, the last session did not end properly.
+window.autowelt = (function () {
+	const KEY = 'autowelt-session';
+	const MAX_ERRORS = 12;
+	const errors = [];
+	const session = { version: '@VERSION@', stage: 'Laden der Spieldateien', start: Date.now(), seen: 0 };
+	const store = () => {
+		session.seen = Date.now();
+		try { localStorage.setItem(KEY, JSON.stringify(session)); } catch (e) { /* private mode */ }
+	};
+	const clear = () => { try { localStorage.removeItem(KEY); } catch (e) { /* private mode */ } };
+	const note = (text) => { if (errors.length < MAX_ERRORS) errors.push(String(text).slice(0, 300)); };
+
+	let lastEnd = '';
+	try {
+		const old = JSON.parse(localStorage.getItem(KEY));
+		if (old) {
+			lastEnd = old.stage + ', nach ' + Math.round((old.seen - old.start) / 1000) + ' s, Version ' + old.version;
+			document.documentElement.style.setProperty('--last-end',
+				'"\\a Zuletzt abgebrochen: ' + old.stage.replace(/["\\]/g, '') + '"');
+		}
+	} catch (e) { /* private mode or damaged */ }
+
+	if (!document.hidden) store();
+	setInterval(() => { if (!document.hidden) store(); }, 5000);
+	document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); else store(); });
+	window.addEventListener('pagehide', clear);
+	window.addEventListener('pageshow', store);
+
+	window.addEventListener('error', (e) => note(e.message || 'Fehler beim Laden einer Datei'));
+	window.addEventListener('unhandledrejection', (e) => note(e.reason));
+	window.addEventListener('webglcontextlost', () => note('WebGL-Kontext verloren'), true);
+	const consoleError = console.error;
+	console.error = function (...args) { note(args.join(' ')); consoleError.apply(console, args); };
+
+	function info() {
+		const lines = [];
+		const add = (name, value) => { if (value !== undefined && value !== null && value !== '') lines.push(name + ': ' + value); };
+		add('Seite', session.version);
+		add('Browser', navigator.userAgent);
+		add('Als App', matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true ? 'ja' : 'nein');
+		add('Offline-Speicher', navigator.serviceWorker && navigator.serviceWorker.controller ? 'aktiv' : 'nicht aktiv');
+		add('Bildschirm', screen.width + ' x ' + screen.height + ', Pixelverhältnis ' + devicePixelRatio);
+		add('Fenster', innerWidth + ' x ' + innerHeight);
+		add('Prozessorkerne', navigator.hardwareConcurrency);
+		add('Arbeitsspeicher (grob)', navigator.deviceMemory && navigator.deviceMemory + ' GB');
+		if (performance.memory) {
+			add('JavaScript-Speicher', Math.round(performance.memory.usedJSHeapSize / 1048576) + ' von '
+				+ Math.round(performance.memory.jsHeapSizeLimit / 1048576) + ' MB');
+		}
+		const gl = document.getElementById('canvas').getContext('webgl2');
+		if (gl) {
+			const debug = gl.getExtension('WEBGL_debug_renderer_info');
+			add('Grafikchip', gl.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+			add('Größte Textur', gl.getParameter(gl.MAX_TEXTURE_SIZE) + ' px, '
+				+ gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS) + ' Ebenen');
+			add('Uniform-Block', gl.getParameter(gl.MAX_UNIFORM_BLOCK_SIZE) / 1024 + ' KB');
+			add('Texturformate', (gl.getSupportedExtensions() || []).filter((e) => /compress/.test(e))
+				.map((e) => e.replace(/^(WEBGL|EXT|WEBKIT_WEBGL)_(compressed_texture|texture_compression)_/, '')).join(', '));
+			add('WebGL-Kontext', gl.isContextLost() ? 'verloren' : 'in Ordnung');
+		}
+		add('Letzte Sitzung abgebrochen', lastEnd || 'nein');
+		lines.push('Fehlermeldungen: ' + (errors.length ? '' : 'keine'));
+		return lines.concat(errors).join('\n');
+	}
+
+	return {
+		info,
+		setStage(stage) { session.stage = stage; if (!document.hidden) store(); },
+		// Calls back with true or false.
+		copy(text, done) {
+			try {
+				navigator.clipboard.writeText(text).then(() => done(true), () => done(false));
+			} catch (e) { done(false); }
+		},
+		// Calls back if the server has another version than this page. Godot's own check
+		// misses updates when the service worker was not in charge at the start.
+		// (The query makes the service worker ask the server instead of its cache.)
+		checkUpdate(found) {
+			fetch('index.html?check', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).then((html) => {
+				const match = html.match(/"Version ([^"]+)"/);
+				if (match && match[1] !== session.version) found();
+			}).catch(() => { /* offline */ });
+		},
+		// Puts the new version into the offline copy and reloads. Does not wait for the
+		// service worker to update itself: that can hang, and it follows later anyway.
+		// The small files are replaced only when all have arrived, so a lost connection
+		// leaves the old version working. The big ones are dropped and then loaded again
+		// by the new page, which shows the progress.
+		async loadUpdate(failed) {
+			try {
+				const changes = [];
+				for (const name of window.caches ? await caches.keys() : []) {
+					if (!name.startsWith('Autowelt')) continue;
+					const cache = await caches.open(name);
+					for (const request of await cache.keys()) {
+						if (/\.(wasm|pck)$/.test(request.url)) {
+							changes.push(() => cache.delete(request));
+							continue;
+						}
+						const response = await fetch(request.url + '?update', { cache: 'no-store' });
+						if (!response.ok) throw new Error(request.url + ': ' + response.status);
+						const body = await response.blob();
+						changes.push(() => cache.put(request.url, new Response(body, { headers: response.headers })));
+					}
+				}
+				for (const change of changes) await change();
+				location.reload();
+			} catch (e) {
+				note(e);
+				failed();
+			}
+		},
+	};
+})();
+</script>

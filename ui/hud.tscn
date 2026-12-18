@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/hud.gd" id="1"]
 [ext_resource type="Script" path="res://ui/touch_controls.gd" id="2"]
+[ext_resource type="Script" path="res://ui/game_menu.gd" id="3"]
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1")
@@ -50,7 +51,7 @@ offset_bottom = 68.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
 theme_override_constants/outline_size = 6
 text = "WASD / Pfeiltasten: Fahren    Leertaste: Handbremse    R: Auto befreien    1–8: Fahrzeug wechseln
-L: Blaulicht    H: Martinshorn    K: Kamera    N: Nächste Strecke    G: Geisterauto"
+L: Blaulicht    H: Martinshorn    K: Kamera    N: Nächste Strecke    G: Geisterauto    Esc: Menü"
 
 [node name="Laps" type="Label" parent="."]
 visible = false
@@ -105,3 +106,9 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("2")
+
+[node name="Menu" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 10
+visible = false
+script = ExtResource("3")

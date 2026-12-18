@@ -142,6 +142,18 @@ changed, update it in the same commit.
   lap times below the buttons (`TouchControls.get_buttons_bottom()`). The
   ghost car has no button: it is on unless switched off with G.
 
+### Menu (`ui/game_menu.gd`)
+- "Menü" on the touch screen, Esc or Start: levels, credits, device information,
+  and always the version. The game is paused meanwhile. Built in code; it belongs
+  to the HUD. Future settings go on its main page. N still switches levels directly.
+- `Game.level_names` repeats each level's `display_name`, so that the menu need not
+  load levels; a warning appears if they differ.
+- `ui/credits.gd` is the German text of `CREDITS.md`: change both together. Entries
+  whose folder is missing in a small build are left out.
+- `BuildInfo` makes the report under "Geräteinfo" for finding errors on other
+  people's phones. Browsers do not tell how much video memory there is, only what
+  the game uses. Nothing is sent anywhere; the player copies it.
+
 ### Levels
 - A level is a scene with `level.gd` on its root and a `Start` marker. Only one
   is loaded at a time; `Game.levels` holds paths, not scenes, to save memory.
@@ -369,6 +381,18 @@ offline page in `tools/pwa/`; `icon.png` is the same picture). Its service worke
 installed game starts offline; it opens `index.html`, which is why links point
 there and not to the folder. The project is called "Autowelt" (it names the
 app, the window and the desktop save folder).
+
+`addons/lite_export/` also writes the version (build time and commit, `+` if there
+were uncommitted changes) into every build, and on the web onto the loading page,
+so commit before deploying. Its `web_head.html` goes into the web page:
+- It notes in localStorage what the game is doing while it is visible. If that is
+  still there at the next start, the browser ended the game (usually for lack of
+  memory); the loading page and "Geräteinfo" then show what it was doing.
+- It compares its version with the server's `index.html` and can load a new one
+  (button in the menu). It replaces the files in the service worker's cache itself:
+  Godot's own update functions missed updates or hung.
+- To test offline use in headless Chrome, put the profile on a real disk: on
+  tmpfs (`/tmp`) the big files do not get into the cache.
 
 The browser uses the Compatibility renderer (WebGL 2) and has no occlusion
 culling. Safari on iOS limits a material's uniforms to 16 KB (other browsers

@@ -21,6 +21,7 @@ var _split_tween: Tween
 @onready var _split: Label = $Split
 @onready var _help: Label = $Help
 @onready var _touch: TouchControls = $TouchControls
+@onready var _menu: GameMenu = $Menu
 
 
 func _ready() -> void:
@@ -28,8 +29,10 @@ func _ready() -> void:
 	if _touch.visible:
 		_make_room_for_touch_controls()
 	if game:
-		game.level_loading.connect(_show_title.bind("Lädt …", false))
+		game.level_loading.connect(func(_level_name: String) -> void: _show_title("Lädt …", false))
 		game.level_changed.connect(_on_level_changed)
+	_menu.setup(game, car)
+	_menu.update_found.connect(_show_title.bind("Neue Version im Menü", true))
 
 
 ## The pedals take the bottom right corner: show the speed in the middle.

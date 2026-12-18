@@ -1,6 +1,7 @@
 # Credits
 
-Third-party work used in this project.
+Third-party work used in this project. The game shows a German version in its menu
+(`ui/credits.gd`): change both together.
 
 | What | Author | Source | Licence | Changes |
 |---|---|---|---|---|
