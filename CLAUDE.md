@@ -395,7 +395,9 @@ so commit before deploying. Its `web_head.html` goes into the web page:
   tmpfs (`/tmp`) the big files do not get into the cache.
 
 The browser uses the Compatibility renderer (WebGL 2) and has no occlusion
-culling. Safari on iOS limits a material's uniforms to 16 KB (other browsers
+culling. Its clip space depth goes from -1 to 1, not 0 to 1: shaders that read the
+depth texture must convert it (see `water.gdshader`; without it the lake vanished).
+Test shaders with `--rendering-method gl_compatibility` too. Safari on iOS limits a material's uniforms to 16 KB (other browsers
 64 KB): a shader above that is not drawn at all.
 The preset's `html/head_include` has a script for Safari on iOS: it sets
 `navigator.audioSession` to playback, so sound plays with the silent switch on,

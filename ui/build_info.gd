@@ -27,6 +27,9 @@ static func set_stage(stage: String) -> void:
 
 static func get_report(game: Game, car: Car, frame_times: PackedFloat32Array) -> String:
 	var lines: PackedStringArray = []
+	# Not "Version: ..." at the start: Safari takes that for a web address when the
+	# report is copied, and encodes all spaces and umlauts.
+	lines.append("Autowelt – Geräteinfo")
 	lines.append("Version: " + get_version())
 	lines.append("Godot: %s, %s" % [Engine.get_version_info().string, RenderingServer.get_current_rendering_method()])
 	lines.append("System: %s %s" % [OS.get_name(), OS.get_version()])

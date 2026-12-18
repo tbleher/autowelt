@@ -25,6 +25,9 @@ void fragment() {
 
 	// Position of the ground behind this pixel, to get the depth below it.
 	float depth = texture(depth_texture, SCREEN_UV).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	depth = depth * 2.0 - 1.0;  // OpenGL (the web build) has depths from -1 to 1
+#endif
 	vec4 ground = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	vec3 ground_world = (INV_VIEW_MATRIX * vec4(ground.xyz / ground.w, 1.0)).xyz;
 	float below = max(world_pos.y - ground_world.y, 0.0);
