@@ -23,6 +23,7 @@ Third-party work used in this project. The game shows a German version in its me
 | Dog (`dog_*`), in `nature/animals/sounds/` | Brandon Morris, submitted by HaelDB | <https://opengameart.org/content/dog-barking-mono> | CC0 1.0 | Cut, made equally loud and converted by `tools/make_animal_sounds.py` |
 | Grass and rock textures (`world/textures/`), Ground037 and Rock023 | ambientCG | <https://ambientcg.com> | CC0 1.0 | Channel-packed by the Terrain3D demo; dirt texture is a recoloured Ground037 |
 | Sand, gravel, mud, forest floor, snow, cobblestone, asphalt textures (`world/textures/`): Ground054, Gravel022, Ground050, Ground023, Snow010A, PavingStones070, Asphalt031 | ambientCG | <https://ambientcg.com> | CC0 1.0 | Channel-packed for Terrain3D |
+| Tunnel textures (`world/tunnel/textures/`): Castle Wall Slates (stone), Concrete Wall 008 (concrete) | Rob Tuytel (stone); Dario Barresi, Charlotte Baglioni (concrete), Poly Haven | <https://polyhaven.com/a/castle_wall_slates>, <https://polyhaven.com/a/concrete_wall_008> | CC0 1.0 | Converted to WebP, concrete reduced to 512 pixels |
 | Terrain3D 1.1.0 (`addons/terrain_3d/`) | Cory Petkovsek, Roope Palmroos and contributors | <https://github.com/TokisanGames/Terrain3D> | MIT, see `addons/terrain_3d/LICENSE.txt` | None; `world/terrain_lightweight.gdshader` is a changed copy of its lightweight shader (smaller uniform block for Safari on iOS) |
 
 Files under CC BY-SA may be shared and changed, but changed versions of these

@@ -44,6 +44,7 @@ changed, update it in the same commit.
 - `world/terrain_data/`, `terrain_assets.tres`, `terrain_material.tres`: Terrain3D.
 - `world/ball/ball.tscn`: the ball to kick around; place it one `radius` above
   the ground; set that instead of scaling.
+- `world/tunnel/`: the road tunnel through the ridge east of the ball in the hills.
 - `world/lake/water.tscn`: reusable water surface; set its `size`, do not scale it.
 - `car/`: car scene, scripts, sounds, particles. `car/model/`: Kenney models.
 - `nature/`: trees; `nature/animals/`: animals and their herds.
@@ -299,6 +300,18 @@ changed, update it in the same commit.
 - The football pattern is calculated in the shader; the bounce sound comes from
   `tools/make_ball_sound.py`.
 
+### Tunnel (`world/tunnel/`)
+- `Tunnel` is built in code from its settings, like the loop; free models had no entrance,
+  were too heavy or of doubtful origin. 112 m long, flat, under the asphalt road.
+- A height map has no caves: `tools/cut_tunnel.gd` digs the way in, covers the arch and
+  makes holes of two grid rows behind each front. Run it after moving or resizing the
+  tunnel (editor closed); the old place must be brought back from git by hand.
+- The fronts stand on multiples of 8 m, so that the coarse distant terrain fits too. From
+  110 m on a black picture fills the opening, because the holes close there.
+- The terrain casts no shadow, so `inside.gdshader` is unshaded and calculates lamps and
+  daylight itself; the arch casts a shadow to keep the sun off the cars.
+- The roof of an entrance dives into the ground; an exposed edge there caught cars.
+
 ### Terrain (Terrain3D 1.1.0)
 - The ID of a texture in `terrain_assets.tres` must match
   `WheelGround.Ground`. Append new textures at the end; never reorder.
@@ -357,6 +370,9 @@ unless `siren` is added (`-- town car=4 siren`): then the cars must make way.
 
 `$G --headless --fixed-fps 60 --path . -s tools/ball_test.gd` tests the ball: kicks, trees,
 animals, the lake, hard shots in all directions and coming back (PASS or FAIL).
+
+`$G --headless --fixed-fps 60 --path . -s tools/tunnel_test.gd` drives every vehicle through
+the tunnel both ways, into its walls and over its entrance, and rolls the ball through.
 
 A fresh clone must be imported once (`--import` or opening the editor) before the
 game can run: `.godot/` is not committed, and without it Terrain3D is not loaded.
@@ -428,7 +444,9 @@ depth texture must convert it (see `water.gdshader`; without it the lake vanishe
 Test shaders with `--rendering-method gl_compatibility` too. It also adds a sun with
 shadows after gamma correction, about twice too bright: `Level` dims and tints the sun
 there (`sun_energy_factor`, `sun_tint`). Such a sun also draws everything a second
-time, so `Level` shortens its reach there (`shadow_distance`) and uses two splits. `use_hdr_2d` and glow do not help. Safari on iOS limits a material's uniforms to 16 KB (other browsers
+time, so `Level` shortens its reach there (`shadow_distance`) and uses two splits. `use_hdr_2d` and glow do not help.
+Unshaded materials work in screen colours there (no conversion to linear): shaders that
+calculate light in them must convert (see `inside.gdshader`). Safari on iOS limits a material's uniforms to 16 KB (other browsers
 64 KB): a shader above that is not drawn at all.
 Devices without `OES_texture_float_linear` (older iPads) get 16 bit float textures, and
 Godot converts the source images in place. Terrain3D keeps ground types as bits in

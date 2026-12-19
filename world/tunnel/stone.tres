@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://world/tunnel/textures/stone.webp" id="1"]
+[ext_resource type="Texture2D" path="res://world/tunnel/textures/stone_normal.webp" id="2"]
+
+[resource]
+albedo_color = Color(0.8, 0.79, 0.76, 1)
+albedo_texture = ExtResource("1")
+roughness = 1.0
+normal_enabled = true
+normal_texture = ExtResource("2")
+texture_filter = 5

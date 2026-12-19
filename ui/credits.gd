@@ -23,6 +23,7 @@ const ENTRIES := [
 	["Großstadt: Downtown City MegaKit", "Quaternius", "https://quaternius.com/packs/downtowncitymegakit.html", "CC0 1.0", "Texturen verkleinert, Fensterglas weggelassen", "res://world/megacity"],
 	["Tiere: Ultimate Animated Animal Pack", "Quaternius", "https://quaternius.com/packs/ultimateanimatedanimals.html", "CC0 1.0", "Unbenutzte Animationen entfernt, Oberflächen matt", "res://nature/animals"],
 	["Bodentexturen", "ambientCG", "https://ambientcg.com", "CC0 1.0", "Für Terrain3D zusammengefasst, Erde umgefärbt", "res://world/textures"],
+	["Tunnel: Stein- und Betontexturen von Poly Haven", "Rob Tuytel, Dario Barresi, Charlotte Baglioni", "https://polyhaven.com/a/castle_wall_slates", "CC0 1.0", "Umgewandelt und verkleinert", "res://world/tunnel"],
 	["Motorgeräusch: „car engine revving up to 7000 rpm (Rover 216 GSi)“", "Tomlija (Matt), aufgenommen von Nata", "https://freesound.org/people/Tomlija/sounds/106553/", "CC BY 3.0", "In Schleifen mit fester Drehzahl geschnitten, Lautstärke angeglichen", "res://car/engine"],
 	["Kuh und Stier: „Boerlaedje vatches“", "Lucyin", "https://commons.wikimedia.org/wiki/File:Boerlaedje_vatches.ogg", "CC BY-SA 4.0", "Geschnitten, Lautstärke angeglichen", "res://nature/animals"],
 	["Fuchs: „Bellender Fuchs“", "Jugrü", "https://commons.wikimedia.org/wiki/File:Bellender_Fuchs.ogg", "CC BY-SA 3.0", "Geschnitten, Lautstärke angeglichen", "res://nature/animals"],
