@@ -155,6 +155,10 @@ changed, update it in the same commit.
 - `BuildInfo` makes the report under "Geräteinfo" for finding errors on other
   people's phones. Browsers do not tell how much video memory there is, only what
   the game uses. Nothing is sent anywhere; the player copies it.
+  "Rechenzeit pro Bild" (timed in `web_head.html`) far below the time per frame means that
+  the processor is not the limit. Close to it says little alone, as it can include waiting
+  for the graphics chip: then see whether a lower 3D resolution made frames shorter. If even the fastest 5 % of frames take 33 ms, the browser is
+  limited to 30 fps (Low Power Mode). iPad, December 2026: 30 fps at 65 %, good enough.
 
 ### Levels
 - A level is a scene with `level.gd` on its root and a `Start` marker. Only one

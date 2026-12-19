@@ -29,6 +29,8 @@ var _page := Page.MAIN
 var _frame_times: PackedFloat32Array = []
 var _next_frame := 0
 var _last_ticks := 0
+## Seconds per physics step while driving, smoothed.
+var _physics_time := 0.0
 var _skip_frames := FRAMES_SKIPPED
 var _update_ready := false
 # JavaScript callbacks must be kept, or they are never called.
@@ -63,12 +65,16 @@ func setup(game: Game, car: Car) -> void:
 		game.level_changed.connect(func(level: Level) -> void:
 			_frame_times.clear()
 			_next_frame = 0
+			_last_ticks = 0
+			_physics_time = 0.0
+			_measure_page(false, true)
 			_skip_frames = FRAMES_SKIPPED
 			BuildInfo.set_stage("Fahren in " + (level.display_name if level else "?")))
 
 
 func open() -> void:
 	get_tree().paused = true
+	_measure_page(false)
 	show()
 	_show_page(Page.MAIN)
 	_check_update()
@@ -99,14 +105,28 @@ func _process(_delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	if _skip_frames > 0:
 		_skip_frames -= 1
-	elif _last_ticks > 0:
+		return
+	if _last_ticks == 0:
+		_measure_page(true)
+	else:
 		var time := (now - _last_ticks) / 1000000.0
 		if _frame_times.size() < FRAMES_KEPT:
 			_frame_times.append(time)
 		else:
 			_frame_times[_next_frame] = time
 			_next_frame = (_next_frame + 1) % FRAMES_KEPT
+		var physics := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
+		_physics_time = lerpf(_physics_time, physics, 0.02) if _physics_time > 0.0 else physics
 	_last_ticks = now
+
+
+## The web page measures how long the game computes; see web_head.html.
+func _measure_page(on: bool, clear := false) -> void:
+	var page := BuildInfo.get_page()
+	if page:
+		page.measure(on)
+		if clear:
+			page.clearMeasurement()
 
 
 func _build() -> void:
@@ -209,7 +229,7 @@ func _fill_credits() -> void:
 
 
 func _fill_device() -> void:
-	var report := BuildInfo.get_report(_game, _car, _frame_times)
+	var report := BuildInfo.get_report(_game, _car, _frame_times, _physics_time)
 	_content.add_child(_make_text("Hilft bei der Fehlersuche. Die Angaben bleiben auf diesem Gerät, "
 			+ "bis du sie kopierst und weitergibst."))
 	_copy_button = _make_button("Kopieren", _copy.bind(report))

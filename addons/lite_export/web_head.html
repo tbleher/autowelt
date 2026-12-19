@@ -51,9 +51,30 @@ window.autowelt = (function () {
 	const consoleError = console.error;
 	console.error = function (...args) { note(args.join(' ')); consoleError.apply(console, args); };
 
+	// How long the game's code runs for each frame while driving, without waiting for
+	// the screen. Far below the time per frame, the processor is not the limit. Close
+	// to it, it may be, but drawing commands can also wait for a busy graphics chip.
+	const FRAMES_KEPT = 600;
+	let computing = [];
+	let nextFrame = 0;
+	let measuring = false;
+	const requestFrame = window.requestAnimationFrame.bind(window);
+	window.requestAnimationFrame = (callback) => requestFrame((time) => {
+		const begin = performance.now();
+		callback(time);
+		if (!measuring) return;
+		computing[nextFrame] = performance.now() - begin;
+		nextFrame = (nextFrame + 1) % FRAMES_KEPT;
+	});
+
 	function info() {
 		const lines = [];
 		const add = (name, value) => { if (value !== undefined && value !== null && value !== '') lines.push(name + ': ' + value); };
+		if (computing.length) {
+			const sorted = computing.slice().sort((a, b) => a - b);
+			add('Rechenzeit pro Bild', 'meist ' + sorted[sorted.length >> 1].toFixed(1) + ' ms, 95 % unter '
+				+ Math.ceil(sorted[Math.floor(sorted.length * 0.95)]) + ' ms');
+		}
 		add('Seite', session.version);
 		add('Browser', navigator.userAgent);
 		add('Als App', matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true ? 'ja' : 'nein');
@@ -84,6 +105,9 @@ window.autowelt = (function () {
 
 	return {
 		info,
+		// Only frames of driving count, not those in the menu.
+		measure(on) { measuring = on; },
+		clearMeasurement() { computing = []; nextFrame = 0; },
 		setStage(stage) { session.stage = stage; if (!document.hidden) store(); },
 		// Calls back with true or false.
 		copy(text, done) {

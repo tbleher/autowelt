@@ -58,6 +58,11 @@ func get_level_name(index: int) -> String:
 	return level_names.get(path, path.get_file().get_basename().capitalize())
 
 
+## Time per frame at each 3D resolution that was tried; empty on the desktop.
+func get_resolution_history() -> String:
+	return _resolution.get_history()
+
+
 func change_level(index: int) -> void:
 	if _busy:
 		return

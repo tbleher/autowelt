@@ -29,6 +29,9 @@ var _wait := LOADING_TIME
 var _times: PackedFloat32Array = []
 var _measured := 0.0
 var _last_usec := 0
+## What was measured in this level, for the device information.
+var _history: PackedStringArray = []
+var _history_step := -1
 
 
 func _ready() -> void:
@@ -40,7 +43,14 @@ func _ready() -> void:
 func restart() -> void:
 	_failures = 0
 	_time_before = 0.0
+	_history.clear()
+	_history_step = -1
 	_begin(LOADING_TIME)
+
+
+## Time per frame at each resolution, in the order they were tried.
+func get_history() -> String:
+	return ", ".join(_history)
 
 
 func _process(_delta: float) -> void:
@@ -63,6 +73,9 @@ func _process(_delta: float) -> void:
 
 
 func _judge(time: float) -> void:
+	if _step != _history_step:
+		_history_step = _step
+		_history.append("%.1f ms bei %d %%" % [time * 1000.0, roundi(SCALES[_step] * 100.0)])
 	if _time_before > 0.0 and time > _time_before * (1.0 - MIN_GAIN):
 		_failures += 1
 		_time_before = 0.0

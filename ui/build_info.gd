@@ -25,7 +25,8 @@ static func set_stage(stage: String) -> void:
 		page.setStage(stage)
 
 
-static func get_report(game: Game, car: Car, frame_times: PackedFloat32Array) -> String:
+static func get_report(game: Game, car: Car, frame_times: PackedFloat32Array,
+		physics_time := 0.0) -> String:
 	var lines: PackedStringArray = []
 	# Not "Version: ..." at the start: Safari takes that for a web address when the
 	# report is copied, and encodes all spaces and umlauts.
@@ -47,6 +48,10 @@ static func get_report(game: Game, car: Car, frame_times: PackedFloat32Array) ->
 		var p := car.global_position
 		lines.append("Fahrzeug: %s bei (%d, %d, %d)" % [car.spec.display_name, p.x, p.y, p.z])
 	lines.append(_describe_frames(frame_times))
+	if game and game.get_resolution_history():
+		lines.append("Bilddauer je 3D-Auflösung: " + game.get_resolution_history())
+	if physics_time > 0.0:
+		lines.append("Physik: %.1f ms pro Schritt, 60 Schritte pro Sekunde" % (physics_time * 1000.0))
 	# Browsers do not tell how much video memory there is, only what the game uses.
 	lines.append("Grafikspeicher benutzt: %d MB (Texturen %d, Geometrie %d)" % [
 			_megabytes(Performance.RENDER_VIDEO_MEM_USED), _megabytes(Performance.RENDER_TEXTURE_MEM_USED),
@@ -68,8 +73,8 @@ static func _describe_frames(frame_times: PackedFloat32Array) -> String:
 	var total := 0.0
 	for time in sorted:
 		total += time
-	return "Bildrate beim Fahren: %d pro Sekunde (95 %% der Bilder unter %d ms, längstes %d ms)" % [
-			roundi(sorted.size() / total), ceili(sorted[int(sorted.size() * 0.95)] * 1000.0),
+	return "Bildrate beim Fahren: %d pro Sekunde (schnellste 5 %% unter %d ms, 95 %% unter %d ms, längstes %d ms)" % [
+			roundi(sorted.size() / total), ceili(sorted[int(sorted.size() * 0.05)] * 1000.0), ceili(sorted[int(sorted.size() * 0.95)] * 1000.0),
 			ceili(sorted[-1] * 1000.0)]
 
 
