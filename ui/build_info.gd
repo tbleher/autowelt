@@ -38,7 +38,8 @@ static func get_report(game: Game, car: Car, frame_times: PackedFloat32Array) ->
 	lines.append("Grafik: %s, %s" % [RenderingServer.get_video_adapter_name(),
 			RenderingServer.get_video_adapter_api_version()])
 	var viewport := Engine.get_main_loop().root as Window
-	lines.append("Auflösung: %d x %d" % [viewport.size.x, viewport.size.y])
+	lines.append("Auflösung: %d x %d, 3D-Bild mit %d %%" % [viewport.size.x, viewport.size.y,
+			roundi(viewport.scaling_3d_scale * 100.0)])
 	lines.append("Touchscreen: " + ("ja" if DisplayServer.is_touchscreen_available() else "nein"))
 	if game and game.get_level_index() >= 0:
 		lines.append("Strecke: " + game.get_level_name(game.get_level_index()))

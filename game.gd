@@ -29,6 +29,7 @@ signal level_changed(level: Level)
 }
 
 var _busy := false
+var _resolution := AdaptiveResolution.new()
 
 @onready var _world: Node3D = $World
 @onready var _car: Car = $Car
@@ -38,6 +39,7 @@ var _busy := false
 func _ready() -> void:
 	if OS.has_feature("lite"):
 		levels = lite_levels
+	add_child(_resolution)
 	_enter_world()
 
 
@@ -82,6 +84,7 @@ func _enter_world() -> void:
 	var level := _world as Level
 	_car.enter_world(_world, level.get_start() if level else _car.global_transform)
 	_camera.snap()
+	_resolution.restart()
 	var index := get_level_index()
 	if level and index >= 0 and get_level_name(index) != level.display_name:
 		push_warning("Game.level_names does not match the display_name of " + levels[index])

@@ -26,6 +26,7 @@ changed, update it in the same commit.
 
 ## Layout
 
+- `adaptive_resolution.gd`: fewer 3D pixels on slow devices (web build only).
 - `root.tscn`, `game.gd`: main scene; combines level, car, camera and HUD and
   switches levels.
 - `world/hills_world.tscn`: the first level (Terrain3D).
@@ -276,7 +277,8 @@ changed, update it in the same commit.
   camera, and uses raycasts in levels without it.
 - Calm calls are timed per herd, not per animal, so that big herds are not noisy.
   Calls are cut by `tools/make_animal_sounds.py`. Deer and alpacas are silent.
-- Animals further than 130 m from the car are paused.
+- Animals further than 130 m from the car are paused; beyond 45 m they move only every
+  third physics step. They were more than half of the physics time.
 
 ### Terrain (Terrain3D 1.1.0)
 - The ID of a texture in `terrain_assets.tres` must match
@@ -348,6 +350,10 @@ MESA_VK_WSI_DEBUG=sw VK_DRIVER_FILES=/usr/share/vulkan/icd.d/intel_icd.json \
 
 "Resources still in use at exit" is harmless; it comes from looping sounds.
 
+`TreeBatches` (`nature/`) replaces the visible parts of all trees at start by one
+`MultiMesh` per kind and 120 m area: 1570 draw calls became 320 in the hills. The scenes
+keep single trees. A new kind of tree goes into its `KINDS`.
+
 ### Web export
 
 The `Web` preset exports to `build/` (ignored by git), single-threaded so any
@@ -399,7 +405,8 @@ culling. Its clip space depth goes from -1 to 1, not 0 to 1: shaders that read t
 depth texture must convert it (see `water.gdshader`; without it the lake vanished).
 Test shaders with `--rendering-method gl_compatibility` too. It also adds a sun with
 shadows after gamma correction, about twice too bright: `Level` dims and tints the sun
-there (`sun_energy_factor`, `sun_tint`). `use_hdr_2d` and glow do not help. Safari on iOS limits a material's uniforms to 16 KB (other browsers
+there (`sun_energy_factor`, `sun_tint`). Such a sun also draws everything a second
+time, so `Level` shortens its reach there (`shadow_distance`) and uses two splits. `use_hdr_2d` and glow do not help. Safari on iOS limits a material's uniforms to 16 KB (other browsers
 64 KB): a shader above that is not drawn at all.
 Devices without `OES_texture_float_linear` (older iPads) get 16 bit float textures, and
 Godot converts the source images in place. Terrain3D keeps ground types as bits in
@@ -407,6 +414,11 @@ Godot converts the source images in place. Terrain3D keeps ground types as bits 
 `Level` therefore restores converted maps from disk and gives the terrain shader
 the maps as RGBA8 bytes (`height_bytes`, `control_bytes`), always in Compatibility.
 To reproduce it in desktop Chrome, hide the extension from `getSupportedExtensions`.
+`AdaptiveResolution` lowers the 3D resolution there in steps down to 50 % while the game
+is slower than about 50 fps, and goes back if that does not help. "Geräteinfo" shows the
+value. Measured in Chrome on the UHD 630 at an iPad's 2360 x 1376: 49 ms per frame before
+all this, 27 ms after, of which 16 ms are Chrome's own. The cost of the terrain is per
+pixel: a coarser mesh and simpler shading hardly helped.
 The preset's `html/head_include` has a script for Safari on iOS: it sets
 `navigator.audioSession` to playback, so sound plays with the silent switch on,
 and resumes the audio on `touchend`/`click` (Godot does it on `touchstart`,

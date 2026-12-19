@@ -14,9 +14,13 @@ extends Node3D
 @export_range(0.0, 1.0, 0.01) var sun_energy_factor := 0.5
 ## Warm, because the light of the blue sky counts for more there.
 @export var sun_tint := Color(1.0, 0.82, 0.68)
+## Such a sun also draws everything in its reach a second time. A shorter reach
+## and two shadow maps instead of four save much time on phones and tablets.
+@export_range(0, 500, 10, "suffix:m") var shadow_distance := 120.0
 
 
 func _ready() -> void:
+	TreeBatches.add_to(self)
 	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
 		return
 	for node in find_children("*", "DirectionalLight3D", true, false):
@@ -24,6 +28,10 @@ func _ready() -> void:
 		if sun.shadow_enabled:
 			sun.light_energy *= sun_energy_factor
 			sun.light_color *= sun_tint
+			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+			sun.directional_shadow_max_distance = minf(sun.directional_shadow_max_distance, shadow_distance)
+			# The sharper shadow map draws stripes on slanted surfaces otherwise.
+			sun.shadow_normal_bias = maxf(sun.shadow_normal_bias, 3.0)
 	for terrain in find_children("*", "Terrain3D", true, false):
 		_send_maps_as_bytes(terrain)
 

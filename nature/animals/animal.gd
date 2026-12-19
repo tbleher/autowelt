@@ -11,6 +11,9 @@ enum State { GRAZE, WALK, WATCH, FLEE, CHASE, CHARGE, THROWN }
 ## Further away than this the animals stand still, to save time.
 const ACTIVE_DISTANCE := 130.0
 const VISIBLE_DISTANCE := 260.0
+## Further away than this they move only every third physics step, to save time.
+const DETAILED_DISTANCE := 45.0
+const FAR_STEPS := 3
 const THINK_TIME := 0.2
 const GRAVITY := 14.0
 ## Steepest ground they walk on, as height per distance.
@@ -46,6 +49,9 @@ var _side := 1.0
 var _blocked := false
 var _alarm := -1.0
 var _active := false
+## Counts physics steps, beginning differently for each animal to spread the work.
+var _steps := randi() % FAR_STEPS
+var _saved_time := 0.0
 var _voice: AudioStreamPlayer3D
 var _next_call := 0.0
 
@@ -70,10 +76,18 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _car == null or not _car.is_inside_tree():
 		_car = get_tree().get_first_node_in_group(&"player") as Car
-	_active = _car != null and _car.global_position.distance_to(global_position) < ACTIVE_DISTANCE
-	_player.active = _active
+	var distance := _car.global_position.distance_to(global_position) if _car else INF
+	_active = distance < ACTIVE_DISTANCE
 	if not _active:
+		_saved_time = 0.0
 		return
+	_steps += 1
+	_saved_time += delta
+	if distance > DETAILED_DISTANCE and state != State.THROWN and _steps % FAR_STEPS != 0:
+		return
+	delta = _saved_time
+	_saved_time = 0.0
+	_player.advance(delta)
 	if state == State.THROWN:
 		_fly(delta)
 		return
@@ -439,7 +453,7 @@ func _show_model() -> void:
 	model.scale = Vector3.ONE * spec.model_scale
 	add_child(model)
 	_player = model.find_children("*", "AnimationPlayer", true, false)[0]
-	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for animation in _player.get_animation_list():
 		if animation not in ["Attack_Headbutt", "Idle_HitReact_Left"]:
 			_player.get_animation(animation).loop_mode = Animation.LOOP_LINEAR
