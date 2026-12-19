@@ -401,6 +401,12 @@ Test shaders with `--rendering-method gl_compatibility` too. It also adds a sun 
 shadows after gamma correction, about twice too bright: `Level` dims and tints the sun
 there (`sun_energy_factor`, `sun_tint`). `use_hdr_2d` and glow do not help. Safari on iOS limits a material's uniforms to 16 KB (other browsers
 64 KB): a shader above that is not drawn at all.
+Devices without `OES_texture_float_linear` (older iPads) get 16 bit float textures, and
+Godot converts the source images in place. Terrain3D keeps ground types as bits in
+32 bit floats, so all ground but snow turned into rock, for grip and sound as well.
+`Level` therefore restores converted maps from disk and gives the terrain shader
+the maps as RGBA8 bytes (`height_bytes`, `control_bytes`), always in Compatibility.
+To reproduce it in desktop Chrome, hide the extension from `getSupportedExtensions`.
 The preset's `html/head_include` has a script for Safari on iOS: it sets
 `navigator.audioSession` to playback, so sound plays with the silent switch on,
 and resumes the audio on `touchend`/`click` (Godot does it on `touchstart`,

@@ -7,6 +7,10 @@
 // too large makes the whole terrain invisible there):
 // - MAX_REGIONS 64 instead of 1024 (the hills use 16 regions).
 // - _region_map packed four per ivec4 (std140 gives every array element 16 bytes).
+// - In the Compatibility renderer, heights and control data come from _bytes
+//   textures (see read_height and read_control). Their 32 bit floats become 16 bit
+//   on devices without OES_texture_float_linear (older iPads), which destroys the
+//   control data: all ground except snow turned into rock.
 // Merge changes from the addon's version by hand when updating Terrain3D.
 
 shader_type spatial;
@@ -61,8 +65,14 @@ uniform float _texture_ao_affect_array[32];
 uniform float _texture_roughness_mod_array[32];
 uniform float _texture_uv_scale_array[32];
 uniform vec4 _texture_color_array[32];
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+// The same maps with each float's four bytes as RGBA8; set by level.gd.
+uniform highp sampler2DArray height_bytes : filter_nearest, repeat_disable;
+uniform highp sampler2DArray control_bytes : filter_nearest, repeat_disable;
+#else
 uniform highp sampler2DArray _height_maps : repeat_disable;
 uniform highp sampler2DArray _control_maps : repeat_disable;
+#endif
 uniform highp sampler2DArray _color_maps : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform highp sampler2DArray _texture_array_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform highp sampler2DArray _texture_array_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -106,6 +116,29 @@ varying mat3 TBN;
 ////////////////////////
 // Vertex
 ////////////////////////
+
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+uint join_bytes(vec4 bytes) {
+	uvec4 b = uvec4(round(bytes * 255.0));
+	return b.x | b.y << 8u | b.z << 16u | b.w << 24u;
+}
+
+float read_height(ivec3 coord) {
+	return uintBitsToFloat(join_bytes(texelFetch(height_bytes, coord, 0)));
+}
+
+uint read_control(ivec3 coord) {
+	return join_bytes(texelFetch(control_bytes, coord, 0));
+}
+#else
+float read_height(ivec3 coord) {
+	return texelFetch(_height_maps, coord, 0).r;
+}
+
+uint read_control(ivec3 coord) {
+	return floatBitsToUint(texelFetch(_control_maps, coord, 0).r);
+}
+#endif
 
 // Reads entry i of the packed region map. Out of range reads are clamped (and
 // ignored by the callers, which check the bounds themselves).
@@ -192,10 +225,10 @@ float interpolated_height(vec2 pos) {
 	index[1] = get_index_coord(index_id + offsets.yy);
 	index[2] = get_index_coord(index_id + offsets.yx);
 	index[3] = get_index_coord(index_id + offsets.xx);
-	float h0 = texelFetch(_height_maps, index[0], 0).r;
-	float h1 = texelFetch(_height_maps, index[1], 0).r;
-	float h2 = texelFetch(_height_maps, index[2], 0).r;
-	float h3 = texelFetch(_height_maps, index[3], 0).r;
+	float h0 = read_height(index[0]);
+	float h1 = read_height(index[1]);
+	float h2 = read_height(index[2]);
+	float h3 = read_height(index[3]);
 	vec2 f = fract(pos);
 	vec2 i = 1.0 - f;
 	vec4 w = vec4(i.x * f.y, f.x * f.y, f.x * i.y, i.x * i.y);
@@ -239,7 +272,7 @@ void vertex() {
 
 	// Discard vertices for Holes. 1 lookup
 	ivec3 v_region = get_index_coord(start_pos);
-	uint control = floatBitsToUint(texelFetch(_control_maps, v_region, 0)).r;
+	uint control = read_control(v_region);
 	bool hole = DECODE_HOLE(control);
 
 	// Show holes to all cameras except mouse camera (on exactly 1 layer)
@@ -262,9 +295,9 @@ void vertex() {
 			ivec3 coord_ub = get_index_coord(end_pos + vec2(1, 0));
 			ivec3 coord_va = get_index_coord(start_pos + vec2(0, 1));
 			ivec3 coord_vb = get_index_coord(end_pos + vec2(0, 1));
-			h = mix(texelFetch(_height_maps, coord_a, 0).r, texelFetch(_height_maps, coord_b, 0).r, vertex_lerp);
-			u = mix(texelFetch(_height_maps, coord_ua, 0).r, texelFetch(_height_maps, coord_ub, 0).r, vertex_lerp);
-			v = mix(texelFetch(_height_maps, coord_va, 0).r, texelFetch(_height_maps, coord_vb, 0).r, vertex_lerp);
+			h = mix(read_height(coord_a), read_height(coord_b), vertex_lerp);
+			u = mix(read_height(coord_ua), read_height(coord_ub), vertex_lerp);
+			v = mix(read_height(coord_va), read_height(coord_vb), vertex_lerp);
 		}
 
 		// Apply background ground level and region blend
@@ -357,11 +390,11 @@ void fragment() {
 
 		// Get index control data
 		// 1 - 4 lookups
-		uvec4 control = floatBitsToUint(vec4(
-			texelFetch(_control_maps, index[0], 0).r,
-			texelFetch(_control_maps, index[1], 0).r,
-			texelFetch(_control_maps, index[2], 0).r,
-			texelFetch(_control_maps, index[3], 0).r));
+		uvec4 control = uvec4(
+			read_control(index[0]),
+			read_control(index[1]),
+			read_control(index[2]),
+			read_control(index[3]));
 
 		{
 			// Auto blend calculation

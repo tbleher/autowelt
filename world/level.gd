@@ -24,6 +24,51 @@ func _ready() -> void:
 		if sun.shadow_enabled:
 			sun.light_energy *= sun_energy_factor
 			sun.light_color *= sun_tint
+	for terrain in find_children("*", "Terrain3D", true, false):
+		_send_maps_as_bytes(terrain)
+
+
+## Gives the terrain shader its height and control maps as plain bytes. Without
+## OES_texture_float_linear (older iPads) Godot turns 32 bit float textures into
+## 16 bit ones, and the control data, which is bits and not a number, is lost.
+func _send_maps_as_bytes(terrain: Node) -> void:
+	_restore_converted_maps(terrain)
+	var maps := {
+		&"height_bytes": terrain.data.get_height_maps(),
+		&"control_bytes": terrain.data.get_control_maps(),
+	}
+	for parameter: StringName in maps:
+		var layers: Array[Image] = []
+		for map: Image in maps[parameter]:
+			layers.append(Image.create_from_data(map.get_width(), map.get_height(), false,
+					Image.FORMAT_RGBA8, map.get_data()))
+		if layers.is_empty():
+			continue
+		var texture := Texture2DArray.new()
+		texture.create_from_images(layers)
+		terrain.material.set_shader_param(parameter, texture)
+
+
+## Godot converts the images themselves, so the data the game reads (ground type,
+## height, collision) is damaged too. Puts the saved data back.
+func _restore_converted_maps(terrain: Node) -> void:
+	var restored := false
+	for location: Vector2i in terrain.data.region_locations:
+		var region: Resource = terrain.data.get_region(location)
+		if region.control_map.get_format() == Image.FORMAT_RF \
+				and region.height_map.get_format() == Image.FORMAT_RF:
+			continue
+		var path: String = terrain.data_directory.path_join(
+				Terrain3DUtil.location_to_filename(location))
+		var saved := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+		if saved == null:
+			push_error("Cannot restore the terrain data from %s" % path)
+			continue
+		region.height_map.copy_from(saved.height_map)
+		region.control_map.copy_from(saved.control_map)
+		restored = true
+	if restored:
+		terrain.collision.build()
 
 
 func get_start() -> Transform3D:
