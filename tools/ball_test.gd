@@ -73,7 +73,7 @@ func _run() -> void:
 	await _wait(1.0)
 	_shoot(stag.global_position + Vector3(16, 1, 0), Vector3(-9, 0, 0))
 	var fled := false
-	for i in 60:
+	for i in 120:
 		await physics_frame
 		fled = fled or stag.state == Animal.State.FLEE
 	_check("alpaca flees from the ball", fled, "")

@@ -22,6 +22,7 @@ extends Node3D
 	WheelGround.Ground.SNOW: Color(0.93, 0.96, 1.0),
 	WheelGround.Ground.COBBLESTONE: Color(0.7, 0.7, 0.7),
 	WheelGround.Ground.ASPHALT: Color(0.78, 0.78, 0.78),
+	WheelGround.Ground.ICE: Color(0.93, 0.96, 1.0),
 }
 
 ## Emitter of each rear wheel, and its copies for other colours by ground. A

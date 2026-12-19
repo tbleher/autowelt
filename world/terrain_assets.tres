@@ -19,6 +19,8 @@
 [ext_resource type="Texture2D" uid="uid://cwkvyf2vb3r85" path="res://world/textures/ground054_nrm_rgh.webp" id="sand_n"]
 [ext_resource type="Texture2D" uid="uid://cxqmr5v1cuh15" path="res://world/textures/snow010a_alb_ht.webp" id="snow_a"]
 [ext_resource type="Texture2D" uid="uid://s47t8hl35nex" path="res://world/textures/snow010a_nrm_rgh.webp" id="snow_n"]
+[ext_resource type="Texture2D" uid="uid://cute27n7xqs1t" path="res://world/textures/ice004_alb_ht.webp" id="ice_a"]
+[ext_resource type="Texture2D" uid="uid://1kwru0eayqoq" path="res://world/textures/ice004_nrm_rgh.webp" id="ice_n"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fatay"]
 transparency = 4
@@ -128,6 +130,16 @@ ao_strength = 1.0
 uv_scale = 0.2
 detiling_rotation = 0.16
 
+[sub_resource type="Terrain3DTextureAsset" id="Tex_ice"]
+name = "Ice"
+id = 10
+albedo_color = Color(0.56, 0.6, 0.64, 1)
+albedo_texture = ExtResource("ice_a")
+normal_texture = ExtResource("ice_n")
+ao_strength = 1.0
+uv_scale = 0.12
+detiling_rotation = 0.16
+
 [resource]
 mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_ifo8h")])
-texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_froj2"), SubResource("Terrain3DTextureAsset_daovf"), SubResource("Terrain3DTextureAsset_pv6bb"), SubResource("Tex_sand"), SubResource("Tex_gravel"), SubResource("Tex_mud"), SubResource("Tex_forest_floor"), SubResource("Tex_snow"), SubResource("Tex_cobblestone"), SubResource("Tex_asphalt")])
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_froj2"), SubResource("Terrain3DTextureAsset_daovf"), SubResource("Terrain3DTextureAsset_pv6bb"), SubResource("Tex_sand"), SubResource("Tex_gravel"), SubResource("Tex_mud"), SubResource("Tex_forest_floor"), SubResource("Tex_snow"), SubResource("Tex_cobblestone"), SubResource("Tex_asphalt"), SubResource("Tex_ice")])

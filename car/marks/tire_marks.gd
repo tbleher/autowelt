@@ -31,6 +31,7 @@ const CONTACT_LENGTH := 0.4
 	WheelGround.Ground.SNOW: 1.0,
 	WheelGround.Ground.COBBLESTONE: 0.5,
 	WheelGround.Ground.ASPHALT: 0.65,
+	WheelGround.Ground.ICE: 0.35,
 }
 @export var colors: Dictionary[WheelGround.Ground, Color] = {
 	WheelGround.Ground.GRASS: Color(0.19, 0.13, 0.07),
@@ -42,6 +43,7 @@ const CONTACT_LENGTH := 0.4
 	WheelGround.Ground.SNOW: Color(0.42, 0.51, 0.66),
 	WheelGround.Ground.COBBLESTONE: Color(0.05, 0.05, 0.05),
 	WheelGround.Ground.ASPHALT: Color(0.03, 0.03, 0.03),
+	WheelGround.Ground.ICE: Color(0.9, 0.95, 1.0),
 }
 @export_range(0.05, 1, 0.01, "suffix:m") var tire_width := 0.3
 ## Length of all marks together, for each wheel. The oldest ones disappear.

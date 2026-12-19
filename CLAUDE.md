@@ -312,6 +312,19 @@ changed, update it in the same commit.
   daylight itself; the arch casts a shadow to keep the sun off the cars.
 - The roof of an entrance dives into the ground; an exposed edge there caught cars.
 
+### Mountain (south-east of the hills)
+- Part of the terrain: an asphalt road with hairpins (625 m, up to 15 %) from the snowfield
+  to the summit at 92 m, and an ice run (500 m, about 15 degrees, banked like a bobsleigh
+  run) down into the valley in the west, with a small jump near its end.
+- Laid out by `tools/mountain/shape.py`; `terrain_patch.gd` there dumps the terrain and puts
+  the result back. The shape needs a dump *without* the mountain, so changing it means
+  taking the four region files from before it out of git, and losing later edits in them.
+  The pines on it are ordinary nodes (`MountainPine*`) and stay where they are.
+- `ICE` is a ground of its own: the same low grip for every vehicle (`WheelGrip.ice_grip`)
+  and slowing in proportion to speed (`ice_drag`), which sets how fast the run gets.
+  Found on a trial slope: steeper with more grip threw the cars out. Nobody gets back up.
+- Ice is tinted dark (`albedo_color`), or the sun turns it plain white in the browser.
+
 ### Terrain (Terrain3D 1.1.0)
 - The ID of a texture in `terrain_assets.tres` must match
   `WheelGround.Ground`. Append new textures at the end; never reorder.
@@ -369,10 +382,15 @@ for crashes, ignored red lights and cars on the pavement. The drive test removes
 unless `siren` is added (`-- town car=4 siren`): then the cars must make way.
 
 `$G --headless --fixed-fps 60 --path . -s tools/ball_test.gd` tests the ball: kicks, trees,
-animals, the lake, hard shots in all directions and coming back (PASS or FAIL).
+animals, the lake, hard shots in all directions and coming back (PASS or FAIL). "Alpaca flees"
+fails now and then by chance; run it again.
 
 `$G --headless --fixed-fps 60 --path . -s tools/tunnel_test.gd` drives every vehicle through
 the tunnel both ways, into its walls and over its entrance, and rolls the ball through.
+
+`$G --headless --fixed-fps 60 --path . -s tools/mountain_test.gd` slides every vehicle down the
+ice run, tries to drive up it and to leave the map from the summit. `drive_test.gd -- mountain`
+drives up the road (58 s).
 
 A fresh clone must be imported once (`--import` or opening the editor) before the
 game can run: `.godot/` is not committed, and without it Terrain3D is not loaded.

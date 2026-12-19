@@ -19,7 +19,7 @@ class WheelInfo:
 	var contact_point := Vector3.ZERO
 
 ## Terrain textures by number, as listed in world/terrain_assets.tres.
-enum Ground { ROCK, GRASS, DIRT, SAND, GRAVEL, MUD, FOREST, SNOW, COBBLESTONE, ASPHALT }
+enum Ground { ROCK, GRASS, DIRT, SAND, GRAVEL, MUD, FOREST, SNOW, COBBLESTONE, ASPHALT, ICE }
 
 ## Ground that rustles softly instead of crunching.
 const SOFT: Array[int] = [Ground.GRASS, Ground.FOREST, Ground.SNOW]

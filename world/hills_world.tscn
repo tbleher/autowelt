@@ -1998,6 +1998,216 @@ transform = Transform3D(-0.7164565, 0, 0.5712538, 0, 0.91631913, 0, -0.5712538, 
 [node name="RoadTree190" parent="Trees" unique_id=236918533 instance=ExtResource("3_ubsog")]
 transform = Transform3D(0.0027659638, 0, 0.99870414, 0, 0.99870795, 0, -0.99870414, 0, 0.0027659638, -1.6921763, 0.16249716, -94.784775)
 
+[node name="MountainPine1" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.4036, 0, -1.2409, 0, 1.3049, 0, 1.2409, 0, 0.4036, 58.93, 9.41, 260.44)
+
+[node name="MountainPine2" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.1818, 0, 1.0800, 0, 1.0952, 0, -1.0800, 0, -0.1818, 362.85, 47.20, 211.03)
+
+[node name="MountainPine3" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.4323, 0, 1.1625, 0, 1.2402, 0, -1.1625, 0, 0.4323, 390.58, 10.59, 371.83)
+
+[node name="MountainPine4" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.9117, 0, -0.3494, 0, 0.9764, 0, 0.3494, 0, -0.9117, 184.79, 62.25, 355.41)
+
+[node name="MountainPine5" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.4697, 0, -1.0401, 0, 1.1413, 0, 1.0401, 0, 0.4697, 208.54, 33.22, 409.41)
+
+[node name="MountainPine6" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-1.1015, 0, 0.7715, 0, 1.3448, 0, -0.7715, 0, -1.1015, 433.69, 32.59, 305.47)
+
+[node name="MountainPine7" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.0438, 0, -1.2342, 0, 1.2350, 0, 1.2342, 0, -0.0438, 421.91, 28.34, 329.84)
+
+[node name="MountainPine8" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-1.2292, 0, -0.2166, 0, 1.2482, 0, 0.2166, 0, -1.2292, 377.78, 52.08, 326.69)
+
+[node name="MountainPine9" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.4143, 0, 0.7230, 0, 0.8333, 0, -0.7230, 0, 0.4143, 451.31, 9.47, 333.48)
+
+[node name="MountainPine10" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.3845, 0, 1.2243, 0, 1.2833, 0, -1.2243, 0, 0.3845, 411.88, 46.08, 301.42)
+
+[node name="MountainPine11" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-1.2832, 0, -0.0987, 0, 1.2869, 0, 0.0987, 0, -1.2832, 79.79, 33.47, 320.76)
+
+[node name="MountainPine12" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(1.1901, 0, 0.0416, 0, 1.1908, 0, -0.0416, 0, 1.1901, 265.71, 45.80, 398.62)
+
+[node name="MountainPine13" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.1017, 0, -0.9910, 0, 0.9962, 0, 0.9910, 0, 0.1017, 136.77, 23.66, 383.08)
+
+[node name="MountainPine14" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.1201, 0, 0.9629, 0, 0.9703, 0, -0.9629, 0, 0.1201, 420.14, 23.97, 343.49)
+
+[node name="MountainPine15" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.2478, 0, -1.2590, 0, 1.2832, 0, 1.2590, 0, -0.2478, 348.13, 55.75, 330.17)
+
+[node name="MountainPine16" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.8762, 0, -0.3046, 0, 0.9276, 0, 0.3046, 0, -0.8762, 399.14, 8.58, 376.43)
+
+[node name="MountainPine17" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.4955, 0, -0.8531, 0, 0.9865, 0, 0.8531, 0, 0.4955, 419.61, 31.87, 321.89)
+
+[node name="MountainPine18" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.9038, 0, 0.1545, 0, 0.9169, 0, -0.1545, 0, 0.9038, 112.93, 33.24, 245.76)
+
+[node name="MountainPine19" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.4578, 0, 0.9890, 0, 1.0898, 0, -0.9890, 0, 0.4578, 419.18, 42.10, 282.45)
+
+[node name="MountainPine20" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.7502, 0, 0.3867, 0, 0.8440, 0, -0.3867, 0, -0.7502, 61.34, 15.97, 269.18)
+
+[node name="MountainPine21" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.7989, 0, -0.8510, 0, 1.1673, 0, 0.8510, 0, -0.7989, 70.23, 25.36, 326.14)
+
+[node name="MountainPine22" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.8050, 0, -0.2354, 0, 0.8387, 0, 0.2354, 0, 0.8050, 81.41, 35.84, 326.32)
+
+[node name="MountainPine23" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.1822, 0, -1.1619, 0, 1.1761, 0, 1.1619, 0, -0.1822, 278.02, 44.39, 203.32)
+
+[node name="MountainPine24" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.4939, 0, -0.8472, 0, 0.9807, 0, 0.8472, 0, 0.4939, 405.57, 6.82, 369.31)
+
+[node name="MountainPine25" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.9146, 0, -0.1943, 0, 0.9350, 0, 0.1943, 0, 0.9146, 271.78, 50.60, 211.28)
+
+[node name="MountainPine26" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.6801, 0, -0.6488, 0, 0.9399, 0, 0.6488, 0, -0.6801, 352.93, 53.17, 333.93)
+
+[node name="MountainPine27" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.8565, 0, -0.4280, 0, 0.9575, 0, 0.4280, 0, 0.8565, 275.18, 52.77, 392.32)
+
+[node name="MountainPine28" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(1.0114, 0, -0.4680, 0, 1.1145, 0, 0.4680, 0, 1.0114, 385.83, 48.42, 328.61)
+
+[node name="MountainPine29" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.3674, 0, -0.8148, 0, 0.8938, 0, 0.8148, 0, -0.3674, 280.46, 50.87, 390.98)
+
+[node name="MountainPine30" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-1.1085, 0, -0.7530, 0, 1.3401, 0, 0.7530, 0, -1.1085, 420.29, 39.70, 287.57)
+
+[node name="MountainPine31" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.2509, 0, -1.0772, 0, 1.1060, 0, 1.0772, 0, 0.2509, 264.42, 43.31, 405.71)
+
+[node name="MountainPine32" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.0390, 0, 0.9435, 0, 0.9443, 0, -0.9435, 0, 0.0390, 411.73, 19.42, 351.22)
+
+[node name="MountainPine33" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-1.0682, 0, -0.5349, 0, 1.1946, 0, 0.5349, 0, -1.0682, 359.17, 45.41, 207.62)
+
+[node name="MountainPine34" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.1591, 0, 0.8012, 0, 0.8169, 0, -0.8012, 0, -0.1591, 290.88, 43.95, 397.02)
+
+[node name="MountainPine35" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.6261, 0, -1.0652, 0, 1.2355, 0, 1.0652, 0, -0.6261, 387.24, 50.28, 323.50)
+
+[node name="MountainPine36" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.8234, 0, 0.4271, 0, 0.9276, 0, -0.4271, 0, 0.8234, 267.58, 48.75, 207.50)
+
+[node name="MountainPine37" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.7811, 0, 0.5651, 0, 0.9641, 0, -0.5651, 0, 0.7811, 347.89, 44.26, 207.45)
+
+[node name="MountainPine38" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.2074, 0, 1.3149, 0, 1.3312, 0, -1.3149, 0, -0.2074, 195.56, 63.51, 356.08)
+
+[node name="MountainPine39" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.8098, 0, 0.2755, 0, 0.8554, 0, -0.2755, 0, -0.8098, 377.46, 50.01, 333.35)
+
+[node name="MountainPine40" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.7913, 0, -0.7408, 0, 1.0840, 0, 0.7408, 0, 0.7913, 430.74, 37.57, 286.77)
+
+[node name="MountainPine41" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.1911, 0, -0.8628, 0, 0.8837, 0, 0.8628, 0, 0.1911, 429.14, 27.17, 221.46)
+
+[node name="MountainPine42" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(1.0939, 0, 0.5594, 0, 1.2286, 0, -0.5594, 0, 1.0939, 145.24, 26.02, 382.52)
+
+[node name="MountainPine43" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(1.0597, 0, 0.3578, 0, 1.1185, 0, -0.3578, 0, 1.0597, 440.58, 35.34, 276.97)
+
+[node name="MountainPine44" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.8949, 0, -0.8051, 0, 1.2038, 0, 0.8051, 0, -0.8949, 200.54, 39.33, 400.53)
+
+[node name="MountainPine45" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.8650, 0, 0.2139, 0, 0.8911, 0, -0.2139, 0, -0.8650, 142.55, 51.36, 297.71)
+
+[node name="MountainPine46" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-1.1861, 0, -0.4981, 0, 1.2864, 0, 0.4981, 0, -1.1861, 152.62, 46.45, 289.85)
+
+[node name="MountainPine47" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.9056, 0, 0.7392, 0, 1.1690, 0, -0.7392, 0, 0.9056, 344.60, 52.77, 341.65)
+
+[node name="MountainPine48" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(1.1944, 0, 0.3937, 0, 1.2576, 0, -0.3937, 0, 1.1944, 392.42, 46.05, 329.85)
+
+[node name="MountainPine49" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.8974, 0, 0.1870, 0, 0.9167, 0, -0.1870, 0, -0.8974, 429.21, 30.52, 323.60)
+
+[node name="MountainPine50" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.7348, 0, -0.6780, 0, 0.9998, 0, 0.6780, 0, -0.7348, 421.82, 42.71, 277.15)
+
+[node name="MountainPine51" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.9335, 0, -0.9179, 0, 1.3091, 0, 0.9179, 0, 0.9335, 127.93, 23.92, 385.82)
+
+[node name="MountainPine52" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.7629, 0, 0.9146, 0, 1.1910, 0, -0.9146, 0, 0.7629, 70.31, 16.66, 260.64)
+
+[node name="MountainPine53" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.6729, 0, 0.5419, 0, 0.8640, 0, -0.5419, 0, 0.6729, 434.21, 32.34, 313.55)
+
+[node name="MountainPine54" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(1.0551, 0, -0.0405, 0, 1.0559, 0, 0.0405, 0, 1.0551, 197.38, 61.31, 364.20)
+
+[node name="MountainPine55" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.3089, 0, 0.7417, 0, 0.8034, 0, -0.7417, 0, -0.3089, 277.44, 49.39, 397.76)
+
+[node name="MountainPine56" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.1321, 0, -1.1806, 0, 1.1880, 0, 1.1806, 0, -0.1321, 236.98, 37.34, 400.94)
+
+[node name="MountainPine57" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-1.0285, 0, 0.0514, 0, 1.0298, 0, -0.0514, 0, -1.0285, 215.79, 34.75, 398.02)
+
+[node name="MountainPine58" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.8158, 0, -0.4937, 0, 0.9535, 0, 0.4937, 0, -0.8158, 198.20, 42.15, 396.02)
+
+[node name="MountainPine59" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.2619, 0, -0.8736, 0, 0.9120, 0, 0.8736, 0, 0.2619, 247.90, 41.87, 401.12)
+
+[node name="MountainPine60" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.8548, 0, -0.5648, 0, 1.0246, 0, 0.5648, 0, -0.8548, 159.31, 43.94, 284.54)
+
+[node name="MountainPine61" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.9693, 0, -0.8441, 0, 1.2853, 0, 0.8441, 0, -0.9693, 311.35, 61.75, 356.24)
+
+[node name="MountainPine62" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.0179, 0, -1.1229, 0, 1.1231, 0, 1.1229, 0, -0.0179, 302.35, 42.52, 396.83)
+
+[node name="MountainPine63" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.3294, 0, 0.8009, 0, 0.8660, 0, -0.8009, 0, -0.3294, 433.15, 32.66, 295.14)
+
+[node name="MountainPine64" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.5647, 0, 0.8951, 0, 1.0583, 0, -0.8951, 0, 0.5647, 254.19, 41.39, 402.59)
+
+[node name="MountainPine65" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.9420, 0, 0.6126, 0, 1.1236, 0, -0.6126, 0, 0.9420, 346.26, 47.58, 353.12)
+
+[node name="MountainPine66" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.9989, 0, -0.8260, 0, 1.2962, 0, 0.8260, 0, -0.9989, 232.32, 36.47, 404.50)
+
+[node name="MountainPine67" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(1.2564, 0, 0.2324, 0, 1.2777, 0, -0.2324, 0, 1.2564, 317.38, 59.66, 362.09)
+
+[node name="MountainPine68" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.8647, 0, -0.5259, 0, 1.0120, 0, 0.5259, 0, 0.8647, 258.48, 42.87, 202.29)
+
+[node name="MountainPine69" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(0.7165, 0, 0.4314, 0, 0.8363, 0, -0.4314, 0, 0.7165, 396.49, 31.38, 182.11)
+
+[node name="MountainPine70" parent="Trees" instance=ExtResource("3_ubsog")]
+transform = Transform3D(-0.7507, 0, -1.0400, 0, 1.2826, 0, 1.0400, 0, -0.7507, 446.19, 26.03, 303.55)
+
 [node name="Lake" parent="." unique_id=190926925 instance=ExtResource("5_npnbv")]
 process_physics_priority = -2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -195, -0.7, -15)

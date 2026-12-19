@@ -1,7 +1,8 @@
 extends SceneTree
 ## Drives a route automatically and reports how it went. Usage:
 ##   godot --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- track
-## Routes: track (closed loop), road (from junction to junction), race, town,
+## Routes: track (closed loop), road (from junction to junction), mountain (up to the
+## summit; tools/mountain_test.gd drives down the ice run), race, town,
 ## city, tokyo and circuit (closed loops in the other levels).
 ## Add car=4 to drive another model (numbered like the keys).
 ## Add siren to switch it on and to keep the traffic, which must make way.
@@ -40,8 +41,8 @@ func _run() -> void:
 	var points: Array[Vector3] = []
 	for p: Array in routes[route]:
 		points.append(Vector3(p[0], p[1], p[2]))
-	var closed := route != "road"
-	_cruise_speed = TOWN_SPEED if route in ["town", "city", "tokyo"] else CRUISE_SPEED
+	var closed := route not in ["road", "mountain"]
+	_cruise_speed = TOWN_SPEED if route in ["town", "city", "tokyo", "mountain"] else CRUISE_SPEED
 
 	for i in 60:
 		await physics_frame
