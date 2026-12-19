@@ -1,13 +1,23 @@
+@tool
 class_name KickBall
 extends RigidBody3D
 ## A big, light ball that vehicles can kick around. It bounces off the ground,
 ## trees and animals, floats on water and comes back to its place (where it stands
-## in the level) when it is lost. Put it 1 m above the ground.
+## in the level) when it is lost. Put it one radius above the ground.
+## Runs in the editor too, so that a new size is visible immediately.
 ## It has a physics layer of its own, so that neither wheels nor camera take it
 ## for ground, and only the ball touches the crowns of trees.
 
 const GROUP := &"ball"
 const GRAVITY := 9.8
+
+## Use this instead of scaling the node. The mass stays the same; a bigger ball
+## flies less far, because it is hit lower.
+@export_range(0.4, 4, 0.05, "suffix:m") var radius := 1.0:
+	set(value):
+		radius = maxf(value, 0.1)
+		if is_node_ready():
+			_update_size()
 
 @export_group("Kick")
 ## Extra speed upwards when a vehicle hits it, as a share of the vehicle's speed.
@@ -37,7 +47,6 @@ const GRAVITY := 9.8
 @export_range(0.5, 10, 0.1, "suffix:m/s") var quietest_bounce := 1.2
 
 var _home := Transform3D()
-var _radius := 1.0
 var _lost_time := 0.0
 var _last_velocity := Vector3.ZERO
 var _steps := 0
@@ -46,9 +55,15 @@ var _steps := 0
 
 
 func _ready() -> void:
+	# Every ball needs its own copies, or resizing one would resize them all.
+	$Shape.shape = $Shape.shape.duplicate()
+	$Mesh.mesh = $Mesh.mesh.duplicate()
+	_update_size()
+	if Engine.is_editor_hint():
+		set_physics_process(false)
+		return
 	add_to_group(GROUP)
 	_home = global_transform
-	_radius = ($Shape.shape as SphereShape3D).radius
 	body_entered.connect(_on_body_entered)
 
 
@@ -64,6 +79,13 @@ func _physics_process(delta: float) -> void:
 	linear_velocity = linear_velocity.limit_length(top_speed)
 	_last_velocity = linear_velocity
 	_return_if_lost(delta)
+
+
+func _update_size() -> void:
+	($Shape.shape as SphereShape3D).radius = radius
+	var mesh := $Mesh.mesh as SphereMesh
+	mesh.radius = radius
+	mesh.height = radius * 2.0
 
 
 ## Puts the ball back to its place.
@@ -89,7 +111,7 @@ func _float() -> void:
 		var local := water.to_local(global_position)
 		if absf(local.x) > water.size.x / 2.0 or absf(local.z) > water.size.y / 2.0:
 			continue
-		var immersed := clampf((_radius - local.y) / (2.0 * _radius), 0.0, 1.0)
+		var immersed := clampf((radius - local.y) / (2.0 * radius), 0.0, 1.0)
 		if immersed <= 0.0:
 			continue
 		# A third of the ball lies below the surface when it floats.
@@ -102,12 +124,13 @@ func _float() -> void:
 
 
 func _touch_animals() -> void:
+	var reach := radius + 5.0
 	for animal: Animal in get_tree().get_nodes_in_group(Animal.GROUP):
-		if animal.state == Animal.State.THROWN or animal.global_position.distance_squared_to(global_position) > 36.0:
+		if animal.state == Animal.State.THROWN or animal.global_position.distance_squared_to(global_position) > reach * reach:
 			continue
 		var touched := animal.get_closest_point(global_position)
 		var away := global_position - touched
-		if away.length() > _radius:
+		if away.length() > radius:
 			continue
 		# Right inside the animal there is no direction, so take the one from its feet.
 		away = (away if away.length() > 0.01 else global_position - animal.global_position).normalized()
@@ -137,5 +160,6 @@ func _return_if_lost(delta: float) -> void:
 func _play_bounce(strength: float) -> void:
 	var loudness := clampf(strength / 15.0, 0.05, 1.0)
 	_sound.volume_db = linear_to_db(loudness)
-	_sound.pitch_scale = lerpf(0.9, 1.1, randf())
+	# Small balls sound higher.
+	_sound.pitch_scale = lerpf(0.9, 1.1, randf()) / sqrt(radius)
 	_sound.play()

@@ -42,7 +42,8 @@ changed, update it in the same commit.
 - `world/test_world.tscn`: flat test area without Terrain3D, also the last level;
   everything must also work there. It has a loop and a skate park.
 - `world/terrain_data/`, `terrain_assets.tres`, `terrain_material.tres`: Terrain3D.
-- `world/ball/ball.tscn`: the ball to kick around; place it 1 m above the ground.
+- `world/ball/ball.tscn`: the ball to kick around; place it one `radius` above
+  the ground; set that instead of scaling.
 - `world/lake/water.tscn`: reusable water surface; set its `size`, do not scale it.
 - `car/`: car scene, scripts, sounds, particles. `car/model/`: Kenney models.
 - `nature/`: trees; `nature/animals/`: animals and their herds.
@@ -286,9 +287,9 @@ changed, update it in the same commit.
   third physics step. They were more than half of the physics time.
 
 ### Ball (`world/ball/`)
-- A light 2 m ball (`KickBall`, a `RigidBody3D`) in the valley north of the junction in the
+- A light ball, 2 m across (`KickBall`, a `RigidBody3D`) in the valley north of the junction in the
   hills, where no herd lives and the slopes send it back. Any level can have one.
-- 2 m, because cars would drive onto a smaller one. It has its own physics layer, which the
+- Cars kick every `radius` from 0.4 to 4 m cleanly (tested). It has its own physics layer, which the
   wheels and the camera ignore. The physics engine does the kick; `lift` adds height.
 - Tree crowns are solid only for the ball (layer 5, `Crown` in the tree scenes).
 - Animals have no collision shape, so the ball works out the bounce itself from the box
