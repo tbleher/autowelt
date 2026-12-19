@@ -42,6 +42,7 @@ changed, update it in the same commit.
 - `world/test_world.tscn`: flat test area without Terrain3D, also the last level;
   everything must also work there. It has a loop and a skate park.
 - `world/terrain_data/`, `terrain_assets.tres`, `terrain_material.tres`: Terrain3D.
+- `world/ball/ball.tscn`: the ball to kick around; place it 1 m above the ground.
 - `world/lake/water.tscn`: reusable water surface; set its `size`, do not scale it.
 - `car/`: car scene, scripts, sounds, particles. `car/model/`: Kenney models.
 - `nature/`: trees; `nature/animals/`: animals and their herds.
@@ -280,6 +281,19 @@ changed, update it in the same commit.
 - Animals further than 130 m from the car are paused; beyond 45 m they move only every
   third physics step. They were more than half of the physics time.
 
+### Ball (`world/ball/`)
+- A light 2 m ball (`KickBall`, a `RigidBody3D`) in the valley north of the junction in the
+  hills, where no herd lives and the slopes send it back. Any level can have one.
+- 2 m, because cars would drive onto a smaller one. It has its own physics layer, which the
+  wheels and the camera ignore. The physics engine does the kick; `lift` adds height.
+- Tree crowns are solid only for the ball (layer 5, `Crown` in the tree scenes).
+- Animals have no collision shape, so the ball works out the bounce itself from the box
+  around their bones. A hard hit makes them tumble; animals that flee from cars also
+  flee from a ball rolling towards them (`Animal._threat`).
+- It floats and drifts ashore. Lying still far from the car, it returns to its place.
+- The football pattern is calculated in the shader; the bounce sound comes from
+  `tools/make_ball_sound.py`.
+
 ### Terrain (Terrain3D 1.1.0)
 - The ID of a texture in `terrain_assets.tres` must match
   `WheelGround.Ground`. Append new textures at the end; never reorder.
@@ -302,7 +316,7 @@ changed, update it in the same commit.
   Snow is painted by height and slope; the rest there uses the autoshader.
 
 ### Physics layers
-- 1 ground, 2 trees, 3 traffic. The camera ignores trees, or it would jump at every trunk.
+- 1 ground, 2 trees, 3 traffic, 4 ball, 5 tree crowns (only for the ball). The camera ignores trees, or it would jump at every trunk.
 
 ### Performance
 - The reference machine has an Intel UHD 630. The goal is about 60 fps (16 ms)
@@ -335,6 +349,9 @@ follow the first lap during the second.
 `$G --headless --fixed-fps 60 --path . -s tools/traffic_test.gd` watches the traffic
 for crashes, ignored red lights and cars on the pavement. The drive test removes it,
 unless `siren` is added (`-- town car=4 siren`): then the cars must make way.
+
+`$G --headless --fixed-fps 60 --path . -s tools/ball_test.gd` tests the ball: kicks, trees,
+animals, the lake, hard shots in all directions and coming back (PASS or FAIL).
 
 A fresh clone must be imported once (`--import` or opening the editor) before the
 game can run: `.godot/` is not committed, and without it Terrain3D is not loaded.

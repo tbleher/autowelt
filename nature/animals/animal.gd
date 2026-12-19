@@ -6,6 +6,8 @@ extends Node3D
 
 signal startled(animal: Animal)
 
+const GROUP := &"animals"
+
 enum State { GRAZE, WALK, WATCH, FLEE, CHASE, CHARGE, THROWN }
 
 ## Further away than this the animals stand still, to save time.
@@ -34,6 +36,10 @@ var roam_radius := 18.0
 var state := State.GRAZE
 
 var _car: Car
+## What it runs away from: the car or a ball.
+var _threat: RigidBody3D
+## Size of the body, for the ball.
+var _body := AABB()
 var _player: AnimationPlayer
 var _time_left := 0.0
 var _cooldown := 0.0
@@ -57,6 +63,7 @@ var _next_call := 0.0
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	_heading = randf() * TAU
 	_wanted_heading = _heading
 	_think = randf() * THINK_TIME
@@ -78,7 +85,8 @@ func _physics_process(delta: float) -> void:
 		_car = get_tree().get_first_node_in_group(&"player") as Car
 	var distance := _car.global_position.distance_to(global_position) if _car else INF
 	_active = distance < ACTIVE_DISTANCE
-	if not _active:
+	# One that a ball threw into the air far away must still come down.
+	if not _active and state != State.THROWN:
 		_saved_time = 0.0
 		return
 	_steps += 1
@@ -98,7 +106,7 @@ func _physics_process(delta: float) -> void:
 	if _alarm > 0.0:
 		_alarm -= delta
 		if _alarm <= 0.0 and state != State.FLEE:
-			_start_fleeing(false)
+			_start_fleeing(false, _threat)
 	if _think <= 0.0:
 		_think += THINK_TIME
 		_decide()
@@ -139,9 +147,29 @@ func _add_voice() -> void:
 
 
 ## Called by the herd when another animal takes fright.
-func follow_alarm() -> void:
+func follow_alarm(threat: RigidBody3D) -> void:
 	if spec.reaction == AnimalSpec.Reaction.FLEE and state in [State.GRAZE, State.WALK, State.WATCH] and _alarm <= 0.0:
 		_alarm = randf_range(0.1, 0.7)
+		_threat = threat
+
+
+func get_threat() -> RigidBody3D:
+	return _threat
+
+
+func get_velocity() -> Vector3:
+	return _velocity if state == State.THROWN else Vector3(sin(_heading), 0.0, cos(_heading)) * _speed
+
+
+## The point of the animal's body that is nearest to the given one.
+func get_closest_point(to: Vector3) -> Vector3:
+	var local := to_local(to)
+	return to_global(local.clamp(_body.position, _body.end))
+
+
+## Called by a ball that hits the animal hard.
+func knock_over(velocity: Vector3, by: RigidBody3D) -> void:
+	_tumble((velocity * 0.4).limit_length(8.0) + Vector3.UP * 3.0, by)
 
 
 func _decide() -> void:
@@ -157,6 +185,12 @@ func _decide() -> void:
 	if coming and distance < 5.0 + car_speed * 0.7 and state != State.FLEE:
 		_start_fleeing(false)
 		return
+
+	if spec.reaction == AnimalSpec.Reaction.FLEE and state != State.FLEE:
+		var ball := _find_coming_ball()
+		if ball:
+			_start_fleeing(true, ball)
+			return
 
 	match state:
 		State.FLEE:
@@ -235,7 +269,19 @@ func _start_walking(to: Vector3) -> void:
 	_wanted_speed = spec.walk_speed
 
 
-func _start_fleeing(alarm_others: bool) -> void:
+## A ball that rolls towards the animal and is close already.
+func _find_coming_ball() -> KickBall:
+	for ball: KickBall in get_tree().get_nodes_in_group(KickBall.GROUP):
+		var speed := ball.linear_velocity.length()
+		var way := _flat(global_position - ball.global_position)
+		if speed > 3.0 and way.length() < 4.0 + speed * 0.7 \
+				and _flat(ball.linear_velocity).normalized().dot(way.normalized()) > 0.8:
+			return ball
+	return null
+
+
+func _start_fleeing(alarm_others: bool, threat: RigidBody3D = null) -> void:
+	_threat = threat if is_instance_valid(threat) else _car
 	_run(State.FLEE, randf_range(2.5, 4.5))
 	if randf() < spec.fright_calls:
 		call_out()
@@ -255,9 +301,10 @@ func _choose_way() -> void:
 		return
 	var way := _flat(_goal - global_position)
 	if state == State.FLEE:
-		# Away from the car, and out of its path rather than along it.
-		way = _flat(global_position - _car.global_position).normalized()
-		var path := _flat(_car.linear_velocity)
+		# Away from the threat, and out of its path rather than along it.
+		var threat: RigidBody3D = _threat if is_instance_valid(_threat) else _car
+		way = _flat(global_position - threat.global_position).normalized()
+		var path := _flat(threat.linear_velocity)
 		if path.length() > 2.0:
 			path = path.normalized()
 			var aside := way - path * way.dot(path)
@@ -349,12 +396,8 @@ func _touch_car() -> void:
 		_speed = 0.0
 		_stand(State.WATCH, "Attack_Headbutt", 1.5)
 	elif car_velocity.dot(outwards) > THROW_SPEED:
-		state = State.THROWN
-		_velocity = car_velocity * 0.8 + outwards * 2.0 + Vector3.UP * minf(2.5 + car_velocity.length() * 0.15, 6.0)
 		_car.apply_central_impulse(-car_velocity * _car.mass * 0.04)
-		_play("Idle_HitReact_Left", 1.0)
-		call_out()
-		startled.emit(self)
+		_tumble(car_velocity * 0.8 + outwards * 2.0 + Vector3.UP * minf(2.5 + car_velocity.length() * 0.15, 6.0), _car)
 		return
 	# Step out of the car's box.
 	var edge := local
@@ -364,6 +407,15 @@ func _touch_car() -> void:
 		edge.z = out.z * half.y
 	var place := _car.to_global(edge)
 	_step_to(Vector3(place.x, global_position.y, place.z))
+
+
+func _tumble(velocity: Vector3, by: RigidBody3D) -> void:
+	state = State.THROWN
+	_threat = by
+	_velocity = velocity
+	_play("Idle_HitReact_Left", 1.0)
+	call_out()
+	startled.emit(self)
 
 
 func _fly(delta: float) -> void:
@@ -384,7 +436,7 @@ func _fly(delta: float) -> void:
 	_heading = atan2(_velocity.x, _velocity.z)
 	_wanted_heading = _heading
 	_speed = 0.0
-	_start_fleeing(false)
+	_start_fleeing(false, _threat)
 	_time_left = 5.0
 
 
@@ -459,3 +511,14 @@ func _show_model() -> void:
 			_player.get_animation(animation).loop_mode = Animation.LOOP_LINEAR
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		mesh.visibility_range_end = VISIBLE_DISTANCE
+	_body = _measure_body(model)
+
+
+## The box around the bones, without the skin that surrounds them.
+func _measure_body(model: Node3D) -> AABB:
+	var box := AABB(Vector3.UP * 0.5, Vector3.ZERO)
+	for skeleton: Skeleton3D in model.find_children("*", "Skeleton3D", true, false):
+		var to_animal := global_transform.affine_inverse() * skeleton.global_transform
+		for bone in skeleton.get_bone_count():
+			box = box.expand(to_animal * skeleton.get_bone_global_rest(bone).origin)
+	return box.grow(0.1)

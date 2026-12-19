@@ -441,6 +441,8 @@ menu={
 3d_physics/layer_1="Ground"
 3d_physics/layer_2="Trees"
 3d_physics/layer_3="Traffic"
+3d_physics/layer_4="Ball"
+3d_physics/layer_5="Tree crowns"
 
 [physics]
 

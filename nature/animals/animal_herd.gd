@@ -57,4 +57,4 @@ func get_members() -> Array[Animal]:
 func _on_startled(by: Animal) -> void:
 	for member in _members:
 		if member != by and member.global_position.distance_to(by.global_position) < 18.0:
-			member.follow_alarm()
+			member.follow_alarm(by.get_threat())
