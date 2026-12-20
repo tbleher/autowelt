@@ -102,7 +102,7 @@ func _add_crater(center: Vector3, along: Vector3, radius: float, color: Color) -
 				return
 			tool.set_uv(uv)
 			tool.set_uv2(number)
-			tool.set_color(color.srgb_to_linear())
+			tool.set_color(color)
 			tool.set_normal(hit.normal)
 			tool.set_tangent(Plane(side.slide(hit.normal).normalized(), 1.0))
 			tool.add_vertex(hit.position)

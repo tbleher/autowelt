@@ -40,7 +40,7 @@ void fragment() {
 	NORMAL = normalize(normalize(NORMAL) - (normalize(right) * slope.x + normalize(forward) * slope.y) * depth);
 	float r = length(UV) * (0.85 + 0.45 * noise(normalize(UV + vec2(0.0001)) * 2.5 + seed));
 	float inside = 1.0 - smoothstep(0.2, 0.7, r);
-	ALBEDO = COLOR.rgb * mix(rim_tint, vec3(0.8), inside) * (0.8 + 0.4 * noise(UV * 12.0 + seed));
+	ALBEDO = to_light_color(COLOR.rgb, OUTPUT_IS_SRGB) * mix(rim_tint, vec3(0.8), inside) * (0.8 + 0.4 * noise(UV * 12.0 + seed));
 	// The edge breaks up into clods.
 	float clods = noise(UV * 9.0 + seed) * 0.5 + noise(UV * 21.0) * 0.3;
 	ALPHA = COLOR.a * (1.0 - smoothstep(0.55, 0.75, r - 0.3 * clods + 0.05)) * near(VERTEX);

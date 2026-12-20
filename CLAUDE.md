@@ -440,6 +440,18 @@ MESA_VK_WSI_DEBUG=sw VK_DRIVER_FILES=/usr/share/vulkan/icd.d/intel_icd.json \
   xvfb-run -a $G --audio-driver Dummy --path . ...
 ```
 
+That does not work for `--rendering-method gl_compatibility` (software, minutes per picture).
+Use an invisible GNOME Shell on the real GPU instead, and unset `DISPLAY`, or Godot opens a
+window on the user's desktop if it fails:
+
+```sh
+unset DISPLAY
+dbus-run-session -- gnome-shell --headless --wayland --no-x11 --wayland-display=wl-test \
+  --virtual-monitor 1280x800 &
+WAYLAND_DISPLAY=wl-test $G --display-driver wayland --audio-driver Dummy \
+  --rendering-method gl_compatibility --path . ...
+```
+
 "Resources still in use at exit" is harmless; it comes from looping sounds.
 
 `TreeBatches` (`nature/`) replaces the visible parts of all trees at start by one
@@ -499,8 +511,10 @@ Test shaders with `--rendering-method gl_compatibility` too. It also adds a sun 
 shadows after gamma correction, about twice too bright: `Level` dims and tints the sun
 there (`sun_energy_factor`, `sun_tint`). Such a sun also draws everything a second
 time, so `Level` shortens its reach there (`shadow_distance`) and uses two splits. `use_hdr_2d` and glow do not help.
-Unshaded materials work in screen colours there (no conversion to linear): shaders that
-calculate light in them must convert (see `inside.gdshader`). Safari on iOS limits a material's uniforms to 16 KB (other browsers
+All materials work in screen colours there (no conversion to linear), so scripts must not
+hand shaders linear colours (`to_light_color` in `ground_mark.gdshaderinc` converts where
+needed; otherwise tyre tracks were nearly black), and unshaded shaders that calculate light
+must convert (see `inside.gdshader`). Safari on iOS limits a material's uniforms to 16 KB (other browsers
 64 KB): a shader above that is not drawn at all.
 Devices without `OES_texture_float_linear` (older iPads) get 16 bit float textures, and
 Godot converts the source images in place. Terrain3D keeps ground types as bits in

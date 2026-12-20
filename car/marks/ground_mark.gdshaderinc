@@ -3,6 +3,15 @@
 // Marks fade out towards this distance, where the terrain gets less detailed.
 uniform float view_distance = 110.0;
 
+// Converts a colour as chosen in the Inspector for calculating light. The Compatibility
+// renderer (web build) calculates in screen colours: pass OUTPUT_IS_SRGB.
+vec3 to_light_color(vec3 color, bool output_is_srgb) {
+	if (output_is_srgb) {
+		return color;
+	}
+	return mix(pow((color + 0.055) / 1.055, vec3(2.4)), color / 12.92, lessThan(color, vec3(0.04045)));
+}
+
 // Moves a point towards the camera in the depth buffer only, so that the ground
 // between two points of the mark does not cover it. The picture is unchanged.
 vec4 in_front_of_ground(vec4 view_position, mat4 projection) {

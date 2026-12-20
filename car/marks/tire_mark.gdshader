@@ -25,7 +25,7 @@ void fragment() {
 	float clear = tread * clamp(1.5 - fwidth(UV.y / tread_length) * 3.0, 0.0, 1.0);
 	float ribs = smoothstep(0.1, 0.3, line) * (1.0 - smoothstep(0.6, 0.8, line));
 	float rough = 0.75 + 0.25 * noise(vec2(UV.x * 3.0, UV.y * 2.0));
-	ALBEDO = COLOR.rgb * mix(1.0, 0.75 + 0.5 * ribs, clear);
+	ALBEDO = to_light_color(COLOR.rgb, OUTPUT_IS_SRGB) * mix(1.0, 0.75 + 0.5 * ribs, clear);
 	ALPHA = COLOR.a * rough * (1.0 - smoothstep(0.75, 1.0, across)) * near(VERTEX);
 	// Strips thinner than a pixel would break up into dashes.
 	ALPHA *= 1.0 - smoothstep(0.35, 0.9, fwidth(UV.x));

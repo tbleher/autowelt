@@ -138,7 +138,6 @@ func _update_strip(strip: Strip, wheel: WheelGround.WheelInfo) -> void:
 	var sideways := absf(direction.dot(wheel.node.global_basis.x.normalized()))
 	var half := lerpf(tire_width, CONTACT_LENGTH, minf(sideways, 1.0)) * 0.5 * side
 	var color: Color = colors.get(wheel.ground, Color(0.1, 0.1, 0.1))
-	color = color.srgb_to_linear()
 	if _points.size() >= POINTS_PER_PIECE * 2:
 		_update_mesh()
 		_start_piece()
