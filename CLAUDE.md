@@ -157,7 +157,7 @@ changed, update it in the same commit.
 - North is -Z. The map turns with the car (`turn_with_car`) and shows more at speed. In the loop
   or on a wall it keeps its direction.
 - Ball, tunnel, start of the downhill and ghost car come from the running level; the first three
-  stay at the edge when they are outside.
+  sit on the ring, half outside the map, when they are beyond it.
 - It takes no input, so it cannot get in the way of the steering stick.
 - Measured: GPU time too small to see. The script's time matters more in browsers, so the
   picture is drawn as ready triangles, and icons are drawn once and then only moved.

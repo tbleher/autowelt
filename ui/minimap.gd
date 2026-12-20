@@ -18,7 +18,7 @@ extends Control
 
 @export_group("Icons")
 @export_range(4, 20, 0.5, "suffix:px") var icon_size := 9.0
-## Icons of places outside the map stay at its edge, this much smaller.
+## Icons of places outside the map sit on its ring, half outside, this much smaller.
 @export_range(0.3, 1, 0.05) var edge_scale := 0.8
 
 enum Icon { BALL, TUNNEL, FLAG }
@@ -139,23 +139,32 @@ static func _heading_of(forward: Vector3) -> float:
 
 func _move_parts() -> void:
 	var radius := _get_radius()
-	# Inside the ring of the north marker, which would hide them.
-	var edge := radius - NORTH_RADIUS - 2.0 - icon_size * edge_scale
 	for place in _places:
 		var icon := _places[place]
 		icon.visible = is_instance_valid(place)
 		if icon.visible:
 			var at := _to_map(place)
-			icon.position = size / 2.0 + at.limit_length(edge)
-			icon.scale = Vector2.ONE * (edge_scale if at.length() > edge else 1.0)
+			var outside := at.length() > radius
+			icon.position = size / 2.0 + (_to_ring(at, radius) if outside else at)
+			icon.scale = Vector2.ONE * (edge_scale if outside else 1.0)
 	_ghost_arrow.visible = is_instance_valid(_ghost) and _ghost.is_visible_in_tree()
 	if _ghost_arrow.visible:
 		var at := _to_map(_ghost)
-		_ghost_arrow.visible = at.length() < edge
+		_ghost_arrow.visible = at.length() < radius - icon_size
 		_ghost_arrow.position = size / 2.0 + at
 		_ghost_arrow.rotation = _heading_of(_ghost.get_global_transform_interpolated().basis.z) - _heading
 	_car_arrow.rotation = _car_heading - _heading
 	_north.position = size / 2.0 + Vector2.UP.rotated(-_heading) * (radius - 2.0)
+
+
+## The place on the ring in this direction, beside the north marker if that is there.
+func _to_ring(at: Vector2, radius: float) -> Vector2:
+	var north := Vector2.UP.angle() - _heading
+	var away := angle_difference(north, at.angle())
+	var room := (NORTH_RADIUS + icon_size * edge_scale + 1.0) / radius
+	if absf(away) < room:
+		away = room if away >= 0.0 else -room
+	return Vector2.from_angle(north + away) * radius
 
 
 ## Where a node is on the map, in pixels from the middle.
