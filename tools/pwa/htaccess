@@ -1,0 +1,12 @@
+# Sends the files that were compressed with Brotli beforehand (index.pck.br ...)
+# to browsers that understand it. Others get gzip from Apache as before.
+RewriteEngine On
+RewriteCond %{HTTP:Accept-Encoding} \bbr\b
+RewriteCond %{REQUEST_FILENAME}.br -f
+RewriteRule ^(.+\.(?:wasm|pck|js))$ $1.br [L]
+# Without this, Apache takes .br for the language Breton.
+RemoveLanguage .br
+AddEncoding br .br
+<FilesMatch "\.(wasm|pck|js)(\.br)?$">
+	Header merge Vary Accept-Encoding
+</FilesMatch>

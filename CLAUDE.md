@@ -513,7 +513,11 @@ cd build/web && python3 -m http.server 8060   # then open localhost:8060
 ```
 
 Published at https://spiele.fam-bleher.de/auto/ by `tools/deploy_web.sh` (exports,
-then rsyncs `build/web/` into `/auto/` only). The site's landing page is
+then rsyncs `build/web/` into `/auto/` only). It also writes Brotli copies of the
+big files (`tools/brotli_files.py`, best level, kept in `build/brotli-cache/` by content, as
+they take 2 minutes) and uploads `tools/pwa/htaccess` as `.htaccess`, which sends them to
+browsers that accept Brotli: 29 instead of 33 MB. Others get gzip from Apache, as before.
+The server's settings are unchanged; Apache's own Brotli module would compress on every request. The site's landing page is
 `tools/web/` (`deploy_web.sh landing`): one tile per game, deliberately no
 service worker, so that each game can be its own PWA in its folder.
 

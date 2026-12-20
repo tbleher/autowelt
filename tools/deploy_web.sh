@@ -24,6 +24,9 @@ fi
 rm -rf build/web && mkdir -p build/web
 "$GODOT" --headless --path . --export-release Web build/web/index.html 2>&1 | grep -E "ERROR|DONE" | grep -v p_pass || true
 test -s build/web/index.pck
+# Brotli copies of the big files, sent by the .htaccess to browsers that take them.
+python3 tools/brotli_files.py build/web build/brotli-cache
+cp tools/pwa/htaccess build/web/.htaccess
 # --delete only inside the game's own folder. Upload the page last, so nobody
 # loads a new index.html with old data files.
 rsync -rtv --delete --chmod=D755,F644 --exclude index.html build/web/ "$HOST:$ROOT/auto/"
