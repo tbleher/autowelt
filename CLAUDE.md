@@ -161,8 +161,9 @@ changed, update it in the same commit.
 - It takes no input, so it cannot get in the way of the steering stick.
 - Measured: GPU time too small to see. The script's time matters more in browsers, so the
   picture is drawn as ready triangles, and icons are drawn once and then only moved.
-- The keyboard help beside it disappears after 15 s; it is in the menu under "Tastatur"
-  (`GameMenu.KEYS`, also the source of the help text).
+- The keyboard help beside it always stays (the user's wish: new players do not know the keys);
+  it is also in the menu under "Tastatur" (`GameMenu.KEYS`, also the source of the help text).
+  Only touchscreens hide it.
 
 ### Menu (`ui/game_menu.gd`)
 - "Menü" on the touch screen, Esc or Start: levels, credits, device information,
