@@ -150,14 +150,14 @@ changed, update it in the same commit.
 ### Minimap (`ui/minimap.gd`)
 - A picture per level drawn beforehand, not a second camera, which would draw the world twice.
   `tools/make_minimap.gd` draws it without a GPU from the terrain, trees, water and tunnels, or
-  from the models below `MeshGround`. **Run it again after changing a level's landscape**, then
+  from the models below `MeshGround`, or from plain meshes and CSG shapes (test area). **Run it again after changing a level's landscape**, then
   `--import`. Grounds have the same colours in all levels.
 - `Level.map_picture` and `map_area` connect it to the level. Levels without a picture have no
-  map; so far the hills and the grand prix circuit have one. A new level also goes into the tool's `LEVELS`.
+  map; so far those of the web build have one. A new level also goes into the tool's `LEVELS`.
 - North is -Z. The map turns with the car (`turn_with_car`) and shows more at speed. In the loop
   or on a wall it keeps its direction.
-- Ball, tunnel, start of the downhill and ghost car come from the running level; the first three
-  sit on the ring, half outside the map, when they are beyond it.
+- Ball, tunnel, loop, start of the downhill and ghost car come from the running level; all but the
+  ghost sit on the ring, half outside the map, when they are beyond it.
 - It takes no input, so it cannot get in the way of the steering stick.
 - Measured: GPU time too small to see. The script's time matters more in browsers, so the
   picture is drawn as ready triangles, and icons are drawn once and then only moved.

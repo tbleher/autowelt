@@ -21,7 +21,7 @@ extends Control
 ## Icons of places outside the map sit on its ring, half outside, this much smaller.
 @export_range(0.3, 1, 0.05) var edge_scale := 0.8
 
-enum Icon { BALL, TUNNEL, FLAG }
+enum Icon { BALL, TUNNEL, FLAG, LOOP }
 
 const RING_WIDTH := 3.0
 const CIRCLE_STEPS := 64
@@ -105,6 +105,8 @@ func show_level(level: Level, car: Car) -> void:
 			_add_place(node, Icon.BALL)
 		elif node is Tunnel:
 			_add_place(node, Icon.TUNNEL)
+		elif node is Loop:
+			_add_place(node, Icon.LOOP)
 		elif node is GhostCar:
 			_ghost = node
 		elif node is LapGate and node.get_parent() is LapTimer \
@@ -226,6 +228,10 @@ func _draw_icon(on: Node2D, icon: Icon) -> void:
 				arch.append(Vector2(0.0, -0.05) * r + Vector2.from_angle(PI + PI * i / 8.0) * r * 0.6)
 			on.draw_colored_polygon(arch, DARK)
 			on.draw_line(Vector2(0, 0.5) * r, Vector2(0, -0.2) * r, Color.WHITE, 1.2, true)
+		Icon.LOOP:
+			# The road comes in, goes round once and leaves.
+			on.draw_arc(Vector2(0, -0.1) * r, r * 0.45, 0.0, TAU, 24, DARK, 1.8, true)
+			on.draw_line(Vector2(-0.75, 0.4) * r, Vector2(0.75, 0.4) * r, DARK, 1.8, true)
 		Icon.FLAG:
 			on.draw_line(Vector2(-0.35, 0.7) * r, Vector2(-0.35, -0.7) * r, DARK, 1.6, true)
 			on.draw_colored_polygon(PackedVector2Array([Vector2(-0.3, -0.7) * r,

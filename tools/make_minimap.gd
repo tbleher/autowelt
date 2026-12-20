@@ -1,13 +1,15 @@
 extends SceneTree
 ## Draws the minimap pictures of levels from their own data: the terrain's height and
-## ground types, water, trees and tunnels, and the models below MeshGround nodes.
+## ground types, water, trees and tunnels, and the models below MeshGround nodes. In a
+## level with neither, all meshes and CSG shapes, with the grid of grid.gdshader.
 ## Run it after changing the landscape, with the editor closed, then --import:
-##   $G --headless --path . -s tools/make_minimap.gd -- hills_world circuit
+##   $G --headless --path . -s tools/make_minimap.gd -- hills_world circuit test_world
 ## A level needs `map_area`; its picture goes to world/minimaps/ and into `map_picture`.
 
 const LEVELS := {
 	"hills_world": "res://world/hills_world.tscn",
 	"circuit": "res://world/circuit/circuit.tscn",
+	"test_world": "res://world/test_world.tscn",
 }
 const FOLDER := "res://world/minimaps"
 ## Pixels along the longer side of a picture.
@@ -40,6 +42,10 @@ const TREE_RADIUS := 2.6
 ## Light from the north-west, as usual on maps, and how strong the hills show.
 const LIGHT := Vector3(-0.5, 0.7, -0.5)
 const SHADING := 0.75
+## Lines of the test area's ground, wider than in the game to be seen.
+const GRID_SIZE := 10.0
+const GRID_WIDTH := 0.5
+const GRID_COLOR := Color(0.6, 0.74, 0.48)
 
 var _image: Image
 var _area: Rect2
@@ -85,9 +91,12 @@ func _draw_level(level: Level) -> void:
 	_image.fill(OUTSIDE)
 	for terrain: Terrain3D in terrains:
 		_draw_terrain(terrain.data, level.find_children("*", "Area3D", true, false))
-	for ground: MeshGround in level.find_children("*", "Node3D", true, false).filter(
-			func(node: Node) -> bool: return node is MeshGround):
+	var grounds := level.find_children("*", "Node3D", true, false).filter(
+			func(node: Node) -> bool: return node is MeshGround)
+	for ground: MeshGround in grounds:
 		_draw_models(ground)
+	if terrains.is_empty() and grounds.is_empty():
+		_draw_shapes(level)
 	_draw_trees(level)
 	for tunnel in level.find_children("*", "StaticBody3D", true, false):
 		if tunnel is Tunnel:
@@ -167,6 +176,56 @@ func _draw_models(ground: MeshGround) -> void:
 			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] else PackedInt32Array(range(points.size()))
 			for i in range(0, indices.size(), 3):
 				_draw_triangle(points[indices[i]], points[indices[i + 1]], points[indices[i + 2]], color, heights)
+
+
+## Draws a level made of plain shapes, shaded, so that ramps and pipes show.
+func _draw_shapes(level: Level) -> void:
+	var heights := PackedFloat32Array()
+	heights.resize(_image.get_width() * _image.get_height())
+	heights.fill(-INF)
+	var shapes: Array = []  # [place, mesh, material override]
+	for node: MeshInstance3D in level.find_children("*", "MeshInstance3D", true, false):
+		if node.mesh:
+			shapes.append([node.global_transform, node.mesh, node.material_override])
+	for node: CSGShape3D in level.find_children("*", "CSGShape3D", true, false):
+		if node.is_root_shape():
+			shapes.append([node.global_transform, node.get_meshes()[1], node.material_override])
+	var light := LIGHT.normalized()
+	# The ground first, with its lines, and everything else on top.
+	for on_ground: bool in [true, false]:
+		for shape in shapes:
+			var mesh: Mesh = shape[1]
+			for surface in mesh.get_surface_count():
+				var material: Material = shape[2] if shape[2] else mesh.surface_get_material(surface)
+				if material is ShaderMaterial != on_ground:
+					continue
+				var color: Color = GROUND_COLORS[WheelGround.Ground.GRASS]
+				if material is BaseMaterial3D:
+					color = material.albedo_color
+				var arrays := mesh.surface_get_arrays(surface)
+				var points: PackedVector3Array = shape[0] * (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+				var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] else PackedInt32Array(range(points.size()))
+				for i in range(0, indices.size(), 3):
+					var a := points[indices[i]]
+					var b := points[indices[i + 1]]
+					var c := points[indices[i + 2]]
+					var normal := (c - a).cross(b - a).normalized()
+					if normal.y < 0.0:
+						normal = -normal
+					var shade := clampf(1.0 + (normal.dot(light) - light.y) * SHADING, 0.45, 1.3)
+					_draw_triangle(a, b, c, Color(color * shade, 1.0).clamp(), heights)
+		if on_ground:
+			_draw_grid(heights)
+
+
+func _draw_grid(heights: PackedFloat32Array) -> void:
+	var width := _image.get_width()
+	for y in _image.get_height():
+		for x in width:
+			var place := _to_world(Vector2(x + 0.5, y + 0.5))
+			var away := (place - place.snappedf(GRID_SIZE)).abs()
+			if minf(away.x, away.y) < GRID_WIDTH / 2.0 and heights[y * width + x] > -INF:
+				_image.set_pixel(x, y, GRID_COLOR)
 
 
 func _draw_triangle(a: Vector3, b: Vector3, c: Vector3, color: Color, heights: PackedFloat32Array) -> void:
