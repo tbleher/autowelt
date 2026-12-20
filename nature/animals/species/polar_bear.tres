@@ -14,6 +14,7 @@ reaction = 3
 reaction_distance = 10.0
 walk_speed = 1.2
 run_speed = 9.0
+grazes = false
 walk_stride = 2.9
 run_stride = 9.3
 calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])

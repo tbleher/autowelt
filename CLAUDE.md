@@ -319,7 +319,7 @@ changed, update it in the same commit.
   Calls are cut by `tools/make_animal_sounds.py`. Deer and alpacas are silent.
 - The polar bears on the snowfield are the pack's wolf, reshaped by `tools/make_polar_bear.py`
   (no free bear matched the style). Only the surface is changed, so the wolf's animations fit;
-  change the numbers there, not the model. They charge only when a car is very close. A kind
+  change the numbers there, not the model. They do not graze (`AnimalSpec.grazes`) and charge only when a car is very close. A kind
   that charges needs an `Attack_Headbutt` animation, or it gallops on the spot afterwards.
 - Animals further than 130 m from the car are paused; beyond 45 m they move only every
   third physics step. They were more than half of the physics time.

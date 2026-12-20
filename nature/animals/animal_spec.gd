@@ -21,6 +21,9 @@ enum Reaction {
 @export_range(2, 80, 1, "suffix:m") var reaction_distance := 20.0
 @export_range(0.2, 5, 0.1, "suffix:m/s") var walk_speed := 1.2
 @export_range(2, 25, 0.5, "suffix:m/s") var run_speed := 10.0
+## Whether it grazes between walks. Otherwise it stands and looks around, for less
+## time, so that it wanders more.
+@export var grazes := true
 
 @export_group("Voice")
 ## One is chosen at random for every call. Leave empty for silent animals.

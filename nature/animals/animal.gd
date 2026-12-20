@@ -252,7 +252,10 @@ func _decide() -> void:
 
 
 func _start_grazing() -> void:
-	_stand(State.GRAZE, ["Eating", "Eating", "Idle", "Idle_2"].pick_random(), randf_range(5.0, 14.0))
+	if spec.grazes:
+		_stand(State.GRAZE, ["Eating", "Eating", "Idle", "Idle_2"].pick_random(), randf_range(5.0, 14.0))
+	else:
+		_stand(State.GRAZE, ["Idle", "Idle_2"].pick_random(), randf_range(3.0, 8.0))
 
 
 func _stand(new_state: State, animation: String, time: float) -> void:
