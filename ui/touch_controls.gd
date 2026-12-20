@@ -32,7 +32,19 @@ const PADS := [
 	["next_car", "Fahrzeug", false],
 	["change_view", "Kamera", false],
 	["menu", "Menü", false],
+	["restart_run", "Nochmal", false],
 ]
+## The last one is in the middle of the screen and only there when it is offered.
+const RESTART := 9
+## Pedals, which come first.
+const PEDALS := 3
+
+## Whether the button for a new attempt is shown; set by the HUD.
+var restart_offered := false:
+	set(value):
+		if value != restart_offered:
+			restart_offered = value
+			queue_redraw()
 
 ## Rect of each pad, same order as PADS.
 var _rects: Array[Rect2] = []
@@ -81,11 +93,13 @@ func _layout() -> void:
 	# Buttons: two rows of three in the top right corner.
 	var button := Vector2(110.0, 46.0) * s
 	var gap := 10.0 * s
-	for i in PADS.size() - 3:
+	for i in RESTART - PEDALS:
 		var column := 2 - i % 3
 		var row := floori(i / 3.0)
 		_rects.append(Rect2(size.x - m - (column + 1) * button.x - column * gap,
 				m * 0.6 + row * (button.y + gap), button.x, button.y))
+	var restart := Vector2(220.0, 64.0) * s
+	_rects.append(Rect2(Vector2((size.x - restart.x) / 2.0, 210.0), restart))
 	# The stick may be grabbed anywhere in the lower left part of the screen.
 	_stick_area = Rect2(0.0, size.y * 0.35, size.x * 0.45, size.y * 0.65)
 	if _stick_touch < 0:
@@ -96,7 +110,7 @@ func _layout() -> void:
 ## Lowest point of the buttons at the top right, so that the HUD can make room.
 func get_buttons_bottom() -> float:
 	var s := controls_scale
-	var rows := ceili((PADS.size() - 3) / 3.0)
+	var rows := ceili((RESTART - PEDALS) / 3.0)
 	return margin * s * 0.6 + rows * (46.0 + 10.0) * s
 
 
@@ -150,6 +164,8 @@ func _on_touch_up(index: int) -> void:
 
 
 func _hits(i: int, pos: Vector2) -> bool:
+	if i == RESTART and not restart_offered:
+		return false
 	var rect := _rects[i]
 	if PADS[i][2]:
 		return pos.distance_to(rect.get_center()) <= rect.size.x / 2.0
@@ -207,6 +223,8 @@ func _draw() -> void:
 	var text := Color(1.0, 1.0, 1.0, minf(opacity * 2.6, 1.0))
 	var font_size := roundi(18.0 * controls_scale)
 	for i in _rects.size():
+		if i == RESTART and not restart_offered:
+			continue
 		var rect := _rects[i]
 		var color := fill_pressed if _pad_touch[i] >= 0 else fill
 		if PADS[i][2]:

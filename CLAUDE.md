@@ -344,6 +344,9 @@ changed, update it in the same commit.
   instead of ending the run; leaving the course or skipping more than two gates ends it.
   The clock starts by itself at the start banner, and the HUD shows the times only on or near
   the course, so that the run can still be driven for fun. `drive_test.gd` ignores such timers.
+- "Nochmal" (action `restart_run`: touch button, Enter, right shoulder button) is offered for
+  12 s after a run ended, at the finish or on the way, and puts the car before the start.
+  `RescueTrail` then starts anew there, or R would lead back to the finish.
 - `SlalomGate` markers draw their own poles on the ground (not solid) and turn green or grey.
   Move them in the editor; that drops the records, as the gates are in the fingerprint.
 - It must not be won by holding the pedal down. With the first ice (grip 0.12, drag 0.07) all

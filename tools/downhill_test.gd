@@ -61,6 +61,17 @@ func _run() -> void:
 	car._place_at(Transform3D(Basis(), Vector3(0, 1, 0)))
 	await _wait(5)
 	_check("leaving the course ends the run", was_running and not timer.running and result.has("cancelled"), "")
+	_check("a new attempt is offered", timer.can_restart(), "")
+	await _press("restart_run")
+	await _wait(60)
+	var place := gates[0].to_local(car.global_position)
+	_check("the car waits before the start", place.z < -7.0 and place.z > -11.0 and absf(place.x) < 1.0
+			and car.linear_velocity.length() < 0.5 and car.global_basis.y.y > 0.95 and not timer.can_restart(), str(place.snappedf(0.1)))
+	await _press("reset_car")
+	_check("a rescue stays at the top", car.global_position.distance_to(gates[0].global_position) < 15.0, str(car.global_position.round()))
+	await _press("restart_run")
+	await _wait(5)
+	_check("not offered at other times", not timer.can_restart(), "")
 	print("FAIL downhill" if failed else "PASS downhill")
 	quit()
 
@@ -117,6 +128,15 @@ func _goal(index: int, beside: bool) -> Vector3:
 	var past := beside and index > 0 and index < gates.size() - 1
 	# The gates stand alternately left and right: pass on the inner side.
 	return gates[index].to_global(Vector3((-5.0 if index % 2 else 5.0) if past else 0.0, 0, 0))
+
+
+func _press(action: String) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _wait(3)
 
 
 func _wait(frames: int) -> void:

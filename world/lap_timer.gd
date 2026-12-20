@@ -19,6 +19,8 @@ signal lap_cancelled
 signal split(difference: float)
 ## Gates of a one-way run were missed, and cost this many seconds.
 signal gates_missed(seconds: float)
+## The car was put back to the start of a one-way run (action restart_run).
+signal restarted
 ## The ghost car was switched on or off (key G).
 signal ghost_toggled(on: bool)
 
@@ -36,6 +38,8 @@ const MAX_SKIPPED := 2
 ## The HUD shows the times of a one-way run near its start and so long after it.
 const SHOW_DISTANCE := 35.0
 const SHOW_SECONDS := 12.0
+## Waits this far before the start line for a new attempt.
+const RESTART_DISTANCE := 9.0
 
 ## The first gate is the start and the last one the finish, instead of laps.
 @export var one_way := false
@@ -73,7 +77,8 @@ var _ghost: GhostCar
 var _lap: LapRecord
 var _frames := 0
 var _last_position := Vector3.INF
-var _since_finish := INF
+## Seconds since a one-way run ended, at the finish or on the way.
+var _since_end := INF
 
 
 func _ready() -> void:
@@ -97,12 +102,33 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_ghost"):
 		GhostCar.enabled = not GhostCar.enabled
 		ghost_toggled.emit(GhostCar.enabled)
+	elif event.is_action_pressed("restart_run") and can_restart():
+		restart()
+
+
+## Whether a new attempt is offered: for a while after a one-way run.
+func can_restart() -> bool:
+	return one_way and not running and _since_end < SHOW_SECONDS
+
+
+## Puts the car before the start, standing.
+func restart() -> void:
+	var start := _gates[0].global_transform.orthonormalized()
+	var place := start * Vector3(0, 0, -RESTART_DISTANCE)
+	var query := PhysicsRayQueryParameters3D.create(place + Vector3.UP * 5.0, place + Vector3.DOWN * 10.0, 1, [_car.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit:
+		place = hit.position
+	_car.start_again_at(Transform3D(start.basis, place + Vector3.UP * 0.5))
+	_last_position = Vector3.INF
+	_since_end = INF
+	restarted.emit()
 
 
 func _physics_process(delta: float) -> void:
 	if _car == null or _gates.is_empty():
 		return
-	_since_finish += delta
+	_since_end += delta
 	if running:
 		time += delta
 	var here := _car.global_position
@@ -172,7 +198,7 @@ func _check_run(from: Vector3, here: Vector3, delta: float) -> void:
 		_next = i + 1
 		if _next == _gates.size():
 			running = false
-			_since_finish = 0.0
+			_since_end = 0.0
 			_finish(at)
 		elif best and best.splits.size() >= i:
 			split.emit(at - best.splits[i - 1])
@@ -183,6 +209,7 @@ func _check_run(from: Vector3, here: Vector3, delta: float) -> void:
 
 func _cancel() -> void:
 	running = false
+	_since_end = 0.0
 	for gate in _gates:
 		gate.show_state(LapGate.State.AHEAD)
 	lap_cancelled.emit()
@@ -191,7 +218,7 @@ func _cancel() -> void:
 ## Whether the times are of interest now. A one-way run may be a small part of
 ## a level.
 func is_shown() -> bool:
-	if not one_way or running or _since_finish < SHOW_SECONDS:
+	if not one_way or running or _since_end < SHOW_SECONDS:
 		return true
 	return _car != null and not _gates.is_empty() \
 			and _car.global_position.distance_to(_gates[0].global_position) < SHOW_DISTANCE

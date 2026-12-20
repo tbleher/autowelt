@@ -138,6 +138,14 @@ func enter_world(world: Node3D, start: Transform3D) -> void:
 	_place_at(start)
 
 
+## Puts the car somewhere for a new attempt. Rescues go back to this place at last,
+## and no longer to places from before.
+func start_again_at(place: Transform3D) -> void:
+	_trail.clear(place)
+	_place_at(place)
+	rescued.emit("new attempt")
+
+
 ## Switches to another vehicle, even while driving.
 func select_vehicle(index: int) -> void:
 	if index < 0 or index >= vehicles.size():

@@ -19,6 +19,7 @@ var _split_tween: Tween
 @onready var _title: Label = $Title
 @onready var _laps: Label = $Laps
 @onready var _split: Label = $Split
+@onready var _again: Label = $Again
 @onready var _help: Label = $Help
 @onready var _touch: TouchControls = $TouchControls
 @onready var _menu: GameMenu = $Menu
@@ -71,6 +72,7 @@ func _on_level_changed(level: Level) -> void:
 				"Abfahrt abgebrochen" if _lap_timer.one_way else "Runde ungültig", true))
 		_lap_timer.gates_missed.connect(_on_gates_missed)
 		_lap_timer.split.connect(_on_split)
+		_lap_timer.restarted.connect(_title.hide)
 		_lap_timer.ghost_toggled.connect(func(on: bool) -> void:
 			_show_title("Geisterauto an" if on else "Geisterauto aus", true))
 
@@ -118,6 +120,9 @@ func _process(_delta: float) -> void:
 	if car:
 		_speed.text = "%d km/h" % roundi(car.get_speed_kmh())
 		_vehicle.text = car.spec.display_name
+	var offered := is_instance_valid(_lap_timer) and _lap_timer.can_restart()
+	_touch.restart_offered = offered
+	_again.visible = offered and not _touch.visible
 	if is_instance_valid(_lap_timer):
 		_laps.visible = _lap_timer.is_shown()
 		_laps.text = "%s %s\nLetzte %s\nBeste %s" % [
