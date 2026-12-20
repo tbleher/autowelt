@@ -3,10 +3,12 @@ extends EditorExportPlugin
 ## Writes down which version a build is: in build_info.json inside the game data
 ## (read by BuildInfo) and, for the web, on the loading page, so that the version
 ## can be read even on a phone that does not get through loading.
-## The web page also gets web_head.html: notes for debugging (see there).
+## The web page also gets web_head.html: notes for debugging (see there), and the
+## loading screen of tools/pwa/shell.html its picture and the sizes of the files.
 
 const INFO_PATH := "res://build_info.json"
 const WEB_HEAD := "res://addons/lite_export/web_head.html"
+const LOADING_PICTURE := "res://tools/pwa/loading.webp"
 
 var _html_path := ""
 var _version := ""
@@ -37,8 +39,35 @@ func _export_end() -> void:
 	if not html.contains("</head>") or head.is_empty():
 		push_error("Cannot add the version to " + _html_path)
 		return
-	var file := FileAccess.open(_html_path, FileAccess.WRITE)
-	file.store_string(html.replace("</head>", head + "</head>"))
+	html = html.replace("</head>", head + "</head>").replace("@WEIGHTS@", JSON.stringify(_weigh_files()))
+	_write(_html_path, html)
+	var folder := _html_path.get_base_dir()
+	DirAccess.copy_absolute(ProjectSettings.globalize_path(LOADING_PICTURE), folder.path_join("loading.webp"))
+	# Godot's start picture for its own loading page, which is not used.
+	DirAccess.remove_absolute(_html_path.get_basename() + ".png")
+	# The picture must be there offline too.
+	var worker_path := _html_path.get_basename() + ".service.worker.js"
+	var worker := FileAccess.get_file_as_string(worker_path)
+	if worker.contains("const CACHED_FILES = ["):
+		_write(worker_path, worker.replace("const CACHED_FILES = [", "const CACHED_FILES = [\"loading.webp\","))
+	else:
+		push_error("Cannot add the loading picture to " + worker_path)
+
+
+## For the progress bar: the size of each big file, and its compressed size.
+func _weigh_files() -> Dictionary:
+	var weights := {}
+	var folder := _html_path.get_base_dir()
+	for file in DirAccess.get_files_at(folder):
+		if file.get_extension() in ["wasm", "pck"]:
+			var bytes := FileAccess.get_file_as_bytes(folder.path_join(file))
+			weights[file] = [bytes.size(), bytes.compress(FileAccess.COMPRESSION_GZIP).size()]
+	return weights
+
+
+func _write(path: String, text: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
 
 
 func _git(arguments: PackedStringArray) -> String:

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<!-- The web page of the game. Godot's own page (godot.html in the export templates of
+4.8) with another loading screen; compare it when updating Godot. build_info_export.gd
+fills in @WEIGHTS@ and copies loading.webp next to the page. -->
+<html lang="de">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>$GODOT_PROJECT_NAME</title>
+		<link rel="preload" as="image" type="image/webp" href="loading.webp">
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	/* The sky, until the picture is there. The car is in its middle, for all screens. */
+	background: #a9c6ea url(loading.webp) 50% 92% / cover no-repeat;
+	font-family: system-ui, 'Noto Sans', Arial, sans-serif;
+	transition: opacity 0.5s;
+}
+
+#status.done {
+	opacity: 0;
+	pointer-events: none;
+}
+
+#status-title {
+	position: absolute;
+	top: max(5vh, env(safe-area-inset-top));
+	width: 100%;
+	margin: 0;
+	text-align: center;
+	font-size: clamp(44px, 15vmin, 130px);
+	font-weight: 900;
+	line-height: 1.1;
+	letter-spacing: 0.02em;
+	text-shadow: 0 0.03em 0 #1f3a5f, 0 0.06em 0.12em rgba(10, 30, 60, 0.75);
+}
+
+/* The progress bar: a road from start to finish with a small car. Everything that moves
+   does so by CSS transforms on elements of its own, because only those keep moving while
+   the game starts and blocks the page. */
+#status-road {
+	position: absolute;
+	left: max(6vw, env(safe-area-inset-left));
+	right: max(6vw, env(safe-area-inset-right));
+	bottom: max(44px, calc(env(safe-area-inset-bottom) + 30px));
+	height: 26px;
+	border: solid #f4f4f4;
+	border-width: 2px 0;
+	border-radius: 6px;
+	background: linear-gradient(90deg, #f4f4f4 60%, transparent 0) 8px 50% / 40px 3px repeat-x #3b4150;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.status-flag {
+	position: absolute;
+	bottom: 24px;
+	padding: 2px 8px;
+	border-radius: 3px;
+	background: #1a7333;
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.status-flag::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	bottom: -8px;
+	width: 3px;
+	height: 12px;
+	background: inherit;
+}
+
+#status-finish { right: 0; background: #d61f1f; }
+#status-finish::after { left: auto; right: 0; }
+
+/* As wide as the way of the car, so that 100 % is the finish. */
+#status-way {
+	position: absolute;
+	left: 0;
+	right: 72px;
+	bottom: 7px;
+	height: 0;
+	transform: translateX(0);
+	transition: transform 0.4s linear;
+	will-change: transform;
+}
+
+#status-car {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	width: 72px;
+	height: 32px;
+	animation: status-bump 0.45s ease-in-out infinite alternate;
+}
+
+#status-car svg { position: absolute; inset: 0; overflow: visible; }
+
+.status-wheel {
+	position: absolute;
+	bottom: -3px;
+	box-sizing: border-box;
+	width: 17px;
+	height: 17px;
+	border: 4px solid #23262e;
+	border-radius: 50%;
+	background: conic-gradient(#e8e8ee 25%, #8f95a5 0 50%, #e8e8ee 0 75%, #8f95a5 0);
+	animation: status-roll 0.5s linear infinite;
+}
+
+@keyframes status-roll { to { transform: rotate(360deg); } }
+@keyframes status-bump { to { transform: translateY(-1.5px); } }
+
+#status-text {
+	position: absolute;
+	bottom: max(12px, env(safe-area-inset-bottom));
+	width: 100%;
+	text-align: center;
+	font-size: 16px;
+	font-weight: 600;
+	text-shadow: 0 0 4px #000, 0 0 4px #000;
+}
+
+/* Upright there is no room for it beside the version. */
+@media (max-width: 600px) {
+	#status-text { bottom: 102px; }
+}
+
+#status-notice button {
+	min-height: 44px;
+	margin-top: 1rem;
+	padding: 0 20px;
+	border: 0;
+	border-radius: 8px;
+	background: #1f8040;
+	color: #fff;
+	font: 16px system-ui, sans-serif;
+}
+
+#status-notice {
+	display: none;
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	box-sizing: border-box;
+	width: min(640px, 90vw);
+	transform: translate(-50%, -50%);
+	padding: 1rem;
+	border-radius: 8px;
+	background: #1c222b;
+	line-height: 1.4;
+	text-align: center;
+}
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<h1 id="status-title">Autowelt</h1>
+			<div id="status-road">
+				<div class="status-flag">START</div>
+				<div class="status-flag" id="status-finish">ZIEL</div>
+				<div id="status-way">
+					<div id="status-car">
+						<svg viewBox="0 0 72 32">
+							<path fill="#e5353b" d="M2 25V15q0-3 3-3l9-1 7-8q2-2 5-2h16q3 0 5 2l8 8 12 2q4 1 4 5v7z"/>
+							<path fill="#2d3b52" d="M18 11l5-6q1-1 3-1h6v7zM35 4h7q2 0 3 1l6 6H35z"/>
+							<path fill="#8d90aa" d="M0 22h72v4q0 2-2 2H2q-2 0-2-2z"/>
+							<path fill="#f7d940" d="M67 15h4v5h-4z"/>
+						</svg>
+						<div class="status-wheel" style="left: 9px"></div>
+						<div class="status-wheel" style="right: 9px"></div>
+					</div>
+				</div>
+			</div>
+			<div id="status-text" role="status">Lädt …</div>
+			<div id="status-notice"></div>
+		</div>
+
+		<script>
+// Counts the bytes of the big files for the progress bar. Godot's own progress leaves
+// out the biggest one. Each file counts by its compressed size: its share of the waiting.
+const loading = (function () {
+	const weights = @WEIGHTS@;  // file: [size, compressed size]
+	const loaded = {};
+	const realFetch = window.fetch;
+	window.fetch = async function (request, ...rest) {
+		const response = await realFetch.call(this, request, ...rest);
+		const name = new URL(request.url || request, location.href).pathname.split('/').pop();
+		if (!(name in weights) || !response.ok || !response.body || !window.TransformStream) return response;
+		loaded[name] = 0;  // also when Godot tries again
+		const count = new TransformStream({
+			transform(chunk, controller) {
+				loaded[name] += chunk.length;
+				controller.enqueue(chunk);
+			},
+		});
+		return new Response(response.body.pipeThrough(count),
+			{ status: response.status, statusText: response.statusText, headers: response.headers });
+	};
+	return {
+		// From 0 to 1.
+		progress() {
+			let sum = 0;
+			let total = 0;
+			for (const name in weights) {
+				sum += Math.min((loaded[name] || 0) / weights[name][0], 1) * weights[name][1];
+				total += weights[name][1];
+			}
+			return total ? sum / total : 0;
+		},
+		finish() { window.fetch = realFetch; },
+	};
+})();
+		</script>
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusNotice = document.getElementById('status-notice');
+	const statusWay = document.getElementById('status-way');
+	const statusText = document.getElementById('status-text');
+	const DOWNLOAD_PART = 0.85;  // of the way; the rest is for starting the game
+	const START_SECONDS = 20;
+	let timer = 0;
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			initializing = false;
+			clearInterval(timer);
+			loading.finish();
+			// The first pictures of the game take a while: show it only after them.
+			let frames = 3;
+			const wait = () => {
+				if (frames-- > 0) {
+					requestAnimationFrame(wait);
+					return;
+				}
+				statusOverlay.classList.add('done');
+				setTimeout(() => statusOverlay.remove(), 600);
+			};
+			wait();
+			return;
+		}
+		if (mode === 'progress') {
+			timer = setInterval(showProgress, 200);
+		} else {
+			clearInterval(timer);
+			document.getElementById('status-road').style.display = 'none';
+			statusText.style.display = 'none';
+			statusNotice.style.display = 'block';
+		}
+		statusMode = mode;
+	}
+
+	function showProgress() {
+		const part = loading.progress();
+		if (part < 0.999) {
+			statusWay.style.transform = `translateX(${part * DOWNLOAD_PART * 100}%)`;
+			statusText.textContent = `Lädt … ${Math.floor(part * 100)} %`;
+			return;
+		}
+		showStarting();
+	}
+
+	// Nobody knows how long this takes: drive on slowly towards the finish.
+	function showStarting() {
+		clearInterval(timer);
+		statusWay.style.transition = `transform ${START_SECONDS}s cubic-bezier(0.1, 0.6, 0.4, 1)`;
+		statusWay.style.transform = 'translateX(98%)';
+		statusText.textContent = 'Gleich geht’s los …';
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	// For errors while loading or starting.
+	function displayLoadingFailure(err) {
+		displayFailureNotice('Das Spiel konnte nicht geladen werden.\n'
+			+ 'Bitte prüfe die Internetverbindung und versuche es noch einmal.\n'
+			+ `(${(err && err.message) || err || 'unbekannter Fehler'})`);
+		const again = document.createElement('button');
+		again.textContent = 'Nochmal versuchen';
+		again.onclick = () => location.reload();
+		statusNotice.append(again);
+	}
+
+	function displayFailureNotice(text) {
+		console.error(text);
+		setStatusNotice(text);
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Dieser Browser kann das Spiel leider nicht zeigen. Es fehlt:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		// What engine.startGame() does, but with a short break before the start, which
+		// blocks the page: the browser must have drawn the new text by then.
+		const pack = `${GODOT_CONFIG.executable}.pck`;
+		Promise.all([engine.init(GODOT_CONFIG.executable), engine.preloadFile(pack, pack)]).then(() => {
+			showStarting();
+			return new Promise((resolve) => { setTimeout(resolve, 100); });
+		}).then(() => engine.start({ args: ['--main-pack', pack].concat(GODOT_CONFIG.args) })).then(() => {
+			setStatusMode('hidden');
+		}, displayLoadingFailure);
+	}
+}());
+		</script>
+	</body>
+</html>

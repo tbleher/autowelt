@@ -521,6 +521,14 @@ installed game starts offline; it opens `index.html`, which is why links point
 there and not to the folder. The project is called "Autowelt" (it names the
 app, the window and the desktop save folder).
 
+The loading page is `tools/pwa/shell.html`, Godot's own page with another look (compare it with
+`godot.html` in the export templates when updating Godot): a picture from the game, and a small car
+as progress bar. The plugin below adds the picture (`loading.webp`, also for offline use) and the
+file sizes, because Godot's own progress leaves out the biggest file. Starting the game blocks the
+page for 10-20 s; only CSS transforms on elements of their own keep moving then. The page stays
+until the game has drawn its first pictures. The desktop game starts with the same picture
+(`ui/start_picture.png`). `tools/make_loading_picture.gd` takes it again.
+
 `addons/lite_export/` also writes the version (build time and commit, `+` if there
 were uncommitted changes) into every build, and on the web onto the loading page,
 so commit before deploying. Its `web_head.html` goes into the web page:
