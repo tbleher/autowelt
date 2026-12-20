@@ -47,6 +47,11 @@ static func get_report(game: Game, car: Car, frame_times: PackedFloat32Array,
 	if car:
 		var p := car.global_position
 		lines.append("Fahrzeug: %s bei (%d, %d, %d)" % [car.spec.display_name, p.x, p.y, p.z])
+	var camera := viewport.get_camera_3d()
+	if camera:
+		var p := camera.global_position
+		var r := camera.global_rotation_degrees
+		lines.append("Kamera: (%.1f, %.1f, %.1f), Drehung (%d, %d, %d)" % [p.x, p.y, p.z, r.x, r.y, r.z])
 	lines.append(_describe_frames(frame_times))
 	if game and game.get_resolution_history():
 		lines.append("Bilddauer je 3D-Auflösung: " + game.get_resolution_history())

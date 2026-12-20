@@ -2,6 +2,7 @@
 # Exports the web build and uploads it to the games site.
 #   tools/deploy_web.sh          export and upload the game to /auto/
 #   tools/deploy_web.sh landing  upload only the landing page (tools/web/)
+#   tools/deploy_web.sh report   upload only the error report script (tools/server/)
 set -eu
 HOST=spiele-fam-bleher@spiele.fam-bleher.de
 ROOT=/srv/www/spiele.fam-bleher.de
@@ -11,6 +12,12 @@ cd "$(dirname "$0")/.."
 if [ "${1:-}" = landing ]; then
 	# No --delete: the root also holds the games' folders.
 	rsync -rtv --chmod=D755,F644 tools/web/ "$HOST:$ROOT/"
+	exit 0
+fi
+
+if [ "${1:-}" = report ]; then
+	# In the home folder, outside the pages; see tools/server/README.md.
+	rsync -tv --chmod=F755 tools/server/report.py "$HOST:fehlerbericht/"
 	exit 0
 fi
 

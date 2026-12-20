@@ -11,10 +11,51 @@
 	color: #fff;
 	text-shadow: 0 0 3px #000, 0 0 3px #000;
 }
+/* The field for a text from the player; see askText(). */
+.ask-text {
+	box-sizing: border-box;
+	width: min(720px, calc(100vw - 2 * max(16px, env(safe-area-inset-left), env(safe-area-inset-right))));
+	max-height: calc(100% - 16px);
+	margin: 8px auto auto;
+	padding: 12px 16px;
+	overflow: auto;
+	border: 0;
+	border-radius: 8px;
+	background: #1c222b;
+	color: #fff;
+	font: 16px/1.4 sans-serif;
+	touch-action: auto;
+}
+.ask-text::backdrop { background: rgba(0, 0, 0, 0.6); }
+/* Below 16 px Safari on iOS would zoom in. */
+.ask-text textarea {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	height: 5.5em;
+	margin: 8px 0;
+	padding: 8px;
+	font: 16px/1.4 sans-serif;
+	resize: none;
+	user-select: text;
+	-webkit-user-select: text;
+}
+.ask-text div { display: flex; justify-content: flex-end; gap: 12px; }
+.ask-text button {
+	min-height: 44px;
+	padding: 0 20px;
+	border: 0;
+	border-radius: 8px;
+	background: #38424f;
+	color: #fff;
+	font: 16px sans-serif;
+}
+.ask-text button.send { background: #1f8040; }
+.ask-text p { margin: 8px 0 0; font-size: 14px; color: #c5ccd5; }
 </style>
 <script>
-// Notes for debugging, shown in the game's menu under "Geräteinfo". Nothing is sent
-// anywhere. A phone short of memory ends the page without any message: so while the
+// Notes for debugging, shown in the game's menu under "Geräteinfo". It is sent
+// only if the player reports an error. A phone short of memory ends the page without any message: so while the
 // game is visible, what it is doing stands in localStorage. If that is still there at
 // the next start, the last session did not end properly.
 window.autowelt = (function () {
@@ -103,8 +144,53 @@ window.autowelt = (function () {
 		return lines.concat(errors).join('\n');
 	}
 
+	// Asks for a longer text with a normal HTML field: phones then show their own
+	// keyboard, with corrections and dictation, which Godot's text field does not.
+	// Calls back with the text and whether to send it. The field is at the top,
+	// because the keyboard covers the lower half.
+	function askText(title, hint, text, done) {
+		const dialog = document.createElement('dialog');
+		dialog.className = 'ask-text';
+		const make = (tag, content) => {
+			const element = document.createElement(tag);
+			element.textContent = content;
+			return element;
+		};
+		const field = document.createElement('textarea');
+		field.value = text;
+		field.maxLength = 5000;
+		field.setAttribute('aria-label', title);
+		const buttons = document.createElement('div');
+		const cancel = make('button', 'Abbrechen');
+		const send = make('button', 'Senden');
+		send.className = 'send';
+		buttons.append(cancel, send);
+		dialog.append(make('b', title), field, buttons, make('p', hint));
+		const close = (sending) => {
+			if (!dialog.isConnected) return;
+			dialog.close();
+			dialog.remove();
+			document.getElementById('canvas').focus();
+			done(field.value, sending);
+		};
+		cancel.onclick = () => close(false);
+		send.onclick = () => close(true);
+		dialog.oncancel = (e) => { e.preventDefault(); close(false); };
+		// The game must not see what is typed or touched here.
+		for (const type of ['keydown', 'keyup', 'keypress', 'touchstart', 'touchmove', 'touchend',
+			'mousedown', 'mouseup', 'mousemove', 'pointerdown', 'pointerup', 'wheel']) {
+			dialog.addEventListener(type, (e) => e.stopPropagation());
+		}
+		document.body.append(dialog);
+		dialog.showModal();
+		field.focus();
+	}
+
 	return {
 		info,
+		askText,
+		// Where error reports go.
+		origin: location.origin,
 		// Only frames of driving count, not those in the menu.
 		measure(on) { measuring = on; },
 		clearMeasurement() { computing = []; nextFrame = 0; },

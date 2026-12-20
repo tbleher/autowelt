@@ -10,6 +10,8 @@ const VERT_AIR_GAP := 0.15
 const REFERENCE_MASS := 1200.0
 
 signal vehicle_changed(spec: CarSpec)
+## The car was put back or set upright; the reason is for error reports.
+signal rescued(reason: String)
 
 ## The vehicles in the order of the number keys. Each has its own handling.
 @export var vehicles: Array[CarSpec] = []
@@ -106,11 +108,14 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if global_position.y < fall_height:
 		_place_at(_trail.start)
+		rescued.emit("fell out of the world")
 	elif Input.is_action_just_pressed("reset_car"):
 		if _is_tipped_over_on_good_ground():
 			_set_upright()
+			rescued.emit("set upright")
 		else:
 			_rescue()
+			rescued.emit("by the player")
 
 	_update_water(delta)
 	_update_suspension()
@@ -295,6 +300,7 @@ func _update_water(delta: float) -> void:
 		_sunk_time = _sunk_time + delta if water_depth > rescue_depth else 0.0
 		if _sunk_time > rescue_delay:
 			_rescue()
+			rescued.emit("deep water")
 		return
 	_sunk_time = 0.0
 

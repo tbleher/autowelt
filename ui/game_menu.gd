@@ -1,13 +1,17 @@
 class_name GameMenu
 extends CanvasLayer
-## The menu: choose a level, credits, device information and the version.
+## The menu: choose a level, credits, device information, error reports and the version.
 ## The game is paused while it is open. Built in code; works with touch, mouse,
 ## keyboard and gamepad. Further settings belong on the main page.
 
 ## A newer version of the web build is ready to be loaded.
 signal update_found
 
-enum Page { MAIN, CREDITS, DEVICE }
+enum Page { MAIN, CREDITS, DEVICE, REPORT }
+
+const REPORT_QUESTION := "Was ist passiert?"
+const REPORT_HINT := ("Mitgeschickt werden ein Bild vom Spiel, die letzten 30 Sekunden der Fahrt und die "
+		+ "Geräteinfo. Bitte schreibe keine privaten Angaben wie Adresse oder Telefonnummer dazu.")
 
 ## Frames of driving kept for the frame rate in the device information.
 const FRAMES_KEPT := 600
@@ -37,7 +41,16 @@ var _update_ready := false
 var _update_callback: JavaScriptObject
 var _copy_callback: JavaScriptObject
 var _failed_callback: JavaScriptObject
+var _text_callback: JavaScriptObject
 var _copy_button: Button
+
+var _log := DrivingLog.new()
+var _report := ErrorReport.new()
+## What the player wrote; kept until it has been sent.
+var _message := ""
+## How sending went, for the player.
+var _report_status := ""
+var _report_sent := false
 
 var _title: Label
 var _back: Button
@@ -48,6 +61,9 @@ var _content: VBoxContainer
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	hide()
+	add_child(_log)
+	add_child(_report)
+	_report.finished.connect(_on_report_finished)
 	_build()
 	if BuildInfo.get_page():
 		_update_callback = JavaScriptBridge.create_callback(_on_update_available)
@@ -59,6 +75,7 @@ func _ready() -> void:
 func setup(game: Game, car: Car) -> void:
 	_game = game
 	_car = car
+	_log.setup(game, car)
 	if game:
 		game.level_loading.connect(func(level_name: String) -> void:
 			BuildInfo.set_stage("Laden von " + level_name))
@@ -73,6 +90,8 @@ func setup(game: Game, car: Car) -> void:
 
 
 func open() -> void:
+	_report.take_screenshot()
+	_log.note("menu opened")
 	get_tree().paused = true
 	_measure_page(false)
 	show()
@@ -82,6 +101,7 @@ func open() -> void:
 
 func close() -> void:
 	hide()
+	_report.screenshot = null
 	_last_ticks = 0
 	get_tree().paused = false
 
@@ -192,6 +212,9 @@ func _show_page(page: Page) -> void:
 		Page.DEVICE:
 			_title.text = "Geräteinfo"
 			_fill_device()
+		Page.REPORT:
+			_title.text = "Fehler melden"
+			_fill_report()
 	if page != Page.MAIN:
 		_back.grab_focus()
 
@@ -216,6 +239,7 @@ func _fill_main() -> void:
 	var more := _make_grid(3)
 	more.add_child(_make_button("Über das Spiel", _show_page.bind(Page.CREDITS)))
 	more.add_child(_make_button("Geräteinfo", _show_page.bind(Page.DEVICE)))
+	more.add_child(_make_button("Fehler melden", _start_report))
 
 
 func _fill_credits() -> void:
@@ -231,11 +255,90 @@ func _fill_credits() -> void:
 func _fill_device() -> void:
 	var report := BuildInfo.get_report(_game, _car, _frame_times, _physics_time)
 	_content.add_child(_make_text("Hilft bei der Fehlersuche. Die Angaben bleiben auf diesem Gerät, "
-			+ "bis du sie kopierst und weitergibst."))
+			+ "bis du sie kopierst und weitergibst oder einen Fehler meldest."))
 	_copy_button = _make_button("Kopieren", _copy.bind(report))
 	_copy_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_content.add_child(_copy_button)
 	_content.add_child(_make_text(report))
+
+
+func _start_report() -> void:
+	if not _report.busy:
+		_report_status = ""
+		_report_sent = false
+	_show_page(Page.REPORT)
+	if BuildInfo.get_page() and not _report.busy:
+		_ask_text()
+
+
+func _fill_report() -> void:
+	if _report_status:
+		_content.add_child(_make_text(_report_status))
+	if _report.busy or _report_sent:
+		return
+	if BuildInfo.get_page():
+		# The text is written in a field of the web page; see _ask_text().
+		if _message:
+			_content.add_child(_make_text("„%s“" % _message))
+		_content.add_child(_make_text(REPORT_HINT))
+		_add_button_row([_make_button("Text schreiben", _ask_text), _make_button("Senden", _send_report)])
+		return
+	_content.add_child(_make_heading(REPORT_QUESTION))
+	var field := TextEdit.new()
+	field.text = _message
+	field.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	field.custom_minimum_size.y = font_size * 8.0
+	field.text_changed.connect(func() -> void: _message = field.text)
+	_content.add_child(field)
+	# Later, because _show_page gives the focus to the back button.
+	(func() -> void:
+		if is_instance_valid(field) and field.is_inside_tree():
+			field.grab_focus()).call_deferred()
+	_add_button_row([_make_button("Senden", _send_report)])
+	_content.add_child(_make_text(REPORT_HINT))
+
+
+func _add_button_row(buttons: Array[Button]) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	for button in buttons:
+		row.add_child(button)
+	_content.add_child(row)
+
+
+## Phones write better in a field of the web page than in one of Godot.
+func _ask_text() -> void:
+	_text_callback = JavaScriptBridge.create_callback(func(args: Array) -> void:
+		_message = str(args[0])
+		if args[1]:
+			_send_report()
+		else:
+			_show_page(Page.REPORT))
+	BuildInfo.get_page().askText(REPORT_QUESTION, REPORT_HINT, _message, _text_callback)
+
+
+func _send_report() -> void:
+	if _report.busy:
+		return
+	if _message.strip_edges().is_empty():
+		_report_status = "Bitte schreibe kurz, was passiert ist."
+		_show_page(Page.REPORT)
+		return
+	var info := BuildInfo.get_report(_game, _car, _frame_times, _physics_time)
+	_report_status = "Wird gesendet …"
+	_report.send(_message, info, _log)
+	_show_page(Page.REPORT)
+
+
+func _on_report_finished(problem: String) -> void:
+	_report_sent = problem.is_empty()
+	if _report_sent:
+		_message = ""
+		_report_status = "Danke! Deine Meldung ist angekommen."
+	else:
+		_report_status = problem
+	if visible and _page == Page.REPORT:
+		_show_page(Page.REPORT)
 
 
 func _choose_level(index: int) -> void:
