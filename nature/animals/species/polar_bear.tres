@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AnimalSpec" format=3]
+
+[ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://nature/animals/models/polar_bear.glb" id="2"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/bear_1.ogg" id="s0"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/bear_2.ogg" id="s1"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/bear_3.ogg" id="s2"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+model_scale = 0.68
+reaction = 3
+reaction_distance = 10.0
+walk_speed = 1.2
+run_speed = 9.0
+walk_stride = 2.9
+run_stride = 9.3
+calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])
+voice_pitch = 0.9
+voice_volume_db = 4.0
+calm_pause = 35.0
+excited_pause = 2.5
+fright_calls = 0.0

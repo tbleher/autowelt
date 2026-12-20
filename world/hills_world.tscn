@@ -22,6 +22,7 @@
 [ext_resource type="Resource" path="res://nature/animals/species/donkey.tres" id="an10"]
 [ext_resource type="Resource" path="res://nature/animals/species/fox.tres" id="an11"]
 [ext_resource type="Resource" path="res://nature/animals/species/wolf.tres" id="an12"]
+[ext_resource type="Resource" path="res://nature/animals/species/polar_bear.tres" id="an13"]
 [ext_resource type="Script" path="res://world/lap_timer.gd" id="lap_timer"]
 [ext_resource type="Script" path="res://world/slalom_gate.gd" id="slalom_gate"]
 
@@ -2337,6 +2338,14 @@ script = ExtResource("an0")
 species = ExtResource("an12")
 count = 4
 roam_radius = 20.0
+
+[node name="PolarBears" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 332, 0, 144)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an13")
+count = 2
+roam_radius = 16.0
 
 [node name="Downhill" type="Node3D" parent="."]
 script = ExtResource("lap_timer")
