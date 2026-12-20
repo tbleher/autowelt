@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://world/level.gd" id="1_2o4uq"]
+[ext_resource type="Texture2D" path="res://world/minimaps/circuit.png" id="map_picture"]
 [ext_resource type="Script" path="res://world/mesh_ground.gd" id="2_8a8cm"]
 [ext_resource type="PackedScene" path="res://world/circuit/model/circuit.glb" id="3_a52yn"]
 [ext_resource type="Script" path="res://world/lap_timer.gd" id="4_hbrqj"]
@@ -35,6 +36,8 @@ size = Vector3(1, 20, 202)
 [node name="Circuit" type="Node3D" unique_id=487700364]
 script = ExtResource("1_2o4uq")
 display_name = "Grand-Prix-Kurs"
+map_picture = ExtResource("map_picture")
+map_area = Rect2(-136, -106, 272, 212)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=62622132]
 environment = SubResource("Environment_p267u")

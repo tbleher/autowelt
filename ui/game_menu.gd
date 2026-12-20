@@ -7,7 +7,21 @@ extends CanvasLayer
 ## A newer version of the web build is ready to be loaded.
 signal update_found
 
-enum Page { MAIN, CREDITS, DEVICE, REPORT }
+enum Page { MAIN, CREDITS, DEVICE, REPORT, KEYS }
+
+## What the keys do; also shown by the HUD at the start.
+const KEYS: Dictionary[String, String] = {
+	"WASD / Pfeiltasten": "Fahren",
+	"Leertaste": "Handbremse",
+	"R": "Auto befreien",
+	"1–8": "Fahrzeug wechseln",
+	"L": "Blaulicht",
+	"H": "Martinshorn",
+	"K": "Kamera",
+	"N": "Nächste Strecke",
+	"G": "Geisterauto",
+	"Esc": "Menü",
+}
 
 const REPORT_QUESTION := "Was ist passiert?"
 const REPORT_HINT := ("Mitgeschickt werden ein Bild vom Spiel, die letzten 30 Sekunden der Fahrt und die "
@@ -215,6 +229,9 @@ func _show_page(page: Page) -> void:
 		Page.REPORT:
 			_title.text = "Fehler melden"
 			_fill_report()
+		Page.KEYS:
+			_title.text = "Tastatur"
+			_fill_keys()
 	if page != Page.MAIN:
 		_back.grab_focus()
 
@@ -240,6 +257,15 @@ func _fill_main() -> void:
 	more.add_child(_make_button("Über das Spiel", _show_page.bind(Page.CREDITS)))
 	more.add_child(_make_button("Geräteinfo", _show_page.bind(Page.DEVICE)))
 	more.add_child(_make_button("Fehler melden", _start_report))
+	if not DisplayServer.is_touchscreen_available():
+		more.add_child(_make_button("Tastatur", _show_page.bind(Page.KEYS)))
+
+
+func _fill_keys() -> void:
+	var grid := _make_grid(2)
+	for key in KEYS:
+		grid.add_child(_make_text(key))
+		grid.add_child(_make_text(KEYS[key]))
 
 
 func _fill_credits() -> void:

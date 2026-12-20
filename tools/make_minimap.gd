@@ -1,0 +1,258 @@
+extends SceneTree
+## Draws the minimap pictures of levels from their own data: the terrain's height and
+## ground types, water, trees and tunnels, and the models below MeshGround nodes.
+## Run it after changing the landscape, with the editor closed, then --import:
+##   $G --headless --path . -s tools/make_minimap.gd -- hills_world circuit
+## A level needs `map_area`; its picture goes to world/minimaps/ and into `map_picture`.
+
+const LEVELS := {
+	"hills_world": "res://world/hills_world.tscn",
+	"circuit": "res://world/circuit/circuit.tscn",
+}
+const FOLDER := "res://world/minimaps"
+## Pixels along the longer side of a picture.
+const SIZE := 1024
+## Models are drawn larger by this factor and scaled down, for smooth edges.
+const OVERSAMPLING := 2
+const GROUND_SINK := 0.05
+## Beyond the area; the outermost pixels have it too, because they get repeated.
+const OUTSIDE := Color(0.2, 0.24, 0.22)
+const BORDER := 4
+
+## Same colours in all levels, strong enough to tell apart on a small map.
+const GROUND_COLORS: Dictionary[WheelGround.Ground, Color] = {
+	WheelGround.Ground.ROCK: Color(0.56, 0.54, 0.5),
+	WheelGround.Ground.GRASS: Color(0.5, 0.66, 0.36),
+	WheelGround.Ground.DIRT: Color(0.8, 0.63, 0.4),
+	WheelGround.Ground.SAND: Color(0.9, 0.83, 0.6),
+	WheelGround.Ground.GRAVEL: Color(0.84, 0.76, 0.6),
+	WheelGround.Ground.MUD: Color(0.48, 0.37, 0.26),
+	WheelGround.Ground.FOREST: Color(0.38, 0.52, 0.28),
+	WheelGround.Ground.SNOW: Color(0.93, 0.95, 0.98),
+	WheelGround.Ground.COBBLESTONE: Color(0.66, 0.62, 0.58),
+	WheelGround.Ground.ASPHALT: Color(0.25, 0.26, 0.29),
+	WheelGround.Ground.ICE: Color(0.5, 0.78, 0.92),
+}
+const SHALLOW := Color(0.36, 0.64, 0.84)
+const DEEP := Color(0.2, 0.44, 0.7)
+const TREE := Color(0.22, 0.4, 0.2)
+const TREE_RADIUS := 2.6
+## Light from the north-west, as usual on maps, and how strong the hills show.
+const LIGHT := Vector3(-0.5, 0.7, -0.5)
+const SHADING := 0.75
+
+var _image: Image
+var _area: Rect2
+## Pixels per metre.
+var _scale: float
+
+
+func _initialize() -> void:
+	_run()
+
+
+func _run() -> void:
+	var names := OS.get_cmdline_user_args()
+	if names.is_empty():
+		names = PackedStringArray(LEVELS.keys())
+	DirAccess.make_dir_recursive_absolute(FOLDER)
+	for level_name in names:
+		if level_name not in LEVELS:
+			push_error("Unknown level %s; known: %s" % [level_name, LEVELS.keys()])
+			quit(1)
+			return
+		change_scene_to_file(LEVELS[level_name])
+		await create_timer(0.5).timeout
+		var level := current_scene as Level
+		_area = level.map_area
+		if not _area.has_area():
+			push_error(level_name + " has no map_area")
+			quit(1)
+			return
+		_draw_level(level)
+		var path := FOLDER.path_join(level_name + ".png")
+		_image.save_png(path)
+		print("Saved %s, %d x %d, %.2f px/m" % [path, _image.get_width(), _image.get_height(), _scale])
+	quit()
+
+
+func _draw_level(level: Level) -> void:
+	var terrains := level.find_children("*", "Terrain3D", true, false)
+	var oversampling := 1 if terrains else OVERSAMPLING
+	_scale = SIZE * oversampling / maxf(_area.size.x, _area.size.y)
+	var pixels := Vector2i((_area.size * _scale).round())
+	_image = Image.create_empty(pixels.x, pixels.y, false, Image.FORMAT_RGB8)
+	_image.fill(OUTSIDE)
+	for terrain: Terrain3D in terrains:
+		_draw_terrain(terrain.data, level.find_children("*", "Area3D", true, false))
+	for ground: MeshGround in level.find_children("*", "Node3D", true, false).filter(
+			func(node: Node) -> bool: return node is MeshGround):
+		_draw_models(ground)
+	_draw_trees(level)
+	for tunnel in level.find_children("*", "StaticBody3D", true, false):
+		if tunnel is Tunnel:
+			_draw_tunnel(tunnel)
+	if oversampling > 1:
+		_image.resize(pixels.x / oversampling, pixels.y / oversampling, Image.INTERPOLATE_LANCZOS)
+		_scale /= oversampling
+	var full := _image.get_size()
+	for strip: Rect2i in [Rect2i(0, 0, full.x, BORDER), Rect2i(0, full.y - BORDER, full.x, BORDER),
+			Rect2i(0, 0, BORDER, full.y), Rect2i(full.x - BORDER, 0, BORDER, full.y)]:
+		_image.fill_rect(strip, OUTSIDE)
+
+
+func _draw_terrain(data: Terrain3DData, areas: Array[Node]) -> void:
+	var lakes: Array[Water] = []
+	for node in areas:
+		if node is Water:
+			lakes.append(node)
+	var light := LIGHT.normalized()
+	for y in _image.get_height():
+		for x in _image.get_width():
+			var place := _to_world(Vector2(x + 0.5, y + 0.5)).floor()
+			var at := Vector3(place.x, 0, place.y)
+			if not data.has_region(data.get_region_location(at)):
+				continue
+			var height := _height(data, at)
+			var normal := Vector3(_height(data, at + Vector3.LEFT) - _height(data, at + Vector3.RIGHT), 2.0,
+					_height(data, at + Vector3.FORWARD) - _height(data, at + Vector3.BACK)).normalized()
+			var color: Color
+			if data.get_control_auto(at):
+				# Grass that turns into rock where it is steep, like the autoshader.
+				var rock := smoothstep(WheelGround.ROCK_NORMAL_Y + 0.08, WheelGround.ROCK_NORMAL_Y - 0.08, normal.y)
+				color = GROUND_COLORS[WheelGround.Ground.GRASS].lerp(GROUND_COLORS[WheelGround.Ground.ROCK], rock)
+			else:
+				color = _ground_color(data.get_control_base_id(at)).lerp(
+						_ground_color(data.get_control_overlay_id(at)), data.get_control_blend(at))
+			# Level ground keeps its colour.
+			color *= clampf(1.0 + (normal.dot(light) - light.y) * SHADING, 0.45, 1.3)
+			for lake in lakes:
+				var middle := Vector2(lake.global_position.x, lake.global_position.z)
+				var depth := lake.global_position.y - height
+				if depth > 0.0 and Rect2(middle - lake.size / 2.0, lake.size).has_point(place):
+					color = SHALLOW.lerp(DEEP, clampf(depth / 4.0, 0.0, 1.0))
+			_image.set_pixel(x, y, Color(color, 1.0).clamp())
+
+
+## Also works in the holes at the tunnel, where get_height() has no number.
+func _height(data: Terrain3DData, at: Vector3) -> float:
+	var height := data.get_pixel(Terrain3DRegion.TYPE_HEIGHT, at).r
+	return 0.0 if is_nan(height) else height
+
+
+func _ground_color(id: int) -> Color:
+	return GROUND_COLORS.get(id, GROUND_COLORS[WheelGround.Ground.GRASS])
+
+
+## Draws all triangles from above; the highest one wins.
+func _draw_models(ground: MeshGround) -> void:
+	var heights := PackedFloat32Array()
+	var width := _image.get_width()
+	heights.resize(width * _image.get_height())
+	heights.fill(-INF)
+	# The game's own merged meshes are the same triangles again, all in one place.
+	for node: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
+		if node.mesh == null:
+			continue
+		for surface in node.mesh.get_surface_count():
+			var material := node.get_active_material(surface) as BaseMaterial3D
+			var color := _material_color(material, ground)
+			if color.a < 0.5:
+				continue
+			var arrays := node.mesh.surface_get_arrays(surface)
+			var points: PackedVector3Array = node.global_transform * (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+			if material and ground.grounds.has(material.resource_name):
+				# Grass that reaches a few millimetres above the road must not hide it.
+				points = Transform3D(Basis(), Vector3.DOWN * GROUND_SINK) * points
+			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] else PackedInt32Array(range(points.size()))
+			for i in range(0, indices.size(), 3):
+				_draw_triangle(points[indices[i]], points[indices[i + 1]], points[indices[i + 2]], color, heights)
+
+
+func _draw_triangle(a: Vector3, b: Vector3, c: Vector3, color: Color, heights: PackedFloat32Array) -> void:
+	var p := _to_picture(a)
+	var q := _to_picture(b)
+	var r := _to_picture(c)
+	var double_area := (q - p).cross(r - p)
+	if absf(double_area) < 0.0001:
+		return
+	var width := _image.get_width()
+	var low := p.min(q).min(r).floor().max(Vector2.ZERO)
+	var high := p.max(q).max(r).ceil().min(Vector2(_image.get_size()))
+	for y in range(int(low.y), int(high.y)):
+		for x in range(int(low.x), int(high.x)):
+			var at := Vector2(x + 0.5, y + 0.5)
+			var u := (q - at).cross(r - at) / double_area
+			var v := (r - at).cross(p - at) / double_area
+			var w := 1.0 - u - v
+			if u < 0.0 or v < 0.0 or w < 0.0:
+				continue
+			var height := a.y * u + b.y * v + c.y * w
+			if height > heights[y * width + x]:
+				heights[y * width + x] = height
+				_image.set_pixel(x, y, color)
+
+
+## Grounds look like in the other levels, everything else like its material.
+func _material_color(material: BaseMaterial3D, ground: MeshGround) -> Color:
+	if material == null:
+		return GROUND_COLORS[ground.default_ground]
+	if ground.grounds.has(material.resource_name):
+		return GROUND_COLORS[ground.grounds[material.resource_name]]
+	if material.resource_name.containsn("asphalt"):
+		return GROUND_COLORS[WheelGround.Ground.ASPHALT]
+	var color := material.albedo_color
+	if material.albedo_texture:
+		var image := material.albedo_texture.get_image()
+		if image.is_compressed():
+			image.decompress()
+		image.clear_mipmaps()
+		image.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
+		color *= Color(image.get_pixel(0, 0), 1.0)
+	return color
+
+
+func _draw_trees(level: Level) -> void:
+	# The scenes, not the batches: without a GPU a MultiMesh forgets its places.
+	for tree: Node3D in level.find_children("*", "StaticBody3D", true, false):
+		if tree.scene_file_path not in TreeBatches.KINDS:
+			continue
+		var radius := TREE_RADIUS * tree.global_basis.get_scale().x
+		_draw_dot(tree.global_position + Vector3(0.6, 0, 0.6), radius, TREE.darkened(0.35), 0.5)
+		_draw_dot(tree.global_position, radius, TREE, 0.9)
+
+
+func _draw_dot(place: Vector3, radius: float, color: Color, strength: float) -> void:
+	var middle := _to_picture(place)
+	var r := radius * _scale
+	var low := (middle - Vector2.ONE * (r + 1.0)).floor().max(Vector2.ZERO)
+	var high := (middle + Vector2.ONE * (r + 1.0)).ceil().min(Vector2(_image.get_size()))
+	for y in range(int(low.y), int(high.y)):
+		for x in range(int(low.x), int(high.x)):
+			var cover := clampf(r + 0.5 - middle.distance_to(Vector2(x + 0.5, y + 0.5)), 0.0, 1.0)
+			if cover > 0.0:
+				_image.set_pixel(x, y, _image.get_pixel(x, y).lerp(color, cover * strength))
+
+
+## The road inside, as dashes, as on road maps.
+func _draw_tunnel(tunnel: Tunnel) -> void:
+	var inverse := tunnel.global_transform.affine_inverse()
+	for y in _image.get_height():
+		for x in _image.get_width():
+			var place := _to_world(Vector2(x + 0.5, y + 0.5))
+			var at := inverse * Vector3(place.x, tunnel.global_position.y, place.y)
+			if absf(at.x) > tunnel.width / 2.0 + 1.0 or absf(at.z) > tunnel.length / 2.0:
+				continue
+			var wall := absf(at.x) > tunnel.width / 2.0 - 1.0
+			if wall and fposmod(at.z, 8.0) < 5.0:
+				_image.set_pixel(x, y, GROUND_COLORS[WheelGround.Ground.ASPHALT])
+			elif not wall:
+				_image.set_pixel(x, y, _image.get_pixel(x, y).lerp(GROUND_COLORS[WheelGround.Ground.ASPHALT], 0.45))
+
+
+func _to_picture(place: Vector3) -> Vector2:
+	return (Vector2(place.x, place.z) - _area.position) * _scale
+
+
+func _to_world(pixel: Vector2) -> Vector2:
+	return _area.position + pixel / _scale

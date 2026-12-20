@@ -7,6 +7,13 @@ extends Node3D
 ## Shown in the game, so in German.
 @export var display_name := "Strecke"
 
+## Picture of the level from above for the minimap, north (-Z) up, drawn by
+## tools/make_minimap.gd. Without one the level has no minimap.
+@export_group("Map")
+@export var map_picture: Texture2D
+## The area the picture shows: X and Z of its north-west corner, and its size.
+@export_custom(PROPERTY_HINT_NONE, "suffix:m") var map_area := Rect2()
+
 ## The Compatibility renderer (web build) adds a sun with shadows to colours that
 ## are already gamma corrected, which is far too bright. There its energy and
 ## colour are multiplied by these, found by comparing with the desktop picture.

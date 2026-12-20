@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://nature/leafy_tree.tscn" id="4_npnbv"]
 [ext_resource type="PackedScene" path="res://world/lake/water.tscn" id="5_npnbv"]
 [ext_resource type="Script" path="res://world/level.gd" id="6_level"]
+[ext_resource type="Texture2D" path="res://world/minimaps/hills_world.png" id="map_picture"]
 [ext_resource type="PackedScene" path="res://world/ball/ball.tscn" id="7_ball"]
 [ext_resource type="Script" path="res://world/tunnel/tunnel.gd" id="8_tunnel"]
 [ext_resource type="Script" path="res://nature/animals/animal_herd.gd" id="an0"]
@@ -41,6 +42,8 @@ tonemap_mode = 2
 [node name="HillsWorld" type="Node3D" unique_id=102689080]
 script = ExtResource("6_level")
 display_name = "Hügelland"
+map_picture = ExtResource("map_picture")
+map_area = Rect2(-512, -512, 1024, 1024)
 
 [node name="Start" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)

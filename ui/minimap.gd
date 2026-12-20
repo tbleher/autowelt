@@ -1,0 +1,228 @@
+class_name Minimap
+extends Control
+## A round map around the car, with a north marker and icons for places worth
+## finding. The picture belongs to the level (`Level.map_picture`, drawn by
+## tools/make_minimap.gd); a level without one has no map. Everything else is read
+## from the running level, so it stays right when things move.
+
+## Turns the map so that the car always drives up. Off: north is always up.
+@export var turn_with_car := true
+## What the map shows around the car, standing and at `full_speed`.
+@export_range(30, 500, 5, "suffix:m") var reach := 90.0
+@export_range(30, 500, 5, "suffix:m") var reach_at_speed := 160.0
+@export_range(20, 300, 5, "suffix:km/h") var full_speed := 110.0
+## How quickly the map follows turns and changes of speed (higher is quicker).
+@export_range(0.5, 20, 0.5, "suffix:1/s") var turn_rate := 7.0
+@export_range(0.1, 5, 0.1, "suffix:1/s") var zoom_rate := 0.8
+@export_range(0.2, 1, 0.05) var opacity := 0.9
+
+@export_group("Icons")
+@export_range(4, 20, 0.5, "suffix:px") var icon_size := 9.0
+## Icons of places outside the map stay at its edge, this much smaller.
+@export_range(0.3, 1, 0.05) var edge_scale := 0.8
+
+enum Icon { BALL, TUNNEL, FLAG }
+
+const RING_WIDTH := 3.0
+const CIRCLE_STEPS := 64
+const NORTH_RADIUS := 10.0
+const DARK := Color(0.08, 0.1, 0.12)
+const CAR_COLOR := Color(1.0, 0.85, 0.15)
+const GHOST_COLOR := Color(0.35, 0.65, 1.0)
+const NORTH_COLOR := Color(0.85, 0.15, 0.12)
+const FLAG_COLOR := Color(0.9, 0.2, 0.15)
+## A car pointing up or down this steeply, or upside down in the loop, has no
+## useful direction: the map keeps the last one.
+const MIN_UPRIGHT := 0.3
+
+var _car: Car
+var _picture: Texture2D
+var _area := Rect2()
+## The places on the map and their icons. Icons, arrows and the ring are drawn only
+## once and then moved, because drawing their smooth edges takes the most time.
+var _places: Dictionary[Node3D, Node2D] = {}
+var _car_arrow: Node2D
+var _ghost_arrow: Node2D
+var _north: Node2D
+var _ghost: GhostCar
+## Compass direction of the car and of the top of the map, clockwise from north.
+var _car_heading := 0.0
+var _heading := 0.0
+var _reach := 90.0
+## A circle with radius 1, and the triangles that fill it.
+var _circle := PackedVector2Array()
+var _triangles := PackedInt32Array()
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	for i in CIRCLE_STEPS:
+		_circle.append(Vector2.from_angle(TAU * i / CIRCLE_STEPS))
+		if i >= 2:
+			_triangles.append_array([0, i - 1, i])
+	_add_part(_draw_ring).position = size / 2.0
+	_ghost_arrow = _add_part(_draw_arrow.bind(GHOST_COLOR))
+	_ghost_arrow.scale = Vector2.ONE * 0.85
+	_car_arrow = _add_part(_draw_arrow.bind(CAR_COLOR))
+	_car_arrow.position = size / 2.0
+	_north = _add_part(_draw_north)
+	hide()
+
+
+## A part that calls `draw_part` with itself when it is drawn.
+func _add_part(draw_part: Callable) -> Node2D:
+	var part := Node2D.new()
+	part.draw.connect(func() -> void: draw_part.call(part))
+	add_child(part)
+	return part
+
+
+func _add_place(place: Node3D, icon: Icon) -> void:
+	_places[place] = _add_part(_draw_icon.bind(icon))
+	# Below the arrows and the north marker.
+	move_child(_places[place], 1)
+
+
+func _get_radius() -> float:
+	return minf(size.x, size.y) / 2.0 - RING_WIDTH
+
+
+## Called by the HUD whenever a level starts.
+func show_level(level: Level, car: Car) -> void:
+	_car = car
+	for icon: Node2D in _places.values():
+		icon.queue_free()
+	_places.clear()
+	_ghost = null
+	_picture = level.map_picture if level else null
+	visible = _picture != null and _car != null
+	if not visible:
+		return
+	_area = level.map_area
+	for node: Node3D in level.find_children("*", "Node3D", true, false):
+		if node is KickBall:
+			_add_place(node, Icon.BALL)
+		elif node is Tunnel:
+			_add_place(node, Icon.TUNNEL)
+		elif node is GhostCar:
+			_ghost = node
+		elif node is LapGate and node.get_parent() is LapTimer \
+				and node.get_parent().one_way and node.get_index() == 0:
+			_add_place(node, Icon.FLAG)
+	_update_heading()
+	_heading = _car_heading
+	_reach = reach
+
+
+func _process(delta: float) -> void:
+	if not visible or not is_instance_valid(_car):
+		return
+	_update_heading()
+	_heading = lerp_angle(_heading, _car_heading, 1.0 - exp(-turn_rate * delta)) if turn_with_car else 0.0
+	var wanted := lerpf(reach, reach_at_speed, clampf(absf(_car.get_speed_kmh()) / full_speed, 0.0, 1.0))
+	_reach = lerpf(_reach, wanted, 1.0 - exp(-zoom_rate * delta))
+	_move_parts()
+	queue_redraw()
+
+
+func _update_heading() -> void:
+	var basis := _car.get_global_transform_interpolated().basis
+	if basis.y.y > MIN_UPRIGHT:
+		_car_heading = _heading_of(basis.z)
+
+
+## Clockwise from north (-Z); the front of a car is +Z.
+static func _heading_of(forward: Vector3) -> float:
+	return atan2(forward.x, -forward.z)
+
+
+func _move_parts() -> void:
+	var radius := _get_radius()
+	# Inside the ring of the north marker, which would hide them.
+	var edge := radius - NORTH_RADIUS - 2.0 - icon_size * edge_scale
+	for place in _places:
+		var icon := _places[place]
+		icon.visible = is_instance_valid(place)
+		if icon.visible:
+			var at := _to_map(place)
+			icon.position = size / 2.0 + at.limit_length(edge)
+			icon.scale = Vector2.ONE * (edge_scale if at.length() > edge else 1.0)
+	_ghost_arrow.visible = is_instance_valid(_ghost) and _ghost.is_visible_in_tree()
+	if _ghost_arrow.visible:
+		var at := _to_map(_ghost)
+		_ghost_arrow.visible = at.length() < edge
+		_ghost_arrow.position = size / 2.0 + at
+		_ghost_arrow.rotation = _heading_of(_ghost.get_global_transform_interpolated().basis.z) - _heading
+	_car_arrow.rotation = _car_heading - _heading
+	_north.position = size / 2.0 + Vector2.UP.rotated(-_heading) * (radius - 2.0)
+
+
+## Where a node is on the map, in pixels from the middle.
+func _to_map(node: Node3D) -> Vector2:
+	var offset := node.get_global_transform_interpolated().origin - _car.get_global_transform_interpolated().origin
+	return _flat(offset).rotated(-_heading) * _get_radius() / _reach
+
+
+func _draw() -> void:
+	if _picture == null or not is_instance_valid(_car):
+		return
+	var here := _flat(_car.get_global_transform_interpolated().origin)
+	# As triangles, because Godot would cut a polygon into triangles anew each frame.
+	var to_picture := Transform2D(_heading, Vector2.ONE * _reach, 0.0, here - _area.position)
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _triangles,
+			Transform2D(0.0, Vector2.ONE * _get_radius(), 0.0, size / 2.0) * _circle,
+			PackedColorArray([Color(1, 1, 1, opacity)]),
+			Transform2D().scaled(Vector2.ONE / _area.size) * to_picture * _circle,
+			PackedInt32Array(), PackedFloat32Array(), _picture.get_rid())
+
+
+func _draw_ring(on: Node2D) -> void:
+	on.draw_arc(Vector2.ZERO, _get_radius() + RING_WIDTH / 2.0, 0.0, TAU, CIRCLE_STEPS + 1,
+			Color(DARK, 0.85), RING_WIDTH, true)
+
+
+func _draw_arrow(on: Node2D, color: Color) -> void:
+	var shape := PackedVector2Array([Vector2(0, -10), Vector2(7, 8), Vector2(0, 4), Vector2(-7, 8)])
+	on.draw_colored_polygon(shape, color)
+	shape.append(shape[0])
+	on.draw_polyline(shape, DARK, 1.5, true)
+
+
+func _draw_north(on: Node2D) -> void:
+	on.draw_circle(Vector2.ZERO, NORTH_RADIUS, NORTH_COLOR, true, -1.0, true)
+	on.draw_circle(Vector2.ZERO, NORTH_RADIUS, Color.WHITE, false, 1.5, true)
+	var font := get_theme_default_font()
+	var font_size := 14
+	var text_size := font.get_string_size("N", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+	var base := (font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0
+	on.draw_string(font, Vector2(-text_size.x / 2.0, base), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+
+
+func _draw_icon(on: Node2D, icon: Icon) -> void:
+	var r := icon_size
+	on.draw_circle(Vector2.ZERO, r, Color.WHITE, true, -1.0, true)
+	match icon:
+		Icon.BALL:
+			var patch := PackedVector2Array()
+			for i in 5:
+				var direction := Vector2.UP.rotated(TAU * i / 5.0)
+				patch.append(direction * r * 0.42)
+				on.draw_line(direction * r * 0.42, direction * r, DARK, 1.2, true)
+			on.draw_colored_polygon(patch, DARK)
+		Icon.TUNNEL:
+			# An arch with a road in it.
+			var arch := PackedVector2Array([Vector2(0.6, 0.55) * r, Vector2(-0.6, 0.55) * r])
+			for i in 9:
+				arch.append(Vector2(0.0, -0.05) * r + Vector2.from_angle(PI + PI * i / 8.0) * r * 0.6)
+			on.draw_colored_polygon(arch, DARK)
+			on.draw_line(Vector2(0, 0.5) * r, Vector2(0, -0.2) * r, Color.WHITE, 1.2, true)
+		Icon.FLAG:
+			on.draw_line(Vector2(-0.35, 0.7) * r, Vector2(-0.35, -0.7) * r, DARK, 1.6, true)
+			on.draw_colored_polygon(PackedVector2Array([Vector2(-0.3, -0.7) * r,
+					Vector2(0.65, -0.3) * r, Vector2(-0.3, 0.1) * r]), FLAG_COLOR)
+	on.draw_circle(Vector2.ZERO, r, DARK, false, 1.5, true)
+
+
+static func _flat(place: Vector3) -> Vector2:
+	return Vector2(place.x, place.z)

@@ -4,6 +4,10 @@ extends CanvasLayer
 const TITLE_TIME := 2.5
 ## How long a split time stays visible.
 const SPLIT_TIME := 3.0
+## How long the keyboard help stays after the start; later it is in the menu.
+const HELP_TIME := 15.0
+## Space between the minimap and the text beside it.
+const HELP_GAP := 20.0
 const AHEAD_COLOR := Color(0.45, 1.0, 0.45)
 const BEHIND_COLOR := Color(1.0, 0.45, 0.4)
 
@@ -21,12 +25,14 @@ var _split_tween: Tween
 @onready var _split: Label = $Split
 @onready var _again: Label = $Again
 @onready var _help: Label = $Help
+@onready var _minimap: Minimap = $Minimap
 @onready var _touch: TouchControls = $TouchControls
 @onready var _menu: GameMenu = $Menu
 
 
 func _ready() -> void:
 	_title.hide()
+	_show_help()
 	if _touch.visible:
 		_make_room_for_touch_controls()
 	if game:
@@ -34,6 +40,20 @@ func _ready() -> void:
 		game.level_changed.connect(_on_level_changed)
 	_menu.setup(game, car)
 	_menu.update_found.connect(_show_title.bind("Neue Version im Menü", true))
+
+
+## For the first seconds, beside the minimap.
+func _show_help() -> void:
+	var parts := PackedStringArray()
+	for key in GameMenu.KEYS:
+		# Keeps each entry together when the text is wrapped.
+		parts.append(("%s: %s" % [key, GameMenu.KEYS[key]]).replace(" ", "\u00a0"))
+	_help.text = "    ".join(parts)
+	_help.offset_left = _minimap.offset_right + HELP_GAP
+	var tween := _help.create_tween()
+	tween.tween_interval(HELP_TIME)
+	tween.tween_property(_help, "modulate:a", 0.0, 1.0)
+	tween.tween_callback(_help.hide)
 
 
 ## The pedals take the bottom right corner: show the speed in the middle.
@@ -52,6 +72,7 @@ func _make_room_for_touch_controls() -> void:
 	for label: Label in [_laps, _split]:
 		label.offset_top += below
 		label.offset_bottom += below
+	_help.offset_right = _touch.get_buttons_left() - HELP_GAP
 	# Keyboard help is of no use on a phone, but helps when testing on a desktop.
 	if DisplayServer.is_touchscreen_available():
 		_help.hide()
@@ -59,6 +80,7 @@ func _make_room_for_touch_controls() -> void:
 
 func _on_level_changed(level: Level) -> void:
 	_show_title(level.display_name if level else "", true)
+	_minimap.show_level(level, car)
 	_lap_timer = null
 	for node in level.find_children("*", "Node3D", true, false) if level else []:
 		if node is LapTimer:

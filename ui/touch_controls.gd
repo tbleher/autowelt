@@ -114,6 +114,11 @@ func get_buttons_bottom() -> float:
 	return margin * s * 0.6 + rows * (46.0 + 10.0) * s
 
 
+## Left edge of these buttons.
+func get_buttons_left() -> float:
+	return _rects[PEDALS].position.x if _rects.size() > PEDALS else size.x
+
+
 func _stick_rest() -> Vector2:
 	var r := stick_radius * controls_scale
 	return Vector2(margin * controls_scale + r * 1.3, size.y - margin * controls_scale - r * 1.3)

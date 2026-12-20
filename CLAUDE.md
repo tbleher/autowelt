@@ -38,6 +38,7 @@ changed, update it in the same commit.
   city models, converted by `tools/citygml_to_gltf.py` (see its `README.md`).
 - `world/circuit/`: the sixth level, vinish.dev's "Race Circuit with Pit Lane"
   in one model, set up by `tools/make_circuit.gd`.
+- `world/minimaps/`: pictures for the minimap, drawn by `tools/make_minimap.gd`.
 - `world/traffic/`: routes, cars, junctions and traffic lights for any flat level.
 - `world/test_world.tscn`: flat test area without Terrain3D, also the last level;
   everything must also work there. It has a loop and a skate park.
@@ -145,6 +146,23 @@ changed, update it in the same commit.
 - While they are shown, the HUD puts the speed at the bottom middle and the
   lap times below the buttons (`TouchControls.get_buttons_bottom()`). The
   ghost car has no button: it is on unless switched off with G.
+
+### Minimap (`ui/minimap.gd`)
+- A picture per level drawn beforehand, not a second camera, which would draw the world twice.
+  `tools/make_minimap.gd` draws it without a GPU from the terrain, trees, water and tunnels, or
+  from the models below `MeshGround`. **Run it again after changing a level's landscape**, then
+  `--import`. Grounds have the same colours in all levels.
+- `Level.map_picture` and `map_area` connect it to the level. Levels without a picture have no
+  map; so far the hills and the grand prix circuit have one. A new level also goes into the tool's `LEVELS`.
+- North is -Z. The map turns with the car (`turn_with_car`) and shows more at speed. In the loop
+  or on a wall it keeps its direction.
+- Ball, tunnel, start of the downhill and ghost car come from the running level; the first three
+  stay at the edge when they are outside.
+- It takes no input, so it cannot get in the way of the steering stick.
+- Measured: GPU time too small to see. The script's time matters more in browsers, so the
+  picture is drawn as ready triangles, and icons are drawn once and then only moved.
+- The keyboard help beside it disappears after 15 s; it is in the menu under "Tastatur"
+  (`GameMenu.KEYS`, also the source of the help text).
 
 ### Menu (`ui/game_menu.gd`)
 - "Menü" on the touch screen, Esc or Start: levels, credits, device information,
