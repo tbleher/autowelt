@@ -19,10 +19,10 @@ const MIN_GRIP := 0.15
 }
 ## Grip of ice compared with dirt. The same for every vehicle: tyres for loose
 ## ground do not help there.
-@export_range(0.02, 1, 0.01) var ice_grip := 0.12
+@export_range(0.02, 1, 0.01) var ice_grip := 0.16
 ## How strongly ice slows the car, for each m/s of speed. It sets how fast a long
-## slide gets: where the slope pulls with 2.5 m/s², 0.07 ends at 36 m/s.
-@export_range(0, 1, 0.01, "suffix:1/s") var ice_drag := 0.07
+## slide gets: where the slope pulls with 2.5 m/s², 0.04 ends at 62 m/s.
+@export_range(0, 1, 0.01, "suffix:1/s") var ice_drag := 0.04
 ## How strongly the ground slows the car, in m/s². Not listed means 0.
 @export var drag: Dictionary[WheelGround.Ground, float] = {
 	WheelGround.Ground.GRASS: 0.3,

@@ -5,6 +5,9 @@ extends Node3D
 ## in order, so that cutting across does not count. The HUD shows the times.
 ## The best lap per level and vehicle is kept as a LapRecord in user://laps/,
 ## and a GhostCar drives it again while the player drives the next one.
+##
+## With `one_way` it times a run from the first gate to the last one, such as a
+## downhill. There a missed gate only costs `penalty`; leaving the course ends the run.
 
 signal lap_started
 ## `record` is true if the lap beat the best time.
@@ -14,6 +17,8 @@ signal lap_cancelled
 ## At each checkpoint and at the finish: seconds behind the best lap there
 ## (negative: ahead). Only when there is a best lap.
 signal split(difference: float)
+## Gates of a one-way run were missed, and cost this many seconds.
+signal gates_missed(seconds: float)
 ## The ghost car was switched on or off (key G).
 signal ghost_toggled(on: bool)
 
@@ -25,11 +30,30 @@ const RULES_VERSION := 1
 const MAX_STEP := 10.0
 ## Physics frames between two samples of the recorded lap.
 const SAMPLE_EVERY := 2
+## On a one-way run, so many gates in a row may be passed by far outside. Who
+## leaves out more has taken a short cut: the run ends.
+const MAX_SKIPPED := 2
+## The HUD shows the times of a one-way run near its start and so long after it.
+const SHOW_DISTANCE := 35.0
+const SHOW_SECONDS := 12.0
+
+## The first gate is the start and the last one the finish, instead of laps.
+@export var one_way := false
+## Added to the time for each missed gate of a one-way run.
+@export_range(0, 30, 0.5, "suffix:s") var penalty := 3.0
+## A one-way run ends this far from the next gate.
+@export_range(20, 500, 5, "suffix:m") var give_up_distance := 120.0
 
 ## Whether a lap is being timed.
 var running := false
-## Seconds of the lap being timed.
+## Seconds of the lap being timed, without penalties.
 var time := 0.0
+## Gates missed so far on a one-way run.
+var missed := 0
+## Seconds with penalties.
+var total: float:
+	get:
+		return time + missed * penalty
 ## Seconds of the last finished lap, or INF.
 var last_time := INF
 ## Best lap for this level and the current vehicle, or null.
@@ -49,6 +73,7 @@ var _ghost: GhostCar
 var _lap: LapRecord
 var _frames := 0
 var _last_position := Vector3.INF
+var _since_finish := INF
 
 
 func _ready() -> void:
@@ -77,13 +102,19 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if _car == null or _gates.is_empty():
 		return
+	_since_finish += delta
 	if running:
 		time += delta
 	var here := _car.global_position
 	var from := _last_position
 	_last_position = here
 	if from != Vector3.INF and from.distance_to(here) <= MAX_STEP:
-		_check_gates(from, here, delta)
+		if one_way:
+			_check_run(from, here, delta)
+		else:
+			_check_gates(from, here, delta)
+	if running and one_way and here.distance_to(_gates[_next].global_position) > give_up_distance:
+		_cancel()
 	if running:
 		if _frames % SAMPLE_EVERY == 0:
 			_lap.add_sample(time, _car.global_transform, (_car.get_node("Model") as CarModel).get_pose())
@@ -115,9 +146,63 @@ func _check_gates(from: Vector3, here: Vector3, delta: float) -> void:
 			_next = (_next + 1) % _gates.size()
 
 
+## Like _check_gates, for a run from the first gate to the last.
+func _check_run(from: Vector3, here: Vector3, delta: float) -> void:
+	var t := _gates[0].crossing(from, here)
+	if t >= 0.0:
+		_start((1.0 - t) * delta)
+		return
+	if not running:
+		return
+	for i in range(_next, mini(_next + MAX_SKIPPED + 1, _gates.size())):
+		t = _gates[i].passing(from, here)
+		if t < 0.0:
+			continue
+		var before := missed
+		for j in range(_next, i):
+			_gates[j].show_state(LapGate.State.MISSED)
+		missed += i - _next
+		var inside := _gates[i].crossing(from, here) >= 0.0
+		_gates[i].show_state(LapGate.State.PASSED if inside else LapGate.State.MISSED)
+		if not inside:
+			missed += 1
+		var at := total - (1.0 - t) * delta
+		for j in range(_next, i + 1):
+			_lap.splits.append(at)
+		_next = i + 1
+		if _next == _gates.size():
+			running = false
+			_since_finish = 0.0
+			_finish(at)
+		elif best and best.splits.size() >= i:
+			split.emit(at - best.splits[i - 1])
+		if missed > before:
+			gates_missed.emit((missed - before) * penalty)
+		return
+
+
+func _cancel() -> void:
+	running = false
+	for gate in _gates:
+		gate.show_state(LapGate.State.AHEAD)
+	lap_cancelled.emit()
+
+
+## Whether the times are of interest now. A one-way run may be a small part of
+## a level.
+func is_shown() -> bool:
+	if not one_way or running or _since_finish < SHOW_SECONDS:
+		return true
+	return _car != null and not _gates.is_empty() \
+			and _car.global_position.distance_to(_gates[0].global_position) < SHOW_DISTANCE
+
+
 func _start(already: float) -> void:
 	running = true
 	time = already
+	missed = 0
+	for gate in _gates:
+		gate.show_state(LapGate.State.AHEAD)
 	_next = 1 % _gates.size()
 	_lap = LapRecord.new()
 	_frames = 0
@@ -141,8 +226,7 @@ func _finish(lap: float) -> void:
 
 func _on_vehicle_changed(_spec: CarSpec) -> void:
 	if running:
-		running = false
-		lap_cancelled.emit()
+		_cancel()
 	last_time = INF
 	_load_best()
 
@@ -177,6 +261,9 @@ func fingerprint() -> int:
 	parts.append_array([grip.grip, grip.drag])
 	for gate in _gates:
 		parts.append_array([gate.global_transform, gate.half_width, gate.half_height])
+	# Only there, so that records from before stay valid in other levels.
+	if one_way:
+		parts.append_array([penalty, grip.ice_grip, grip.ice_drag])
 	var level := owner if owner else get_parent()
 	for node in level.find_children("*", "Node3D", true, false):
 		if node is MeshGround:

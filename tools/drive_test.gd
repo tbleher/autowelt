@@ -64,7 +64,7 @@ func _run() -> void:
 	var goal := points.size() if closed else points.size() - 14
 	var lap_timer: LapTimer = null
 	for node in current_scene.find_children("*", "Node3D", true, false):
-		if node is LapTimer:
+		if node is LapTimer and not node.one_way:
 			lap_timer = node
 	var laps: Array[float] = []  # an array, because lambdas copy plain values
 	var ghost_seen := 0

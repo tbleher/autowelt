@@ -336,7 +336,19 @@ changed, update it in the same commit.
 - `ICE` is a ground of its own: the same low grip for every vehicle (`WheelGrip.ice_grip`)
   and slowing in proportion to speed (`ice_drag`), which sets how fast the run gets.
   Found on a trial slope: steeper with more grip threw the cars out. Nobody gets back up.
+  From 0.2 grip on, a car that slides sideways stops on the slope instead of sliding on.
 - Ice is tinted dark (`albedo_color`), or the sun turns it plain white in the browser.
+
+### Timed downhill (`Downhill` in the hills)
+- `LapTimer` with `one_way`: from the first gate to the last. A missed gate costs `penalty`
+  instead of ending the run; leaving the course or skipping more than two gates ends it.
+  The clock starts by itself at the start banner, and the HUD shows the times only on or near
+  the course, so that the run can still be driven for fun. `drive_test.gd` ignores such timers.
+- `SlalomGate` markers draw their own poles on the ground (not solid) and turn green or grey.
+  Move them in the editor; that drops the records, as the gates are in the fingerprint.
+- It must not be won by holding the pedal down. With the first ice (grip 0.12, drag 0.07) all
+  speeds and vehicles took about the same time; now medium speed is fastest, at 30-34 s.
+  Gates on the inside of a bend were missed at any speed, so those stand near the middle.
 
 ### Terrain (Terrain3D 1.1.0)
 - The ID of a texture in `terrain_assets.tres` must match
@@ -404,6 +416,9 @@ the tunnel both ways, into its walls and over its entrance, and rolls the ball t
 `$G --headless --fixed-fps 60 --path . -s tools/mountain_test.gd` slides every vehicle down the
 ice run, tries to drive up it and to leave the map from the summit. `drive_test.gd -- mountain`
 drives up the road (58 s).
+
+`$G --headless --fixed-fps 60 --path . -s tools/downhill_test.gd` drives the timed downhill with four
+vehicles, carefully and flat out: flat out must be slower. Run it after changing gates or ice.
 
 `tools/server/test_report.py` tests the script for error reports. With
 `tools/server/dev_server.py build 8060 reports.mbox` running, `$G --headless --path . -s tools/report_test.gd`

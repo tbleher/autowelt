@@ -63,11 +63,13 @@ func _on_level_changed(level: Level) -> void:
 		if node is LapTimer:
 			_lap_timer = node
 			break
-	_laps.visible = _lap_timer != null
+	_laps.visible = _lap_timer != null and _lap_timer.is_shown()
 	_split.hide()
 	if _lap_timer:
 		_lap_timer.lap_finished.connect(_on_lap_finished)
-		_lap_timer.lap_cancelled.connect(_show_title.bind("Runde ungültig", true))
+		_lap_timer.lap_cancelled.connect(_show_title.bind(
+				"Abfahrt abgebrochen" if _lap_timer.one_way else "Runde ungültig", true))
+		_lap_timer.gates_missed.connect(_on_gates_missed)
 		_lap_timer.split.connect(_on_split)
 		_lap_timer.ghost_toggled.connect(func(on: bool) -> void:
 			_show_title("Geisterauto an" if on else "Geisterauto aus", true))
@@ -75,10 +77,18 @@ func _on_level_changed(level: Level) -> void:
 
 ## Seconds ahead (green) or behind (red) the best lap at a checkpoint.
 func _on_split(difference: float) -> void:
+	_show_split(LapTimer.format_difference(difference), difference < 0.0)
+
+
+func _on_gates_missed(seconds: float) -> void:
+	_show_split("Tor verpasst " + LapTimer.format_difference(seconds), false)
+
+
+func _show_split(text: String, good: bool) -> void:
 	if _split_tween:
 		_split_tween.kill()
-	_split.text = LapTimer.format_difference(difference)
-	_split.add_theme_color_override("font_color", AHEAD_COLOR if difference < 0.0 else BEHIND_COLOR)
+	_split.text = text
+	_split.add_theme_color_override("font_color", AHEAD_COLOR if good else BEHIND_COLOR)
 	_split.modulate.a = 1.0
 	_split.show()
 	_split_tween = create_tween()
@@ -88,7 +98,7 @@ func _on_split(difference: float) -> void:
 
 
 func _on_lap_finished(time: float, record: bool) -> void:
-	_show_title(("Bestzeit! " if record else "Runde ") + LapTimer.format(time), true)
+	_show_title(("Bestzeit! " if record else "Abfahrt " if _lap_timer.one_way else "Runde ") + LapTimer.format(time), true)
 
 
 func _show_title(text: String, fade: bool) -> void:
@@ -109,6 +119,8 @@ func _process(_delta: float) -> void:
 		_speed.text = "%d km/h" % roundi(car.get_speed_kmh())
 		_vehicle.text = car.spec.display_name
 	if is_instance_valid(_lap_timer):
-		_laps.text = "Runde %s\nLetzte %s\nBeste %s" % [
-			LapTimer.format(_lap_timer.time if _lap_timer.running else INF),
+		_laps.visible = _lap_timer.is_shown()
+		_laps.text = "%s %s\nLetzte %s\nBeste %s" % [
+			"Abfahrt" if _lap_timer.one_way else "Runde",
+			LapTimer.format(_lap_timer.total if _lap_timer.running else INF),
 			LapTimer.format(_lap_timer.last_time), LapTimer.format(_lap_timer.best_time)]
