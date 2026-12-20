@@ -60,6 +60,14 @@ def check_sender(env):
         raise Refused(403, "wrong origin")
 
 
+def parse_json(data):
+    """Also takes what Godot's JSON.stringify makes of control characters: it writes
+    them as they are, or as \\v, both of which JSON forbids. get_text removes them."""
+    text = data.decode("utf-8", errors="replace")
+    text = re.sub(r"\\(.)", lambda m: m[0] if m[1] in '"\\/bfnrtu' else " ", text, flags=re.DOTALL)
+    return json.loads(text, strict=False)
+
+
 def read_request(env, stream):
     if env.get("REQUEST_METHOD") != "POST":
         raise Refused(405, "only POST")
@@ -70,7 +78,9 @@ def read_request(env, stream):
     if int(length) > MAX_BYTES:
         raise Refused(413, "too large")
     try:
-        report = json.loads(stream.read(int(length)).decode("utf-8"))
+        report = parse_json(stream.read(int(length)))
+    except json.JSONDecodeError as error:
+        raise Refused(400, f"not JSON: {error.msg} at {error.pos}") from None
     except (ValueError, RecursionError):
         raise Refused(400, "not JSON") from None
     if not isinstance(report, dict):
@@ -155,7 +165,8 @@ def count_mail(env):
                 raise Refused(429, "too many reports")
         file.seek(0)
         file.truncate()
-        file.write("".join(f"{t:.0f}\n" for t in times + [now]))
+        # Rounded down: a time in the future would not be counted.
+        file.write("".join(f"{int(t)}\n" for t in times + [now]))
 
 
 def send(mail, env):
@@ -171,7 +182,8 @@ def main():
         mail = make_mail(read_request(os.environ, sys.stdin.buffer), os.environ)
         count_mail(os.environ)
         send(mail, os.environ)
-    except Refused as error:
+    except Refused as error:  # Apache's error log tells why; the reasons hold no text of the sender.
+        print(f"report.py: refused, {error.status} {error}", file=sys.stderr)
         status, answer = error.status, {"ok": False, "error": str(error)}
     except Exception as error:  # Goes to Apache's error log; the caller learns no details.
         print(f"report.py: {type(error).__name__}: {error}", file=sys.stderr)

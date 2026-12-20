@@ -34,12 +34,22 @@ func _run() -> void:
 	await _picture("report")
 	menu._send_report()
 	_check("no empty report", not report.busy)
-	menu._message = "Das Auto hängt fest – im Tunnel."
+	# With control characters, which once made the server refuse the report.
+	menu._message = "Das Auto hängt fest – im Tunnel.%c%c[31m" % [11, 27]
 	menu._send_report()
 	_check("sending", report.busy)
 	var problem: String = await report.finished
 	_check("sent", problem.is_empty() and menu._message.is_empty(), problem)
 	await _picture("sent")
+
+	menu._start_report()
+	var game_name: String = ProjectSettings.get_setting("application/config/name")
+	ProjectSettings.set_setting("application/config/name", "bad/name")
+	menu._message = "Abgelehnt"
+	menu._send_report()
+	problem = await report.finished
+	ProjectSettings.set_setting("application/config/name", game_name)
+	_check("refused: says why", problem.contains("400: bad game name"), problem)
 
 	menu._start_report()
 	menu._message = "Noch einmal"

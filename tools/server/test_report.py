@@ -91,6 +91,19 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(self.post(b" " * 3_000_001), 413)
         self.assertEqual(self.mails(), [])
 
+    def test_control_characters(self):
+        """Godot writes them into the JSON as they are, and a vertical tab as \\v."""
+        self.start(REPORT_PER_HOUR="99", REPORT_PER_DAY="99")
+        body = json.dumps({**GOOD, "message": "rot@hier"}).encode()
+        for bad in [bytes([c]) for c in range(32)] + [b"\x7f", b"\\v", b"\xff"]:
+            self.assertEqual(self.post(body.replace(b"@", bad)), 200, bad)
+        # A backslash before a v is something else.
+        self.assertEqual(self.post({**GOOD, "message": "C:\\video"}), 200)
+        mails = self.mails()
+        self.assertEqual(len(mails), 36)
+        self.assertIn("rothier", mails[27].get_body().get_content())
+        self.assertIn("C:\\video", mails[-1].get_body().get_content())
+
     def test_headers_cannot_be_injected(self):
         self.start()
         text = "Hallo\r\nBcc: x@example.org\u2028\x85Cc: y@example.org\ud800\x00"

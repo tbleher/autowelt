@@ -13,6 +13,10 @@ const PICTURE_SIZE := 1280
 const PICTURE_QUALITY := 0.8
 const TIMEOUT := 45.0
 
+## JSON.stringify writes these as they are, which is not valid JSON: the server once
+## refused such reports. They come from error messages of the browser, for example.
+static var _control_characters := RegEx.create_from_string("[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]")
+
 ## Where to send reports. The web build uses the server it was loaded from.
 var server := SERVER
 ## The game as it was before the menu opened, or null.
@@ -44,16 +48,16 @@ func send(message: String, info: String, driving: DrivingLog) -> void:
 		return
 	busy = true
 	var files: Array[Dictionary] = [
-		{"name": "driving.csv", "text": driving.get_csv()},
-		{"name": "events.txt", "text": driving.get_events()},
+		{"name": "driving.csv", "text": _clean(driving.get_csv())},
+		{"name": "events.txt", "text": _clean(driving.get_events())},
 	]
 	if screenshot and not screenshot.is_empty():
 		files.append({"name": "screenshot.jpg", "base64": Marshalls.raw_to_base64(_make_jpg())})
 	var report := {
 		"game": ProjectSettings.get_setting("application/config/name"),
 		"version": BuildInfo.get_version(),
-		"message": message,
-		"info": info,
+		"message": _clean(message),
+		"info": _clean(info),
 		"files": files,
 	}
 	var headers: PackedStringArray = ["Content-Type: application/json"]
@@ -63,6 +67,10 @@ func send(message: String, info: String, driving: DrivingLog) -> void:
 	var error := _request.request(server + PATH, headers, HTTPClient.METHOD_POST, JSON.stringify(report))
 	if error:
 		_on_completed(HTTPRequest.RESULT_CANT_CONNECT, 0, [], [])
+
+
+static func _clean(text: String) -> String:
+	return _control_characters.sub(text, "", true)
 
 
 func _make_jpg() -> PackedByteArray:
@@ -75,7 +83,7 @@ func _make_jpg() -> PackedByteArray:
 	return picture.save_jpg_to_buffer(PICTURE_QUALITY)
 
 
-func _on_completed(result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
+func _on_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	busy = false
 	var problem := ""
 	if result != HTTPRequest.RESULT_SUCCESS:
@@ -83,5 +91,10 @@ func _on_completed(result: int, code: int, _headers: PackedStringArray, _body: P
 	elif code == 429:
 		problem = "Gerade kommen zu viele Meldungen an. Bitte versuche es später noch einmal."
 	elif code != 200:
-		problem = "Der Server hat die Meldung nicht angenommen (Fehler %d)." % code
+		# The reason is English, for the developer.
+		var reason := "Fehler %d" % code
+		var json := JSON.new()
+		if json.parse(body.get_string_from_utf8()) == OK and json.data is Dictionary:
+			reason += ": " + str(json.data.get("error", "?"))
+		problem = "Der Server hat die Meldung nicht angenommen (%s)." % reason
 	finished.emit(problem)
