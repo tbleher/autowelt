@@ -30,7 +30,6 @@ const DARK := Color(0.08, 0.1, 0.12)
 const CAR_COLOR := Color(1.0, 0.85, 0.15)
 const GHOST_COLOR := Color(0.35, 0.65, 1.0)
 const NORTH_COLOR := Color(0.85, 0.15, 0.12)
-const FLAG_COLOR := Color(0.9, 0.2, 0.15)
 ## A car pointing up or down this steeply, or upside down in the loop, has no
 ## useful direction: the map keeps the last one.
 const MIN_UPRIGHT := 0.3
@@ -44,7 +43,7 @@ var _places: Dictionary[Node3D, Node2D] = {}
 var _car_arrow: Node2D
 var _ghost_arrow: Node2D
 var _north: Node2D
-var _ghost: GhostCar
+var _ghosts: Array[GhostCar] = []
 ## Compass direction of the car and of the top of the map, clockwise from north.
 var _car_heading := 0.0
 var _heading := 0.0
@@ -78,8 +77,8 @@ func _add_part(draw_part: Callable) -> Node2D:
 	return part
 
 
-func _add_place(place: Node3D, icon: Icon) -> void:
-	_places[place] = _add_part(_draw_icon.bind(icon))
+func _add_place(place: Node3D, icon: Icon, color := DARK) -> void:
+	_places[place] = _add_part(_draw_icon.bind(icon, color))
 	# Below the arrows and the north marker.
 	move_child(_places[place], 1)
 
@@ -94,7 +93,7 @@ func show_level(level: Level, car: Car) -> void:
 	for icon: Node2D in _places.values():
 		icon.queue_free()
 	_places.clear()
-	_ghost = null
+	_ghosts.clear()
 	_picture = level.map_picture if level else null
 	visible = _picture != null and _car != null
 	if not visible:
@@ -108,10 +107,10 @@ func show_level(level: Level, car: Car) -> void:
 		elif node is Loop:
 			_add_place(node, Icon.LOOP)
 		elif node is GhostCar:
-			_ghost = node
+			_ghosts.append(node)
 		elif node is LapGate and node.get_parent() is LapTimer \
 				and node.get_parent().one_way and node.get_index() == 0:
-			_add_place(node, Icon.FLAG)
+			_add_place(node, Icon.FLAG, node.get_parent().flag_color)
 	_update_heading()
 	_heading = _car_heading
 	_reach = reach
@@ -149,12 +148,14 @@ func _move_parts() -> void:
 			var outside := at.length() > radius
 			icon.position = size / 2.0 + (_to_ring(at, radius) if outside else at)
 			icon.scale = Vector2.ONE * (edge_scale if outside else 1.0)
-	_ghost_arrow.visible = is_instance_valid(_ghost) and _ghost.is_visible_in_tree()
-	if _ghost_arrow.visible:
-		var at := _to_map(_ghost)
+	_ghost_arrow.visible = false
+	for ghost in _ghosts:  # a level can have several timers, but only one runs
+		if not is_instance_valid(ghost) or not ghost.is_visible_in_tree():
+			continue
+		var at := _to_map(ghost)
 		_ghost_arrow.visible = at.length() < radius - icon_size
 		_ghost_arrow.position = size / 2.0 + at
-		_ghost_arrow.rotation = _heading_of(_ghost.get_global_transform_interpolated().basis.z) - _heading
+		_ghost_arrow.rotation = _heading_of(ghost.get_global_transform_interpolated().basis.z) - _heading
 	_car_arrow.rotation = _car_heading - _heading
 	_north.position = size / 2.0 + Vector2.UP.rotated(-_heading) * (radius - 2.0)
 
@@ -210,7 +211,7 @@ func _draw_north(on: Node2D) -> void:
 	on.draw_string(font, Vector2(-text_size.x / 2.0, base), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 
 
-func _draw_icon(on: Node2D, icon: Icon) -> void:
+func _draw_icon(on: Node2D, icon: Icon, color: Color) -> void:
 	var r := icon_size
 	on.draw_circle(Vector2.ZERO, r, Color.WHITE, true, -1.0, true)
 	match icon:
@@ -235,7 +236,7 @@ func _draw_icon(on: Node2D, icon: Icon) -> void:
 		Icon.FLAG:
 			on.draw_line(Vector2(-0.35, 0.7) * r, Vector2(-0.35, -0.7) * r, DARK, 1.6, true)
 			on.draw_colored_polygon(PackedVector2Array([Vector2(-0.3, -0.7) * r,
-					Vector2(0.65, -0.3) * r, Vector2(-0.3, 0.1) * r]), FLAG_COLOR)
+					Vector2(0.65, -0.3) * r, Vector2(-0.3, 0.1) * r]), color)
 	on.draw_circle(Vector2.ZERO, r, DARK, false, 1.5, true)
 
 

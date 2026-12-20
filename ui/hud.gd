@@ -15,6 +15,8 @@ const BEHIND_COLOR := Color(1.0, 0.45, 0.4)
 @export var game: Game
 
 var _title_tween: Tween
+## All timers of the level, and the one whose times are shown.
+var _lap_timers: Array[LapTimer] = []
 var _lap_timer: LapTimer
 var _split_tween: Tween
 
@@ -82,21 +84,32 @@ func _on_level_changed(level: Level) -> void:
 	_show_title(level.display_name if level else "", true)
 	_minimap.show_level(level, car)
 	_lap_timer = null
+	_lap_timers.clear()
+	_split.hide()
 	for node in level.find_children("*", "Node3D", true, false) if level else []:
 		if node is LapTimer:
-			_lap_timer = node
-			break
-	_laps.visible = _lap_timer != null and _lap_timer.is_shown()
-	_split.hide()
-	if _lap_timer:
-		_lap_timer.lap_finished.connect(_on_lap_finished)
-		_lap_timer.lap_cancelled.connect(_show_title.bind(
-				"Abfahrt abgebrochen" if _lap_timer.one_way else "Runde ungültig", true))
-		_lap_timer.gates_missed.connect(_on_gates_missed)
-		_lap_timer.split.connect(_on_split)
-		_lap_timer.restarted.connect(_title.hide)
-		_lap_timer.ghost_toggled.connect(func(on: bool) -> void:
-			_show_title("Geisterauto an" if on else "Geisterauto aus", true))
+			_connect_lap_timer(node)
+	_laps.visible = false  # until the next frame
+
+
+func _connect_lap_timer(timer: LapTimer) -> void:
+	_lap_timers.append(timer)
+	timer.lap_finished.connect(_on_lap_finished.bind(timer.one_way))
+	timer.lap_cancelled.connect(_show_title.bind(
+			"Abfahrt abgebrochen" if timer.one_way else "Runde ungültig", true))
+	timer.gates_missed.connect(_on_gates_missed)
+	timer.split.connect(_on_split)
+	timer.restarted.connect(_title.hide)
+	timer.ghost_toggled.connect(func(on: bool) -> void:
+		_show_title("Geisterauto an" if on else "Geisterauto aus", true))
+
+
+func _choose_lap_timer() -> LapTimer:
+	var chosen: LapTimer = null
+	for timer in _lap_timers:
+		if is_instance_valid(timer) and (chosen == null or timer.get_rank() < chosen.get_rank()):
+			chosen = timer
+	return chosen
 
 
 ## Seconds ahead (green) or behind (red) the best lap at a checkpoint.
@@ -121,8 +134,8 @@ func _show_split(text: String, good: bool) -> void:
 	_split_tween.tween_callback(_split.hide)
 
 
-func _on_lap_finished(time: float, record: bool) -> void:
-	_show_title(("Bestzeit! " if record else "Abfahrt " if _lap_timer.one_way else "Runde ") + LapTimer.format(time), true)
+func _on_lap_finished(time: float, record: bool, one_way: bool) -> void:
+	_show_title(("Bestzeit! " if record else "Abfahrt " if one_way else "Runde ") + LapTimer.format(time), true)
 
 
 func _show_title(text: String, fade: bool) -> void:
@@ -142,10 +155,11 @@ func _process(_delta: float) -> void:
 	if car:
 		_speed.text = "%d km/h" % roundi(car.get_speed_kmh())
 		_vehicle.text = car.spec.display_name
-	var offered := is_instance_valid(_lap_timer) and _lap_timer.can_restart()
+	_lap_timer = _choose_lap_timer()
+	var offered := _lap_timer != null and _lap_timer.can_restart()
 	_touch.restart_offered = offered
 	_again.visible = offered and not _touch.visible
-	if is_instance_valid(_lap_timer):
+	if _lap_timer:
 		_laps.visible = _lap_timer.is_shown()
 		_laps.text = "%s %s\nLetzte %s\nBeste %s" % [
 			"Abfahrt" if _lap_timer.one_way else "Runde",

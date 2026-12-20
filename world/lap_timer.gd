@@ -8,6 +8,7 @@ extends Node3D
 ##
 ## With `one_way` it times a run from the first gate to the last one, such as a
 ## downhill. There a missed gate only costs `penalty`; leaving the course ends the run.
+## A level can have several of those, but only one runs at a time.
 
 signal lap_started
 ## `record` is true if the lap beat the best time.
@@ -40,6 +41,7 @@ const SHOW_DISTANCE := 35.0
 const SHOW_SECONDS := 12.0
 ## Waits this far before the start line for a new attempt.
 const RESTART_DISTANCE := 9.0
+const ONE_WAY_GROUP := "one_way_timers"
 
 ## The first gate is the start and the last one the finish, instead of laps.
 @export var one_way := false
@@ -47,6 +49,10 @@ const RESTART_DISTANCE := 9.0
 @export_range(0, 30, 0.5, "suffix:s") var penalty := 3.0
 ## A one-way run ends this far from the next gate.
 @export_range(20, 500, 5, "suffix:m") var give_up_distance := 120.0
+## Tells the records of several timers in one level apart. Changing it loses them.
+@export var record_name := ""
+## The start of a one-way run on the minimap.
+@export var flag_color := Color(0.9, 0.2, 0.15)
 
 ## Whether a lap is being timed.
 var running := false
@@ -85,6 +91,8 @@ func _ready() -> void:
 	for child in get_children():
 		if child is LapGate:
 			_gates.append(child)
+	if one_way:
+		add_to_group(ONE_WAY_GROUP)
 	if _gates.is_empty():
 		push_warning("LapTimer needs LapGate children")
 	_car = get_tree().get_first_node_in_group("player") as Car
@@ -102,8 +110,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_ghost"):
 		GhostCar.enabled = not GhostCar.enabled
 		ghost_toggled.emit(GhostCar.enabled)
+		# Or another timer in the level would switch it back.
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("restart_run") and can_restart():
 		restart()
+		get_viewport().set_input_as_handled()
 
 
 ## Whether a new attempt is offered: for a while after a one-way run.
@@ -205,6 +216,11 @@ func _check_run(from: Vector3, here: Vector3, delta: float) -> void:
 		if missed > before:
 			gates_missed.emit((missed - before) * penalty)
 		return
+	# Further gates are crossed only after a short cut, as between two hairpins.
+	for i in range(_next + MAX_SKIPPED + 1, _gates.size()):
+		if _gates[i].crossing(from, here) >= 0.0:
+			_cancel()
+			return
 
 
 func _cancel() -> void:
@@ -215,16 +231,42 @@ func _cancel() -> void:
 	lap_cancelled.emit()
 
 
+## Another one-way run starts: ends this one and no longer offers a new attempt.
+func _make_way() -> void:
+	if running:
+		_cancel()
+	_since_end = INF
+
+
 ## Whether the times are of interest now. A one-way run may be a small part of
 ## a level.
 func is_shown() -> bool:
 	if not one_way or running or _since_end < SHOW_SECONDS:
 		return true
-	return _car != null and not _gates.is_empty() \
-			and _car.global_position.distance_to(_gates[0].global_position) < SHOW_DISTANCE
+	return _distance_to_start() < SHOW_DISTANCE
+
+
+## Which of a level's timers the HUD should show: the lowest value. The one running,
+## then one whose run just ended, then the one whose start is nearest.
+func get_rank() -> float:
+	if running:
+		return -2.0
+	if _since_end < SHOW_SECONDS:
+		return -1.0
+	return _distance_to_start()
+
+
+func _distance_to_start() -> float:
+	if _car == null or _gates.is_empty():
+		return INF
+	return _car.global_position.distance_to(_gates[0].global_position)
 
 
 func _start(already: float) -> void:
+	if one_way:
+		for other: LapTimer in get_tree().get_nodes_in_group(ONE_WAY_GROUP):
+			if other != self:
+				other._make_way()
 	running = true
 	time = already
 	missed = 0
@@ -272,6 +314,8 @@ func _path() -> String:
 	var level := owner if owner else get_parent()
 	var level_name := level.scene_file_path.get_file().get_basename() if level else "level"
 	var vehicle := _car.spec.resource_path.get_file().get_basename() if _car.spec else "car"
+	if not record_name.is_empty():
+		level_name += "_" + record_name
 	return "%s/%s_%s.lap" % [save_dir, level_name, vehicle]
 
 

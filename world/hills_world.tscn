@@ -2429,3 +2429,95 @@ color = Color(0.9, 0.1, 0.1, 1)
 banner = "ZIEL"
 half_width = 8.0
 half_height = 8.0
+
+[node name="RoadDownhill" type="Node3D" parent="."]
+script = ExtResource("lap_timer")
+one_way = true
+record_name = "road"
+flag_color = Color(0.95, 0.6, 0.05, 1)
+
+[node name="Start" type="Marker3D" parent="RoadDownhill"]
+transform = Transform3D(-0.302687, 0, 0.95309, 0, 1, 0, -0.95309, 0, -0.302687, 289.45, 89.52, 287.17)
+script = ExtResource("slalom_gate")
+color = Color(0.1, 0.45, 0.2, 1)
+banner = "START"
+half_width = 5.5
+half_height = 5.0
+
+[node name="Gate1" type="Marker3D" parent="RoadDownhill"]
+transform = Transform3D(-0.202358, 0, 0.979312, 0, 1, 0, -0.979312, 0, -0.202358, 354.5, 82.07, 288.72)
+script = ExtResource("slalom_gate")
+color = Color(0.95, 0.6, 0.05, 1)
+half_width = 5.5
+half_height = 5.0
+
+[node name="Gate2" type="Marker3D" parent="RoadDownhill"]
+transform = Transform3D(-0.998187, 0, -0.0601922, 0, 1, 0, 0.0601922, 0, -0.998187, 372.97, 78.91, 272.09)
+script = ExtResource("slalom_gate")
+color = Color(0.95, 0.6, 0.05, 1)
+half_width = 5.5
+half_height = 5.0
+
+[node name="Gate3" type="Marker3D" parent="RoadDownhill"]
+transform = Transform3D(-0.115099, 0, -0.993354, 0, 1, 0, 0.993354, 0, -0.115099, 352.66, 75.75, 257.25)
+script = ExtResource("slalom_gate")
+color = Color(0.95, 0.6, 0.05, 1)
+half_width = 5.5
+half_height = 5.0
+
+[node name="Gate4" type="Marker3D" parent="RoadDownhill"]
+transform = Transform3D(0.112349, 0, -0.993669, 0, 1, 0, 0.993669, 0, 0.112349, 279.42, 67.4, 257.74)
+script = ExtResource("slalom_gate")
+color = Color(0.95, 0.6, 0.05, 1)
+half_width = 5.5
+half_height = 5.0
+
+[node name="Gate5" type="Marker3D" parent="RoadDownhill"]
+transform = Transform3D(-0.997873, 0, 0.0651877, 0, 1, 0, -0.0651877, 0, -0.997873, 261.03, 64.24, 242.02)
+script = ExtResource("slalom_gate")
+color = Color(0.95, 0.6, 0.05, 1)
+half_width = 5.5
+half_height = 5.0
+
+[node name="Gate6" type="Marker3D" parent="RoadDownhill"]
+transform = Transform3D(-0.107683, 0, 0.994185, 0, 1, 0, -0.994185, 0, -0.107683, 281.42, 61.08, 227.36)
+script = ExtResource("slalom_gate")
+color = Color(0.95, 0.6, 0.05, 1)
+half_width = 5.5
+half_height = 5.0
+
+[node name="Gate7" type="Marker3D" parent="RoadDownhill"]
+transform = Transform3D(-0.219572, 0, 0.975596, 0, 1, 0, -0.975596, 0, -0.219572, 364.22, 51.6, 228.83)
+script = ExtResource("slalom_gate")
+color = Color(0.95, 0.6, 0.05, 1)
+half_width = 5.5
+half_height = 5.0
+
+[node name="Gate8" type="Marker3D" parent="RoadDownhill"]
+transform = Transform3D(-0.999089, 0, -0.0426747, 0, 1, 0, 0.0426747, 0, -0.999089, 382.99, 48.44, 212.37)
+script = ExtResource("slalom_gate")
+color = Color(0.95, 0.6, 0.05, 1)
+half_width = 5.5
+half_height = 5.0
+
+[node name="Gate9" type="Marker3D" parent="RoadDownhill"]
+transform = Transform3D(-0.135113, 0, -0.99083, 0, 1, 0, 0.99083, 0, -0.135113, 362.94, 45.28, 197.26)
+script = ExtResource("slalom_gate")
+color = Color(0.95, 0.6, 0.05, 1)
+half_width = 5.5
+half_height = 5.0
+
+[node name="Gate10" type="Marker3D" parent="RoadDownhill"]
+transform = Transform3D(-0.997547, 0, -0.0700033, 0, 1, 0, 0.0700033, 0, -0.997547, 267.72, 32.84, 161.29)
+script = ExtResource("slalom_gate")
+color = Color(0.95, 0.6, 0.05, 1)
+half_width = 5.5
+half_height = 5.0
+
+[node name="Finish" type="Marker3D" parent="RoadDownhill"]
+transform = Transform3D(-0.984582, 0, 0.174926, 0, 1, 0, -0.174926, 0, -0.984582, 273.33, 33.35, 117.75)
+script = ExtResource("slalom_gate")
+color = Color(0.9, 0.1, 0.1, 1)
+banner = "ZIEL"
+half_width = 5.5
+half_height = 5.0

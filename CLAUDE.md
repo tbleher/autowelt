@@ -156,7 +156,7 @@ changed, update it in the same commit.
   map; so far those of the web build have one. A new level also goes into the tool's `LEVELS`.
 - North is -Z. The map turns with the car (`turn_with_car`) and shows more at speed. In the loop
   or on a wall it keeps its direction.
-- Ball, tunnel, loop, start of the downhill and ghost car come from the running level; all but the
+- Ball, tunnel, loop, starts of the downhills and ghost car come from the running level; all but the
   ghost sit on the ring, half outside the map, when they are beyond it.
 - It takes no input, so it cannot get in the way of the steering stick.
 - Measured: GPU time too small to see. The script's time matters more in browsers, so the
@@ -361,7 +361,7 @@ changed, update it in the same commit.
   From 0.2 grip on, a car that slides sideways stops on the slope instead of sliding on.
 - Ice is tinted dark (`albedo_color`), or the sun turns it plain white in the browser.
 
-### Timed downhill (`Downhill` in the hills)
+### Timed downhills (`Downhill` on the ice run, `RoadDownhill` on the mountain road)
 - `LapTimer` with `one_way`: from the first gate to the last. A missed gate costs `penalty`
   instead of ending the run; leaving the course or skipping more than two gates ends it.
   The clock starts by itself at the start banner, and the HUD shows the times only on or near
@@ -374,6 +374,11 @@ changed, update it in the same commit.
 - It must not be won by holding the pedal down. With the first ice (grip 0.12, drag 0.07) all
   speeds and vehicles took about the same time; now medium speed is fastest, at 30-34 s.
   Gates on the inside of a bend were missed at any speed, so those stand near the middle.
+- On the road (27-35 s) the gates are as wide as the road, before, in and after each hairpin:
+  short cuts down the slope miss two or more and do not pay. Flat out, every vehicle flies off.
+- Only one run at a time: starting one ends the other. `LapTimer.get_rank()` tells the HUD which
+  timer to show. `record_name` keeps their records apart; the ice run has none, as its records
+  are older. `flag_color` is the colour of the start on the minimap (road orange, ice red).
 
 ### Terrain (Terrain3D 1.1.0)
 - The ID of a texture in `terrain_assets.tres` must match
@@ -444,6 +449,8 @@ drives up the road (58 s).
 
 `$G --headless --fixed-fps 60 --path . -s tools/downhill_test.gd` drives the timed downhill with four
 vehicles, carefully and flat out: flat out must be slower. Run it after changing gates or ice.
+`tools/road_downhill_test.gd` (2 minutes) does the same on the road, tries short cuts and checks that
+both timers get along.
 
 `tools/server/test_report.py` tests the script for error reports. With
 `tools/server/dev_server.py build 8060 reports.mbox` running, `$G --headless --path . -s tools/report_test.gd`
