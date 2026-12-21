@@ -363,6 +363,11 @@ changed, update it in the same commit.
   Found on a trial slope: steeper with more grip threw the cars out. Nobody gets back up.
   From 0.2 grip on, a car that slides sideways stops on the slope instead of sliding on.
 - Ice is tinted dark (`albedo_color`), or the sun turns it plain white in the browser.
+- On ice the nose turns towards the way the car slides (`WheelGrip.ice_straighten`), weak in a small
+  slide and strongest backwards, like a car with a heavy front. Players spun and slid down backwards
+  for many seconds. `tools/ice_mistakes_test.gd` drives like players who make mistakes: from 4 it cut
+  spins from 30 to 5 and time backwards from 82 to 6 s in 120 runs, and careful driving still wins by
+  5-9 s. A smaller steering angle on ice was tried too: more spins and exits, as cars missed the bends.
 
 ### Timed downhills (`Downhill` on the ice run, `RoadDownhill` on the mountain road)
 - `LapTimer` with `one_way`: from the first gate to the last. A missed gate costs `penalty`
@@ -454,6 +459,9 @@ drives up the road (58 s).
 vehicles, carefully and flat out: flat out must be slower. Run it after changing gates or ice.
 `tools/road_downhill_test.gd` (2 minutes) does the same on the road, tries short cuts and checks that
 both timers get along.
+`tools/ice_mistakes_test.gd` (7 minutes) is a measurement, not a test: it drives the ice run in five
+styles (careful, keyboard, too fast, gas held, braking in bends) and counts spins, time backwards and
+exits per vehicle and gate. `name=value` sets a `WheelGrip` setting, to compare before changing it.
 
 `tools/server/test_report.py` tests the script for error reports. With
 `tools/server/dev_server.py build 8060 reports.mbox` running, `$G --headless --path . -s tools/report_test.gd`

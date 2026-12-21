@@ -23,6 +23,10 @@ const MIN_GRIP := 0.15
 ## How strongly ice slows the car, for each m/s of speed. It sets how fast a long
 ## slide gets: where the slope pulls with 2.5 m/s², 0.04 ends at 62 m/s.
 @export_range(0, 1, 0.01, "suffix:1/s") var ice_drag := 0.04
+## On ice the nose turns towards the way the car slides, like a car whose front is heavier.
+## Weak in a small slide, strongest when the car slides backwards: a spin is costly, but
+## does not end in a long ride backwards. Angular acceleration at 180 degrees.
+@export_range(0, 10, 0.1, "suffix:rad/s²") var ice_straighten := 4.0
 ## How strongly the ground slows the car, in m/s². Not listed means 0.
 @export var drag: Dictionary[WheelGround.Ground, float] = {
 	WheelGround.Ground.GRASS: 0.3,
@@ -47,6 +51,7 @@ func _physics_process(_delta: float) -> void:
 	var total_drag := 0.0
 	var run_off := 0.0
 	var ice := 0.0
+	var ice_share := 0.0
 	var speed_kmh := _car.linear_velocity.length() * 3.6
 	var grip_sum := 0.0
 	for i in _ground.wheels.size():
@@ -62,6 +67,7 @@ func _physics_process(_delta: float) -> void:
 			total_drag += drag.get(wheel.ground, 0.0) / _ground.wheels.size()
 			if on_ice:
 				ice += ice_drag / _ground.wheels.size()
+				ice_share += 1.0 / _ground.wheels.size()
 		if wheel.body:
 			run_off += wheel.body.slowing * maxf(speed_kmh - wheel.body.slow_above, 0.0) / _ground.wheels.size()
 		grip_sum += wheel_grip
@@ -72,7 +78,25 @@ func _physics_process(_delta: float) -> void:
 	var velocity := _car.linear_velocity
 	_car.apply_central_force(-velocity.limit_length(2.0) / 2.0 * total_drag * _car.mass)
 	_car.apply_central_force(-velocity * ice * _car.mass)
+	if ice_share > 0.0 and ice_straighten > 0.0:
+		_straighten(ice_share)
 	# Run-off areas of race tracks (GroundBody.slowing): the same for every
 	# vehicle, as a rule of the track rather than a property of the ground.
 	if run_off > 0.0:
 		_car.apply_central_force(-velocity.normalized() * run_off * _car.mass)
+
+
+## Turns the nose towards the way the car slides (see `ice_straighten`).
+func _straighten(share: float) -> void:
+	var up := _car.global_basis.y
+	var velocity := _car.linear_velocity
+	velocity -= up * velocity.dot(up)
+	var speed := velocity.length()
+	if speed < 1.0:
+		return
+	var nose := _car.global_basis.z
+	nose -= up * nose.dot(up)
+	var slide := nose.signed_angle_to(velocity, up)
+	# sin²(slide / 2): 0.07 at 30 degrees, 0.5 sideways, 1 backwards.
+	var strength := ice_straighten * pow(sin(slide / 2.0), 2) * signf(slide) * share * clampf(speed / 5.0, 0.0, 1.0)
+	_car.apply_torque(up * strength * _car.inertia.y)

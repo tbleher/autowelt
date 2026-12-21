@@ -334,7 +334,7 @@ func fingerprint() -> int:
 		parts.append_array([gate.global_transform, gate.half_width, gate.half_height])
 	# Only there, so that records from before stay valid in other levels.
 	if one_way:
-		parts.append_array([penalty, grip.ice_grip, grip.ice_drag])
+		parts.append_array([penalty, grip.ice_grip, grip.ice_drag, grip.ice_straighten])
 	var level := owner if owner else get_parent()
 	for node in level.find_children("*", "Node3D", true, false):
 		if node is MeshGround:
