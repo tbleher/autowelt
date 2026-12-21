@@ -166,7 +166,7 @@ func face_line(x: float) -> float:
 
 ## Height of the rock at x: full in the middle, low at the ends of the bay.
 func rock_height(x: float) -> float:
-	return height * (1.0 - 0.6 * smoothstep(_bend_start(), width / 2.0, absf(x)))
+	return height * (1.0 - 0.8 * smoothstep(_bend_start(), width / 2.0, absf(x)))
 
 
 ## Signed distance from the face line at this place (x, z), positive in front.
@@ -245,16 +245,9 @@ func _add_rock() -> void:
 	for i in columns:
 		for j in grid[i].size() - 1:
 			_quad(tool, grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1])
-	if back_depth > 0.0:
-		# Close the ends of the hill.
-		for i: int in [0, columns]:
-			var line := grid[i]
-			var last := line.size() - 1
-			var points := [line[0], line[ROWS], line[last - 1], line[last]]
-			if i == 0:
-				_quad(tool, points[0], points[1], points[2], points[3])
-			else:
-				_quad(tool, points[3], points[2], points[1], points[0])
+	# Close both ends, down into the ground, so that the rock is solid seen from the side.
+	for i: int in [0, columns]:
+		_add_end(tool, grid[i], -1.0 if i == 0 else 1.0)
 	tool.generate_normals()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = tool.commit()
@@ -264,6 +257,33 @@ func _add_rock() -> void:
 	for x in range(-int(fall_width / 2.0), int(fall_width / 2.0) + 1):
 		middle.append(_face_point(x, 1.0).z)
 	_lip_z = middle.reduce(func(a: float, b: float) -> float: return a + b) / middle.size()
+
+
+## The cross-section of the rock at one end, facing along the bay's edge, away from it.
+func _add_end(tool: SurfaceTool, line: PackedVector3Array, side: float) -> void:
+	var x := line[0].x
+	var out := Vector3(1.0, 0.0, _slope(x)).normalized() * side
+	var across := _normal(x)
+	var points := line.duplicate()
+	var bottom := -0.5 - pool_depth
+	points.append(Vector3(points[points.size() - 1].x, bottom, points[points.size() - 1].z))
+	points.append(Vector3(points[0].x, bottom, points[0].z))
+	var flat := PackedVector2Array()
+	for point in points:
+		flat.append(Vector2(point.dot(across), point.y))
+	var triangles := Geometry2D.triangulate_polygon(flat)
+	for k in range(0, triangles.size(), 3):
+		var a := points[triangles[k]]
+		var b := points[triangles[k + 1]]
+		var c := points[triangles[k + 2]]
+		# Godot wants clockwise triangles seen from outside.
+		if (b - a).cross(c - a).dot(out) > 0.0:
+			var swap := b
+			b = c
+			c = swap
+		for point: Vector3 in [a, b, c]:
+			tool.add_vertex(point)
+			_faces.append(point)
 
 
 ## The browser's renderer draws dark stripes on the rock with the normal map on.

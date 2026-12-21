@@ -371,7 +371,10 @@ changed, update it in the same commit.
 - In the hills `tools/shape_waterfall.gd` shapes the terrain (editor closed): level with the top
   behind the rock, the bay floor 0.4 m above the lake, a pool with gentle slopes where the water
   lands (a steep edge stopped cars dead), mud on the way in. It blends into the ground it finds,
-  so take the region out of git before running it again. Without terrain (test area),
+  so before running it again, take region (-1, -1) out of git as it was before commit f949c9f
+  (`git checkout f949c9f^ -- world/terrain_data/terrain3d-01-01.res`); later edits there are lost.
+- The rock gets lower towards the ends of the bay, which are closed down into the ground: an open
+  shell looked unnatural from the beach. Behind it the hill may rise steeply, but is not dug away. Without terrain (test area),
   `back_depth` builds the hill behind the rock.
 - The rock's foot stands half a metre in front of its line and the ground's step lies behind
   that, so the terrain never shows through the face.

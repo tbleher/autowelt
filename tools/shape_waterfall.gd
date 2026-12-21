@@ -74,6 +74,10 @@ func _shape(data: Terrain3DData, fall: Waterfall, changed: Dictionary) -> void:
 				var back := lerpf(smoothstep(Waterfall.BEHIND + 1.0, Waterfall.BEHIND + 7.0, -face),
 						smoothstep(fall.stream_length, fall.stream_length + 6.0, -z), stream)
 				new = lerpf(top, old, back)
+				# Where the hill is higher than the rock, it rises steeply behind it, instead of
+				# being dug away (beside the stream, which needs its level ground).
+				var steep := minf(old, top + (-face - Waterfall.BEHIND) * 1.5)
+				new = lerpf(maxf(new, steep), new, stream)
 				if under_stream and back < 0.5:
 					paint = WheelGround.Ground.ROCK
 					overlay = WheelGround.Ground.GRAVEL
