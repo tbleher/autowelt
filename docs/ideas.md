@@ -20,7 +20,8 @@ guess: small (a day or less), medium (a few days), large (a week or more).
 
 ## Interact: things that react
 
-- **The car gets dirty**, small to medium. Mud and dust collect on the body where it drives
+- **The car gets dirty**, done in December 2026 (`CarDirt`). Still open: a car wash.
+  Originally: small to medium. Mud and dust collect on the body where it drives
   (`WheelGround` knows the ground per wheel); a lake or a car wash cleans it.
 - **Herding sheep**, medium. Drive sheep into a pen like a sheepdog. Animals already flee from
   cars, so it is mostly a pen and counting. Also: duck families crossing the road, birds that

@@ -40,6 +40,7 @@ func use_model(model: CarModel) -> void:
 		for mesh: MeshInstance3D in part.find_children("*", "MeshInstance3D", true, false) \
 				+ ([part] if part is MeshInstance3D else []):
 			mesh.material_override = _material
+			mesh.material_overlay = null  # no dirt
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 

@@ -83,6 +83,12 @@ changed, update it in the same commit.
 - `inertia` in `car.tscn` is fixed, or the collision boxes would change the
   handling. Inertia, brakes and suspension force scale with the mass.
 - Body lean is only visual (`CarModel`); real lean would let vehicles tip over.
+- `CarDirt` makes vehicles dirty on soft ground (rate and colour per ground, more when fast or
+  sliding) and washes them in water. `dirt.gdshader` draws it as `material_overlay` on the model,
+  calculated in the car's space so that it sticks: low parts, the rear and behind the wheels first.
+  Not drawn at all while clean; 0.2 ms on the UHD 630 when fully dirty. Each vehicle keeps its dirt;
+  the ghost car takes none. Dirt road: noticeable after 30 s, fully dirty after 2 minutes; the lake
+  cleans in about 8 s. Not saved between visits.
 - `CarModel` fits the Kenney model and collision boxes and moves the wheel
   meshes onto the physics wheels.
 - The siren only sounds together with the blue lights. Siren loops are generated
@@ -463,6 +469,8 @@ both timers get along.
 `tools/ice_mistakes_test.gd` (7 minutes) is a measurement, not a test: it drives the ice run in five
 styles (careful, keyboard, too fast, gas held, braking in bends) and counts spins, time backwards and
 exits per vehicle and gate. `name=value` sets a `WheelGrip` setting, to compare before changing it.
+
+`tools/dirt_test.gd` checks that cars get dirty on dirt, keep it per vehicle and are washed in the lake.
 
 `tools/server/test_report.py` tests the script for error reports. With
 `tools/server/dev_server.py build 8060 reports.mbox` running, `$G --headless --path . -s tools/report_test.gd`
