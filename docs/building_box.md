@@ -3,7 +3,8 @@
 Status: concept, 21 December 2026, second version. Nothing is built yet.
 
 Decided with the user: only in the hills for now; free building, nothing to earn; objects may
-stand anywhere in the level; no example parks for now; a bouncy rubber material is wanted.
+stand anywhere in the level; one Bauwerk per level at first, stored so that several can follow;
+no example Bauwerk for now; a bouncy rubber material is wanted.
 
 ## Idea
 
@@ -11,7 +12,10 @@ Players build their own things anywhere in a level from a few basic shapes, driv
 into them at once, change them, and find them again at the next visit: ramps, bridges, tunnels,
 walls to knock down, a seesaw. Basic shapes with free sizes give far more freedom than
 ready-made parts (the first version of this concept had jumps and pipes from the skate park).
-It turns the hills into the player's own park, and gives a reason to come back.
+It turns the hills into the player's own world, and gives a reason to come back.
+
+Everything built in a level at one time is one **Bauwerk**: a collection of objects, not a place,
+so one Bauwerk can have a ramp at the lake, a bridge near the tunnel and a seesaw on the mountain.
 
 What it must feel like for an 8-year-old on a tablet:
 
@@ -140,9 +144,18 @@ Tried out in the test area (December 2026):
 
 ## Saving
 
-- One small file per level in `user://bauten/`, a list of objects: shape, sizes, material,
-  colour, fixed or not, the place where it was built, and, for movable objects, where it is now.
-  Version number at the top, so later changes can read old files.
+- A Bauwerk is one small file: its name, the level, and a list of objects (shape, sizes,
+  material, colour, fixed or not, the place where it was built, and, for movable objects, where
+  it is now). Version number at the top, so later changes can read old files.
+- First version: one Bauwerk per level, without choosing or naming. It is already stored as one
+  of several, so that slots can come later without breaking anything built:
+  `user://bauten/<level>/<id>.json` with its own name, plus `user://bauten/<level>/current.txt`
+  saying which one is in the world. The first one is called "Mein Bauwerk".
+- Later, several per level: only one is in the world at a time, chosen in build mode; each keeps
+  its own positions of pushed objects. A small screen names, chooses, copies and deletes them.
+  This is for siblings sharing a tablet, starting something new without tearing down the old,
+  and loading a friend's code as a new Bauwerk instead of replacing one's own. An example
+  Bauwerk (a seesaw, a bridge, a wall to knock down) then fits in as one more to choose and change.
 - Saved after each change in build mode, and while driving whenever all moved objects have come
   to rest, so closing the browser loses nothing.
 - Moved objects stay where the car pushed them, also at the next visit. "Alles zurückstellen" in
@@ -150,8 +163,9 @@ Tried out in the test area (December 2026):
   the map or into deep water return to their place by themselves.
 - In the browser `user://` lies in IndexedDB, like the best times. It is lost if browser data is
   cleared, and Safari deletes it after 7 days without a visit unless the game is installed on the
-  home screen. So: a "Code kopieren" / "Code einfügen" pair, which turns a park into a short text.
-  That is also the safe way to share a park with friends (no server, no gallery, nothing public).
+  home screen. So: a "Code kopieren" / "Code einfügen" pair, which turns a Bauwerk into a short
+  text. That is also the safe way to share one with friends (no server, no gallery, nothing
+  public). While there is only one, pasting a code replaces it after asking.
 
 ## How it fits the game
 
@@ -185,26 +199,29 @@ Tried out in the test area (December 2026):
 
 Players place a start, up to ten gates and a finish. Then it is a `LapTimer` with `one_way`,
 like the downhills: times, best time, ghost car, "Nochmal". The record belongs to the course and
-is dropped when the course changes. A park with a course can be shared as a code, and a friend
+is dropped when the course changes. A Bauwerk with a course can be shared as a code, and a friend
 can try to beat the time (the ghost is not in the code, to keep it short).
 
 ## Steps
 
 1. **First version:** build mode with camera; the five shapes with sizes, materials, colour and
-   "Fest"; placing, moving, turning, lifting, tilting, removing, undo; saving per level, including
-   where moved objects are now, and "Alles zurückstellen"; the wheels' load on movable objects;
-   the rules of where things may stand. Hills only (the test area for automated tests). Test script: place and remove each
-   shape, save and load, every vehicle over a wedge, a heavy object on the car, pushing light and
-   heavy ones; measurement with 60 objects on desktop and in the browser.
+   "Fest"; placing, moving, turning, lifting, tilting, removing, undo; one Bauwerk per level,
+   saved as described (ready for several), including where moved objects are now, and "Alles
+   zurückstellen"; the wheels' load on movable objects; the rules of where things may stand.
+   Hills only (the test area for automated tests). Test script: place and remove each shape, save
+   and load, every vehicle over a wedge, a heavy object on the car, pushing light and heavy ones;
+   measurement with 60 objects on desktop and in the browser.
 2. **Ground types and rescue rules** for objects; objects on the minimap.
 3. **Rubber trampoline, hinge, floating, codes:** the push for cars landing on rubber; the hinge
    tool (seesaw, drawbridge); buoyancy so that foam, wood and rubber float in the lake (rafts);
    share codes.
-4. **Own courses.**
+4. **Several Bauwerke per level and an example Bauwerk.**
+5. **Own courses.**
 
 ## Open questions
 
-- One park per level, or several saved parks to choose from? With objects allowed anywhere, one
-  per level is the simple start.
+- When to add several Bauwerke per level: once several children share a device or want to keep
+  several things.
 - More levels later (test area, circuit, a new empty "Bauplatz")?
-- Example parks, if players do not find out what is possible by themselves.
+- Example Bauwerke, once there can be several, if players do not find out what is possible by
+  themselves.
