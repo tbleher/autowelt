@@ -9,6 +9,8 @@ class WheelInfo:
 	var ground: int = Ground.DIRT
 	## The GroundBody below, or null (terrain, other bodies, in the air).
 	var body: GroundBody
+	## Standing on a built object that can move: marks would stay behind in the air.
+	var on_movable := false
 	var soft := false
 	var dusty := true
 	## Depth of the wheel's lowest point in water, and the height of the surface.
@@ -68,12 +70,18 @@ func _physics_process(delta: float) -> void:
 		var slide_limit := wheel.slide + delta / SLIDE_TIME
 		wheel.slide = 0.0
 		wheel.body = null
+		wheel.on_movable = false
 		if wheel.touching:
 			wheel.contact_point = wheel.node.get_contact_point()
 			# The body may just have been freed, with a level or a test strip.
 			var contact := wheel.node.get_contact_body()
 			wheel.body = contact as GroundBody if is_instance_valid(contact) else null
-			wheel.ground = wheel.body.ground if wheel.body else _get_ground(wheel.contact_point)
+			var object := contact as BuiltObject if is_instance_valid(contact) else null
+			if object:
+				wheel.ground = object.get_ground()
+				wheel.on_movable = not object.freeze
+			else:
+				wheel.ground = wheel.body.ground if wheel.body else _get_ground(wheel.contact_point)
 			wheel.soft = wheel.ground in SOFT
 			wheel.dusty = wheel.ground in DUSTY and wheel.water_depth <= 0.0
 			# Build up over a moment: wheels that hop over a bump report a full

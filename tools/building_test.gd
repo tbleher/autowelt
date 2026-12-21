@@ -1,0 +1,368 @@
+extends SceneTree
+## Tests building in the test area. With the build mode, by touches: places each shape,
+## moves one, makes it longer, turns it, undoes, removes, saves and loads. Then while
+## driving: every vehicle over a wedge, a heavy block falls on the car (R gets it out),
+## the car pushes a light block away and is stopped by a heavy one, the wheels tip a
+## plank on a half cylinder, lost objects come back, and pushed ones are saved where
+## they came to rest. Uses its own save folder, not the player's.
+##   $G --headless --fixed-fps 60 --path . -s tools/building_test.gd
+
+const STORAGE := "user://bauten_test"
+const AREA := Vector3(100, 0, 0)
+
+var game: Game
+var car: Car
+var building: Building
+var build: BuildMode
+var failed := false
+
+
+func _initialize() -> void:
+	_run()
+
+
+func _run() -> void:
+	_clear_storage()
+	change_scene_to_file("res://root.tscn")
+	await create_timer(1.0).timeout
+	game = current_scene as Game
+	await _test_hill_rules()
+	await game.change_level(game.levels.size() - 1)
+	building = get_first_node_in_group(Building.GROUP)
+	building.storage = STORAGE
+	building.load_bauwerk()
+	car = game.get_node("Car")
+	build = game.get_node("HUD")._build
+	car._place_at(Transform3D(Basis(), AREA + Vector3(0, 0.6, 0)))
+	for i in 20:
+		await physics_frame
+
+	await _test_build_mode()
+	await _test_driving()
+
+	_clear_storage()
+	print("FAIL building" if failed else "PASS building")
+	quit()
+
+
+## Where things may not stand in the hills: the tunnel, the timed downhills, the lake.
+func _test_hill_rules() -> void:
+	print("-- rules in the hills")
+	var hills: Building = get_first_node_in_group(Building.GROUP)
+	var probe := BuiltObject.new()
+	probe.rebuild()
+	var tunnel: Node3D = current_scene.find_children("Tunnel", "", true, false)[0]
+	var at := tunnel.global_position + Vector3(0, 1, 0)
+	_check("not in the tunnel", hills.check_place(probe, Transform3D(Basis(), at)) == "Nicht im Tunnel", "")
+	for course: String in ["Downhill", "RoadDownhill"]:
+		var gate: Node3D = current_scene.find_children(course, "", true, false)[0].get_node("Gate3")
+		var problem := hills.check_place(probe, Transform3D(Basis(), gate.global_position + Vector3.UP))
+		_check("not on " + course, problem == "Nicht auf der Abfahrt", problem)
+	var lake: Water = get_first_node_in_group(Water.GROUP)
+	var deep := Transform3D(Basis(), lake.global_position + Vector3(0, -0.3, 0))
+	probe.fixed = false
+	_check("movable not into the lake", hills.check_place(probe, deep) == "Ins Wasser nur feste Teile", "")
+	probe.fixed = true
+	_check("fixed into the lake", hills.check_place(probe, deep) == "", hills.check_place(probe, deep))
+	probe.free()
+
+
+func _test_build_mode() -> void:
+	print("-- build mode")
+	_check("available in the test area", build.is_available(), "")
+	build.enter()
+	_check("game paused", paused and build.active, "")
+	for kind in BuiltObject.SHAPE_NAMES.size():
+		build._focus = AREA + Vector3(kind * 8.0 - 16.0, 0.0, 20.0)
+		build._yaw = 180.0
+		build._process(0.0)
+		build._choose_shape(kind)
+		build._process(0.0)
+		var problem: String = build._edit_problem
+		build._place_preview()
+		var objects := building.get_objects()
+		var placed := objects.size() == kind + 1
+		var bottom := INF
+		if placed:
+			var object: BuiltObject = objects.back()
+			bottom = object.global_position.y - object.get_half_height(object.global_basis)
+		_check("places a %s" % BuiltObject.SHAPE_NAMES[kind], placed and absf(bottom) < 0.05,
+				"problem '%s', bottom at %.2f" % [problem, bottom])
+
+	# The cuboid, moved by dragging it 3 m along X.
+	var box := building.get_objects()[0]
+	await _tap(_screen(box.global_position))
+	_check("tap selects", build._selected == box, "")
+	var from := box.global_position
+	await _drag(_screen(from), _screen(from + Vector3(3, 0, 0)))
+	var moved := box.global_position - from
+	_check("drag moves it", absf(moved.x - 3.0) < 0.3 and absf(moved.z) < 0.3, "moved by %s" % moved)
+
+	# Its +Z handle, dragged 2 m outwards: 2 m longer, the other end stays.
+	var length := box.size.z
+	var back_end := box.global_position.z - length / 2.0
+	var handle := _find_handle(BuildMode.Handle.SIZE, 2, 1.0)
+	await _drag(_screen(handle.at), _screen(handle.at + Vector3(0, 0, 2)))
+	_check("handle makes it longer", is_equal_approx(box.size.z, length + 2.0)
+			and absf(box.global_position.z - box.size.z / 2.0 - back_end) < 0.01,
+			"length %.2f, back end moved by %.2f" % [box.size.z, box.global_position.z - box.size.z / 2.0 - back_end])
+
+	# The ring's knob, dragged a quarter turn.
+	var knob := _find_handle(BuildMode.Handle.TURN)
+	var middle := box.global_position
+	var ring: float = build._ring_radius()
+	var turned_to := Vector3(middle.x + ring, knob.at.y, middle.z)
+	await _drag(_screen(knob.at), _screen(turned_to))
+	_check("ring turns it", is_equal_approx(absf(box.home_yaw), 90.0), "yaw %.1f" % box.home_yaw)
+
+	build._undo()
+	box = build._selected
+	_check("undo takes back the turn", box != null and is_zero_approx(box.home_yaw)
+			and is_equal_approx(box.size.z, length + 2.0), "")
+
+	# A movable cuboid through the car is not allowed.
+	var probe := BuiltObject.new()
+	probe.fixed = false
+	probe.rebuild()
+	var problem: String = building.check_place(probe, Transform3D(Basis(), car.global_position), true)
+	probe.free()
+	_check("not into the car", problem != "", problem)
+
+	await _tap(_screen(AREA + Vector3(0, 0, -30)))
+	_check("tap on empty ground deselects", build._selected == null, "")
+
+	var count := building.get_objects().size()
+	await _tap(_screen(building.get_objects()[1].global_position))
+	build._remove_selected()
+	_check("removes", building.get_objects().size() == count - 1, "")
+	build._undo()
+	_check("undo brings it back", building.get_objects().size() == count, "")
+
+	build.leave()
+	_check("back to driving", not paused and not build.active, "")
+	var saved := _saved_objects()
+	_check("saved", saved.size() == count, "%d in the file" % saved.size())
+	var before: Array = building._to_list()
+	building.load_bauwerk()
+	_check("loads the same", JSON.stringify(building._to_list()) == JSON.stringify(before), "")
+	_check("current.txt", FileAccess.get_file_as_string(building.get_folder().path_join("current.txt")) == "1", "")
+
+
+func _test_driving() -> void:
+	print("-- driving")
+	building.clear_all()
+	var wedge := _make(BuiltObject.Shape.WEDGE, Vector3(5, 1.5, 6), BuiltObject.Stuff.WOOD, true, Vector3(0, 0, 30))
+	for vehicle in car.vehicles.size():
+		car.select_vehicle(vehicle)
+		await _start(Vector3(0, 0, 8))
+		var highest := -INF
+		var reached := false
+		for i in 600:
+			await physics_frame
+			_steer_to(AREA + Vector3(0, 0, 70), 45.0)
+			highest = maxf(highest, car.global_position.y)
+			if car.global_position.z > AREA.z + 60.0:
+				reached = true
+				break
+		_release()
+		for i in 60:
+			await physics_frame
+		_check("%s over the wedge" % car.spec.display_name, reached and highest > 1.5
+				and car.global_basis.y.y > 0.8, "highest %.1f m, up %.2f" % [highest, car.global_basis.y.y])
+	building.remove_object(wedge)
+	car.select_vehicle(0)
+
+	# 8 m³ of stone, 20 t, falls on the car from 4 m.
+	await _start(Vector3(0, 0, 0))
+	var place := car.global_position
+	var stone := _make(BuiltObject.Shape.BOX, Vector3(2, 2, 2), BuiltObject.Stuff.STONE, false, Vector3(0, 4, 0))
+	stone.global_position = place + Vector3(0, 4, 0)
+	for i in 180:
+		await physics_frame
+	var calm := car.linear_velocity.length() < 3.0 and car.global_position.distance_to(place) < 3.0
+	_check("block on the car", calm and car.global_basis.y.y > 0.7, "car moved %.1f m, speed %.1f"
+			% [car.global_position.distance_to(place), car.linear_velocity.length()])
+	Input.action_press("reset_car")
+	await physics_frame
+	await physics_frame
+	Input.action_release("reset_car")
+	for i in 60:
+		await physics_frame
+	var away := Vector2(car.global_position.x - stone.global_position.x, car.global_position.z - stone.global_position.z)
+	_check("R gets it out", away.length() > 2.5, "%.1f m from the block" % away.length())
+	building.remove_object(stone)
+
+	# A foam cube of 50 kg flies away; a stone block of 40 t stops the car.
+	var foam := _make(BuiltObject.Shape.BOX, Vector3(1, 1, 1), BuiltObject.Stuff.FOAM, false, Vector3(0, 0, 25))
+	await _start(Vector3(0, 0, 5))
+	var foam_from := foam.global_position
+	for i in 360:
+		await physics_frame
+		_steer_to(AREA + Vector3(0, 0, 45), 40.0)
+		if car.global_position.z > foam_from.z:
+			break
+	await _stop()
+	var pushed := foam.global_position.distance_to(foam_from)
+	_check("pushes light foam away", pushed > 3.0, "moved %.1f m, mass %.0f kg" % [pushed, foam.mass])
+	# Saved once it has come to rest.
+	for i in 300:
+		await physics_frame
+		if foam.sleeping:
+			break
+	for i in 60:
+		await physics_frame
+	var saved := _saved_objects()
+	var saved_now: Array = saved[0].get("now", []) if saved.size() == 1 else []
+	_check("pushed object saved where it lies", saved_now.size() == 7
+			and Vector3(saved_now[0], saved_now[1], saved_now[2]).distance_to(foam.global_position) < 0.1, "")
+	building.remove_object(foam)
+
+	var heavy := _make(BuiltObject.Shape.BOX, Vector3(3, 2, 3), BuiltObject.Stuff.STONE, false, Vector3(0, 0, 25))
+	await _start(Vector3(0, 0, 5))
+	var heavy_from := heavy.global_position
+	await _drive(Vector3(0, 0, 45), 30.0, 5.0)
+	var shifted := heavy.global_position.distance_to(heavy_from)
+	_check("heavy stone stops the car", shifted < 0.5 and car.global_position.z < AREA.z + 25.0,
+			"block moved %.2f m, mass %.0f kg, car at z %.1f" % [shifted, heavy.mass, car.global_position.z - AREA.z])
+	building.remove_object(heavy)
+
+	# A seesaw without a hinge: a foam plank across a half cylinder.
+	_make(BuiltObject.Shape.HALF_CYLINDER, Vector3(1, 0.5, 4), BuiltObject.Stuff.WOOD, true, Vector3(0, 0, 30), 90.0)
+	var plank := _make(BuiltObject.Shape.BOX, Vector3(3, 0.25, 9), BuiltObject.Stuff.FOAM, false, Vector3(0, 0.55, 30))
+	plank.global_basis = Basis(Vector3.RIGHT, deg_to_rad(-6.5))
+	for i in 60:
+		await physics_frame
+	var tilt_before := plank.global_basis.z.y
+	await _start(Vector3(0, 0, 18))
+	var tilt_most := tilt_before
+	for i in 900:
+		await physics_frame
+		_steer_to(AREA + Vector3(0, 0, 50), 8.0)
+		tilt_most = minf(tilt_most, plank.global_basis.z.y)
+		if car.global_position.z > AREA.z + 36.0:
+			break
+	_release()
+	_check("the wheels tip the plank", tilt_before > 0.05 and tilt_most < -0.05,
+			"slope before %.2f, after %.2f" % [tilt_before, tilt_most])
+	building.clear_all()
+
+	var lost := _make(BuiltObject.Shape.BOX, Vector3(1, 1, 1), BuiltObject.Stuff.WOOD, false, Vector3(10, 0, 0))
+	lost.global_position.y = -40.0
+	for i in 60:
+		await physics_frame
+	_check("lost object comes back", lost.global_position.distance_to(lost.home_position) < 1.0,
+			"at %s" % lost.global_position)
+	building.clear_all()
+	building.save()
+
+
+## A built object standing on the ground of the test area.
+func _make(kind: BuiltObject.Shape, size: Vector3, stuff: BuiltObject.Stuff, fixed: bool,
+		at: Vector3, yaw := 0.0) -> BuiltObject:
+	var object := BuiltObject.new()
+	object.shape = kind
+	object.size = size
+	object.stuff = stuff
+	object.fixed = fixed
+	object.rebuild()
+	object.home_yaw = yaw
+	object.home_position = AREA + at + Vector3(0, object.get_half_height(BuiltObject.make_basis(yaw, 0.0)) + 0.01, 0)
+	building.add_object(object)
+	object.go_home()
+	return object
+
+
+func _start(at: Vector3) -> void:
+	_release()
+	car._place_at(Transform3D(Basis(), AREA + at + Vector3(0, 0.6, 0)))
+	for i in 30:
+		await physics_frame
+
+
+## Brakes and backs away from what is in front of the car.
+func _stop() -> void:
+	_release()
+	Input.action_press("brake_reverse")
+	for i in 150:
+		await physics_frame
+	_release()
+
+
+func _drive(to: Vector3, speed_kmh: float, seconds: float) -> void:
+	for i in int(seconds * 60.0):
+		await physics_frame
+		_steer_to(AREA + to, speed_kmh)
+	_release()
+
+
+func _steer_to(target: Vector3, speed_kmh: float) -> void:
+	var ahead := car.to_local(target)
+	var turn := atan2(ahead.x, ahead.z)
+	Input.action_press("steer_left" if turn > 0.0 else "steer_right", clampf(absf(turn) * 2.0, 0.0, 1.0))
+	Input.action_release("steer_right" if turn > 0.0 else "steer_left")
+	if car.get_speed_kmh() < speed_kmh:
+		Input.action_press("accelerate", 0.8)
+	else:
+		Input.action_release("accelerate")
+
+
+func _release() -> void:
+	for action: String in ["accelerate", "steer_left", "steer_right", "brake_reverse"]:
+		Input.action_release(action)
+
+
+func _screen(at: Vector3) -> Vector2:
+	build._process(0.0)
+	return build._camera.unproject_position(at)
+
+
+func _find_handle(kind: BuildMode.Handle, axis := -1, sign := 0.0) -> Dictionary:
+	for handle: Dictionary in build._handles():
+		if handle.kind == kind and handle.get("axis", -1) == axis and handle.get("sign", 0.0) == sign:
+			return handle
+	push_error("No such handle")
+	return {}
+
+
+func _tap(at: Vector2) -> void:
+	_touch(at, true)
+	_touch(at, false)
+	await process_frame
+
+
+func _drag(from: Vector2, to: Vector2) -> void:
+	_touch(from, true)
+	var steps := 10
+	for i in steps:
+		var event := InputEventScreenDrag.new()
+		event.position = from.lerp(to, (i + 1.0) / steps)
+		event.relative = (to - from) / steps
+		build._input(event)
+	_touch(to, false)
+	await process_frame
+
+
+func _touch(at: Vector2, pressed: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.position = at
+	event.pressed = pressed
+	build._input(event)
+
+
+func _saved_objects() -> Array:
+	var path := building.get_folder().path_join("1.json")
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return data.get("objects", []) if data is Dictionary else []
+
+
+func _clear_storage() -> void:
+	var folder := STORAGE.path_join("test_world")
+	if not DirAccess.dir_exists_absolute(folder):
+		return
+	for file in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file))
+
+
+func _check(what: String, good: bool, details: String) -> void:
+	failed = failed or not good
+	print("%s %s: %s" % ["ok  " if good else "BAD ", what, details])

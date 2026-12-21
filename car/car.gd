@@ -119,6 +119,7 @@ func _physics_process(delta: float) -> void:
 
 	_update_water(delta)
 	_update_suspension()
+	_press_on_objects()
 	_update_vert_air(delta)
 	_update_trail()
 	_update_steering(delta)
@@ -301,6 +302,24 @@ func _update_vert_air(delta: float) -> void:
 	linear_velocity += normal * (wanted - away) * (1.0 - keep)
 
 
+## Godot's wheels push only the car up, never down on what they stand on. So that a
+## plank or a seesaw reacts to a car on it, each wheel presses on a movable built object
+## below it with its share of the weight.
+func _press_on_objects() -> void:
+	for wheel: VehicleWheel3D in _front_wheels + _rear_wheels:
+		if not wheel.is_in_contact():
+			continue
+		var contact := wheel.get_contact_body()
+		var object := contact as BuiltObject if is_instance_valid(contact) else null
+		if object == null or object.freeze or not object.is_inside_tree():
+			continue
+		var normal := wheel.get_contact_normal()
+		var point := wheel.get_contact_point()
+		# A force alone does not wake a resting body.
+		object.sleeping = false
+		object.apply_force(-normal * mass * 9.8 / 4.0, point - object.global_position)
+
+
 func _update_water(delta: float) -> void:
 	if water_depth > 0.0:
 		var immersed := clampf(water_depth, 0.0, 1.0)
@@ -316,6 +335,11 @@ func _update_water(delta: float) -> void:
 func _update_trail() -> void:
 	var wheels := _front_wheels + _rear_wheels
 	var wheels_down := wheels.all(func(w: VehicleWheel3D) -> bool: return w.is_in_contact())
+	# A place on a built object that can move is wrong once it has moved.
+	var on_movable := wheels.any(func(w: VehicleWheel3D) -> bool:
+		var body := w.get_contact_body() if w.is_in_contact() else null
+		return is_instance_valid(body) and body is BuiltObject and not (body as BuiltObject).freeze)
+	wheels_down = wheels_down and not on_movable
 	# A car that moves forwards is not stuck, so the place must be a good one.
 	if wheels_down and water_depth <= 0.0 and get_forward_speed() > 2.0 and _is_flat(global_basis.y):
 		_trail.remember(global_transform)

@@ -47,6 +47,7 @@ changed, update it in the same commit.
   the ground; set that instead of scaling.
 - `world/tunnel/`: the road tunnel through the ridge east of the ball in the hills.
 - `world/waterfall/`: the waterfall at the lake in the hills; it washes cars.
+- `world/building/`: what players build (`Building`, `BuiltObject`, `BuildMode`).
 - `world/lake/water.tscn`: reusable water surface; set its `size`, do not scale it.
 - `car/`: car scene, scripts, sounds, particles. `car/model/`: Kenney models.
 - `nature/`: trees; `nature/animals/`: animals and their herds.
@@ -380,6 +381,31 @@ changed, update it in the same commit.
   that, so the terrain never shows through the face.
 - Measured looking at it from 22 m: 0.4 ms GPU on the UHD 630, 0.3 ms in the browser's renderer.
 
+### Building (`world/building/`)
+- Players build a **Bauwerk** from basic shapes in levels with a `Building` node (the hills, and
+  the test area for tests). The concept and the next steps are in `docs/building_box.md`.
+- `BuiltObject` is a `RigidBody3D` built in code from its shape, size, material and colour, with one
+  collision shape. "Fest" objects are frozen static bodies. They are on layer 1 like the ground, so
+  wheels, camera and ball treat them as ground. Mass is density times volume, at most 40 t: very
+  different masses touching each other make physics jitter.
+- `BuildMode` (part of the HUD; key B, "Bauen" in the menu and on the touch screen) pauses the game
+  and uses a camera of its own. Raycasts and shape queries still work while paused, and objects added
+  then stay put until the game runs again. The mouse is turned into touches while building, so one
+  set of gestures serves both. Handles are drawn in 2D and picked by their distance on the screen.
+- Fixed objects stand on the lowest ground below them and may reach into it; movable ones stand on
+  the highest, so they never start inside something. `Building.check_place` refuses overlaps with
+  movable bodies, the timed courses, the tunnel, places outside the map, and movable objects in water.
+  Edges snap to 0.25 m when an object is turned by a multiple of 90°.
+- Godot's wheels never push down on what they stand on. `Car._press_on_objects` presses a quarter of
+  the weight per wheel onto movable objects, and wakes them first (a force alone does not), so a plank
+  on a half cylinder tips. Objects count as cobblestone or asphalt (no dirt); movable ones get no tyre
+  marks, and the rescue trail does not remember places on them.
+- Saved as `user://bauten/<level>/<id>.json` with `current.txt`, ready for several Bauwerke: after each
+  change, and while driving whenever pushed objects have come to rest. Undo keeps 20 whole copies.
+  Objects that fall out of the world or sink go back to where they were built.
+- Measured on the UHD 630: 60 objects in view cost no measurable GPU time in either renderer; a tower
+  of 50 blocks falling adds 0.4-0.5 ms physics time per step. Not yet measured on a phone or tablet.
+
 ### Mountain (south-east of the hills)
 - Part of the terrain: an asphalt road with hairpins (625 m, up to 15 %) from the snowfield
   to the summit at 92 m, and an ice run (500 m, about 15 degrees, banked like a bobsleigh
@@ -497,6 +523,10 @@ exits per vehicle and gate. `name=value` sets a `WheelGrip` setting, to compare 
 `tools/waterfall_test.gd` drives every vehicle behind the water in the hills and the test area
 (it must stay dirty and get through), a dirty car through the water from the pool, and washes one
 standing under it.
+`tools/building_test.gd` checks where things may stand in the hills, then in the test area builds with
+the build mode by touches (place each shape, move, resize, turn, undo, remove, save, load), drives every
+vehicle over a wedge, drops a heavy block on the car, pushes light and heavy blocks and tips a plank.
+It saves in `user://bauten_test`, never in the player's Bauwerk.
 
 `tools/server/test_report.py` tests the script for error reports. With
 `tools/server/dev_server.py build 8060 reports.mbox` running, `$G --headless --path . -s tools/report_test.gd`

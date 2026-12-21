@@ -32,10 +32,13 @@ const PADS := [
 	["next_car", "Fahrzeug", false],
 	["change_view", "Kamera", false],
 	["menu", "Menü", false],
+	["build", "Bauen", false],
 	["restart_run", "Nochmal", false],
 ]
+## Only there in levels where players can build.
+const BUILD := 9
 ## The last one is in the middle of the screen and only there when it is offered.
-const RESTART := 9
+const RESTART := 10
 ## Pedals, which come first.
 const PEDALS := 3
 
@@ -44,6 +47,13 @@ var restart_offered := false:
 	set(value):
 		if value != restart_offered:
 			restart_offered = value
+			queue_redraw()
+
+## Whether the level can be built in; set by the HUD.
+var build_offered := false:
+	set(value):
+		if value != build_offered:
+			build_offered = value
 			queue_redraw()
 
 ## Rect of each pad, same order as PADS.
@@ -169,7 +179,7 @@ func _on_touch_up(index: int) -> void:
 
 
 func _hits(i: int, pos: Vector2) -> bool:
-	if i == RESTART and not restart_offered:
+	if (i == RESTART and not restart_offered) or (i == BUILD and not build_offered):
 		return false
 	var rect := _rects[i]
 	if PADS[i][2]:
@@ -228,7 +238,7 @@ func _draw() -> void:
 	var text := Color(1.0, 1.0, 1.0, minf(opacity * 2.6, 1.0))
 	var font_size := roundi(18.0 * controls_scale)
 	for i in _rects.size():
-		if i == RESTART and not restart_offered:
+		if (i == RESTART and not restart_offered) or (i == BUILD and not build_offered):
 			continue
 		var rect := _rects[i]
 		var color := fill_pressed if _pad_touch[i] >= 0 else fill

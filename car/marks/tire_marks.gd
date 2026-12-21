@@ -167,7 +167,7 @@ func _update_strip(strip: Strip, wheel: WheelGround.WheelInfo) -> void:
 
 
 func _get_strength(wheel: WheelGround.WheelInfo) -> float:
-	if not wheel.touching or wheel.water_depth > 0.0:
+	if not wheel.touching or wheel.water_depth > 0.0 or wheel.on_movable:
 		return 0.0
 	var speed := _car.linear_velocity.length()
 	var slide := smoothstep(0.2, 0.8, wheel.slide)

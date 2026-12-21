@@ -19,6 +19,7 @@ const KEYS: Dictionary[String, String] = {
 	"H": "Martinshorn",
 	"K": "Kamera",
 	"N": "Nächste Strecke",
+	"B": "Bauen",
 	"G": "Geisterauto",
 	"Esc": "Menü",
 }
@@ -41,6 +42,8 @@ const FRAMES_SKIPPED := 60
 ## Size of normal text.
 @export_range(10, 40, 1, "suffix:px") var font_size := 20
 
+## Set by the HUD; offers "Bauen" where the level allows it.
+var build_mode: BuildMode
 var _game: Game
 var _car: Car
 var _page := Page.MAIN
@@ -241,6 +244,14 @@ func _fill_main() -> void:
 		var update := _make_button("Neue Version verfügbar – jetzt laden", _load_update)
 		update.add_theme_stylebox_override("normal", _make_box(Color(0.12, 0.5, 0.25)))
 		_content.add_child(update)
+	if build_mode and build_mode.is_available():
+		var build := _make_button("Bauen", func() -> void:
+			close()
+			build_mode.enter())
+		build.add_theme_stylebox_override("normal", _make_box(Color(0.12, 0.5, 0.25)))
+		build.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		build.custom_minimum_size.x = 240.0
+		_content.add_child(build)
 	if _game:
 		_content.add_child(_make_heading("Strecke wählen"))
 		var grid := _make_grid(3)

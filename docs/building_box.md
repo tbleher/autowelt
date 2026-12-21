@@ -1,6 +1,7 @@
 # Concept: the building box ("Baukasten")
 
-Status: concept, 21 December 2026, second version. Nothing is built yet.
+Status: step 1 (the first version) is built, 21 December 2026; see "What the first version does"
+at the end. The rest is still a concept.
 
 Decided with the user: only in the hills for now; free building, nothing to earn; objects may
 stand anywhere in the level; one Bauwerk per level at first, stored so that several can follow;
@@ -204,7 +205,7 @@ can try to beat the time (the ghost is not in the code, to keep it short).
 
 ## Steps
 
-1. **First version:** build mode with camera; the five shapes with sizes, materials, colour and
+1. **First version (built):** build mode with camera; the five shapes with sizes, materials, colour and
    "Fest"; placing, moving, turning, lifting, tilting, removing, undo; one Bauwerk per level,
    saved as described (ready for several), including where moved objects are now, and "Alles
    zurückstellen"; the wheels' load on movable objects; the rules of where things may stand.
@@ -225,3 +226,27 @@ can try to beat the time (the ghost is not in the code, to keep it short).
 - More levels later (test area, circuit, a new empty "Bauplatz")?
 - Example Bauwerke, once there can be several, if players do not find out what is possible by
   themselves.
+
+## What the first version does
+
+Built as described in step 1, with these differences and additions:
+
+- **Tilting** is done with two buttons ("Kippen", 5° steps), not with a handle: one more handle made
+  small objects hard to grab on a phone. Turning while placing also has two buttons ("Drehen").
+- **Not yet:** a tap on the map to jump the view; checking at a rescue that no object stands on the
+  place; objects on the minimap; a wood texture (stone uses the rock texture, the rest is plain).
+- **Already from step 2:** each material counts as a ground (foam and wood as cobblestone, stone and
+  rubber as asphalt: no dust, no dirt), movable objects get no tyre marks, and the rescue trail does
+  not remember places on them.
+- **Handles** stay at least 34 pixels away from the object on the screen. A finger on the object
+  moves it; only a finger right on a handle uses the handle.
+- **Placing:** fixed objects stand on the lowest ground below them, movable ones on the highest, so
+  they settle without starting inside the ground. When the change would put an object where it may not
+  stand, it turns red with the reason at the top, and goes back to its last good place on release.
+- **Mass** is limited to 40 t, because very different masses touching each other make physics jitter.
+- **Seesaw:** with the wheels pressing on objects, a foam plank lying across a half cylinder tips when
+  the car passes its middle, and stayed on it in the test. A hinge is still needed for anything that
+  turns further (step 3).
+- **Measured** on the UHD 630: 60 objects in view cost no measurable GPU time, on the desktop and in
+  the browser's renderer; a tower of 50 blocks falling adds about 0.5 ms physics time per step. Not yet
+  measured on a phone or an iPad.

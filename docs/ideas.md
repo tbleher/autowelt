@@ -40,7 +40,7 @@ guess: small (a day or less), medium (a few days), large (a week or more).
 
 - **Building box ("Baukasten")**, large. Build ramps, bridges, tunnels and seesaws from basic
   shapes with free sizes, materials and colours; they react to physics and stay saved. See
-  [building_box.md](building_box.md).
+  [building_box.md](building_box.md). First version built in December 2026 (hills only).
 - **Rolling snowballs**, medium. A snowball grows while pushed across the snowfield; three make a
   snowman that stays. Built on the ball.
 - **Planting flowers**, medium. A seed trailer leaves flowers that grow over days of play; children

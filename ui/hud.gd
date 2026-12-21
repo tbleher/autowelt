@@ -17,6 +17,9 @@ var _title_tween: Tween
 var _lap_timers: Array[LapTimer] = []
 var _lap_timer: LapTimer
 var _split_tween: Tween
+var _build := BuildMode.new()
+## What was shown before building, to show it again afterwards.
+var _hidden_for_building: Array[CanvasItem] = []
 
 @onready var _speed: Label = $Speed
 @onready var _vehicle: Label = $Vehicle
@@ -40,6 +43,11 @@ func _ready() -> void:
 		game.level_changed.connect(_on_level_changed)
 	_menu.setup(game, car)
 	_menu.update_found.connect(_show_title.bind("Neue Version im Menü", true))
+	_build.car = car
+	add_child(_build)
+	_menu.build_mode = _build
+	_build.entered.connect(_on_build_entered)
+	_build.left.connect(_on_build_left)
 
 
 ## Always, beside the minimap: new players do not know the keys yet.
@@ -78,7 +86,25 @@ func _make_room_for_touch_controls() -> void:
 		_help.hide()
 
 
+## Only the build mode's own buttons are shown while building.
+func _on_build_entered() -> void:
+	_hidden_for_building.clear()
+	for child in get_children():
+		var item := child as CanvasItem
+		if item and item.visible:
+			item.hide()
+			_hidden_for_building.append(item)
+
+
+func _on_build_left() -> void:
+	for item in _hidden_for_building:
+		if is_instance_valid(item):
+			item.show()
+	_hidden_for_building.clear()
+
+
 func _on_level_changed(level: Level) -> void:
+	_touch.build_offered = _build.is_available()
 	_show_title(level.display_name if level else "", true)
 	_minimap.show_level(level, car)
 	_lap_timer = null
@@ -150,6 +176,8 @@ func _show_title(text: String, fade: bool) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _build.active:
+		return
 	if car:
 		_speed.text = "%d km/h" % roundi(car.get_speed_kmh())
 		_vehicle.text = car.spec.display_name

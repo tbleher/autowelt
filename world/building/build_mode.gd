@@ -1,0 +1,1283 @@
+class_name BuildMode
+extends CanvasLayer
+## Build mode: the player builds a Bauwerk from basic shapes in the level's `Building`.
+## The game is paused meanwhile; a camera of its own looks down at the place in front of
+## the car. Part of the HUD, built in code like the menu. Works with touch, mouse and keys:
+## one finger or the left mouse button drags the view, objects and handles; two fingers
+## zoom and turn the view (mouse: wheel and right button; keys: WASD, Q/E, +/-).
+
+signal entered
+signal left
+
+enum State { IDLE, PLACING, SELECTED }
+enum Drag { NONE, PENDING, PAN, MOVE, HANDLE, PINCH }
+enum Handle { SIZE, LIFT, TURN }
+
+const ACTION := &"build"
+## Moving the finger further than this turns a tap into a drag.
+const TAP_DISTANCE := 14.0
+const HANDLE_RADIUS := 17.0
+const PICK_RADIUS := 34.0
+const MIN_DISTANCE := 5.0
+const MAX_DISTANCE := 300.0
+const MIN_PITCH := 15.0
+const MAX_PITCH := 85.0
+const TURN_STEP := 15.0
+const TILT_STEP := 5.0
+const MAX_TILT := 60.0
+const MAX_LIFT := 20.0
+## Handles stand this far out from the faces.
+const HANDLE_GAP := 0.35
+## And at least this far on the screen.
+const MIN_HANDLE_PIXELS := 34.0
+const HANDLE_COLOR := Color(1.0, 0.85, 0.2)
+const RING_COLOR := Color(1.0, 1.0, 1.0, 0.7)
+const BAD_COLOR := Color(1.0, 0.45, 0.4)
+## How each shape starts.
+const START_SIZES: Array[Vector3] = [Vector3(2, 1, 2), Vector3(4, 1.5, 6), Vector3(1.5, 1.5, 1.5),
+		Vector3(1, 1, 4), Vector3(2, 1, 4)]
+
+@export var car: Car
+## Height of the buttons.
+@export_range(30.0, 120.0, 1.0, "suffix:px") var button_height := 54.0
+@export_range(10, 40, 1, "suffix:px") var font_size := 19
+@export_range(0.0, 100.0, 1.0, "suffix:px") var margin := 14.0
+## How quickly the keys move the view, in screen heights per second.
+@export_range(0.1, 5.0, 0.1) var key_speed := 1.0
+
+var active := false
+
+var _building: Building
+var _camera := Camera3D.new()
+var _old_camera: Camera3D
+var _focus := Vector3.ZERO
+var _yaw := 0.0
+var _pitch := 45.0
+var _distance := 25.0
+
+var _state := State.IDLE
+var _selected: BuiltObject
+var _preview: BuiltObject
+var _last_stuff := BuiltObject.Stuff.WOOD
+var _last_color := 1
+## Where the object being edited stands: xz, yaw, tilt, size and height above the ground.
+var _edit := {}
+var _valid_edit := {}
+var _edit_problem := ""
+var _was_emulating := false
+
+var _touches := {}
+var _drag := Drag.NONE
+var _drag_from := Vector2.ZERO
+var _drag_handle := {}
+var _drag_start := {}
+var _grab_offset := Vector2.ZERO
+var _pinch_length := 1.0
+var _pinch_angle := 0.0
+var _pinch_middle := Vector2.ZERO
+var _pinch_start := {}
+var _orbiting := false
+
+var _root: Control
+var _overlay: Control
+var _message: Label
+var _count: Label
+var _undo_button: Button
+var _shape_row: HBoxContainer
+var _shape_buttons: Array[Button] = []
+var _place_row: HBoxContainer
+var _place_button: Button
+var _object_box: VBoxContainer
+var _stuff_buttons: Array[Button] = []
+var _fixed_button: Button
+var _reset_one_button: Button
+var _color_row: HBoxContainer
+var _more_row: HBoxContainer
+var _confirm_row: HBoxContainer
+
+
+func _ready() -> void:
+	layer = 3
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_add_action()
+	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(_camera)
+	_build_ui()
+	hide()
+
+
+## Key B; the touch controls and the menu send the same action.
+func _add_action() -> void:
+	if InputMap.has_action(ACTION):
+		return
+	InputMap.add_action(ACTION)
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_B
+	InputMap.action_add_event(ACTION, key)
+
+
+## Whether the current level can be built in.
+func is_available() -> bool:
+	return _find_building() != null and is_instance_valid(car)
+
+
+func _find_building() -> Building:
+	var node := get_tree().get_first_node_in_group(Building.GROUP)
+	return node as Building if is_instance_valid(node) else null
+
+
+func enter() -> void:
+	if active or not is_available() or get_tree().paused:
+		return
+	_building = _find_building()
+	active = true
+	get_tree().paused = true
+	_old_camera = get_viewport().get_camera_3d()
+	if _old_camera:
+		_camera.fov = _old_camera.fov
+		_camera.far = _old_camera.far
+		_camera.near = _old_camera.near
+	var forward := car.global_basis.z
+	forward.y = 0.0
+	forward = forward.normalized() if forward.length() > 0.1 else Vector3.FORWARD
+	_yaw = rad_to_deg(atan2(-forward.x, -forward.z))
+	_pitch = 42.0
+	_distance = 18.0
+	_focus = car.global_position + forward * 9.0
+	_focus.y = _ground_height(_focus, car.global_position.y)
+	_camera.make_current()
+	_update_camera(0.0)
+	_was_emulating = Input.emulate_touch_from_mouse
+	# Mouse and fingers then arrive the same way.
+	Input.emulate_touch_from_mouse = true
+	_touches.clear()
+	_drag = Drag.NONE
+	_set_state(State.IDLE)
+	show()
+	entered.emit()
+
+
+func leave() -> void:
+	if not active:
+		return
+	_cancel_drag()
+	_cancel_preview()
+	_deselect()
+	_building.save()
+	active = false
+	hide()
+	Input.emulate_touch_from_mouse = _was_emulating
+	if is_instance_valid(_old_camera):
+		_old_camera.make_current()
+	get_tree().paused = false
+	left.emit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not active and event.is_action_pressed(ACTION) and not get_tree().paused:
+		enter()
+		get_viewport().set_input_as_handled()
+
+
+func _input(event: InputEvent) -> void:
+	if not active:
+		return
+	if event is InputEventScreenTouch:
+		_on_touch(event)
+	elif event is InputEventScreenDrag:
+		_on_touch_drag(event)
+	elif event is InputEventMouseButton:
+		_on_mouse_button(event)
+	elif event is InputEventMouseMotion and _orbiting:
+		_turn_view(event.relative)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey or event is InputEventAction or event is InputEventJoypadButton:
+		_on_key(event)
+
+
+func _on_key(event: InputEvent) -> void:
+	if event.is_action_pressed(ACTION):
+		leave()
+	elif event.is_action_pressed("menu"):
+		if _state == State.PLACING:
+			_cancel_preview()
+			_set_state(State.IDLE)
+		elif _state == State.SELECTED:
+			_deselect()
+		else:
+			leave()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_DELETE, KEY_BACKSPACE:
+				if _state == State.SELECTED:
+					_remove_selected()
+			KEY_ENTER, KEY_KP_ENTER:
+				if _state == State.PLACING:
+					_place_preview()
+			KEY_Z:
+				if event.ctrl_pressed or event.meta_pressed:
+					_undo()
+			_:
+				return
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _on_mouse_button(event: InputEventMouseButton) -> void:
+	if not event.pressed and (event.button_index == MOUSE_BUTTON_RIGHT or event.button_index == MOUSE_BUTTON_MIDDLE):
+		_orbiting = false
+		return
+	if _over_ui(event.position):
+		return
+	match event.button_index:
+		MOUSE_BUTTON_WHEEL_UP:
+			_distance = clampf(_distance * 0.9, MIN_DISTANCE, MAX_DISTANCE)
+		MOUSE_BUTTON_WHEEL_DOWN:
+			_distance = clampf(_distance * 1.1, MIN_DISTANCE, MAX_DISTANCE)
+		MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
+			_orbiting = event.pressed
+		_:
+			return
+	get_viewport().set_input_as_handled()
+
+
+func _turn_view(relative: Vector2) -> void:
+	_yaw -= relative.x * 0.3
+	_pitch = clampf(_pitch + relative.y * 0.25, MIN_PITCH, MAX_PITCH)
+
+
+# --- Fingers and the left mouse button ---
+
+func _on_touch(event: InputEventScreenTouch) -> void:
+	if event.pressed:
+		if _over_ui(event.position):
+			return
+		_touches[event.index] = event.position
+		get_viewport().set_input_as_handled()
+		if _touches.size() == 2:
+			_start_pinch()
+		elif _touches.size() == 1:
+			_start_drag(event.position)
+		return
+	if not _touches.has(event.index):
+		return
+	_touches.erase(event.index)
+	get_viewport().set_input_as_handled()
+	if _drag == Drag.PINCH:
+		# The finger left behind does nothing until all are lifted.
+		if _touches.is_empty():
+			_drag = Drag.NONE
+		return
+	if _touches.is_empty():
+		_end_drag(event.position)
+
+
+func _on_touch_drag(event: InputEventScreenDrag) -> void:
+	if not _touches.has(event.index):
+		return
+	_touches[event.index] = event.position
+	get_viewport().set_input_as_handled()
+	match _drag:
+		Drag.PINCH:
+			_update_pinch()
+		Drag.PENDING:
+			if event.position.distance_to(_drag_from) > TAP_DISTANCE:
+				_drag = Drag.PAN
+				_pan(_drag_from, event.position)
+		Drag.PAN:
+			_pan(event.position - event.relative, event.position)
+		Drag.MOVE:
+			_drag_move(event.position)
+		Drag.HANDLE:
+			_drag_handle_to(event.position)
+
+
+func _start_drag(at: Vector2) -> void:
+	_drag_from = at
+	_drag = Drag.PENDING
+	if _state != State.SELECTED or not is_instance_valid(_selected):
+		return
+	var handle := _handle_at(at)
+	var on_object := _pick(at) == _selected
+	# Right on a handle, or near one and not on the object.
+	if not handle.is_empty() and (not on_object or handle.distance < HANDLE_RADIUS + 6.0):
+		_drag = Drag.HANDLE
+		_drag_handle = handle
+		_begin_edit()
+		return
+	if on_object:
+		var hit := _ray_hit(at, [_selected.get_rid()])
+		if not hit.is_empty():
+			_drag = Drag.MOVE
+			var point: Vector3 = hit.position
+			_grab_offset = _edit.xz - Vector2(point.x, point.z)
+			_begin_edit()
+
+
+func _end_drag(at: Vector2) -> void:
+	match _drag:
+		Drag.PENDING:
+			_tap(at)
+		Drag.MOVE, Drag.HANDLE:
+			_finish_edit()
+	_drag = Drag.NONE
+
+
+func _cancel_drag() -> void:
+	if _drag == Drag.MOVE or _drag == Drag.HANDLE:
+		_finish_edit()
+	_drag = Drag.NONE
+	_touches.clear()
+	_orbiting = false
+
+
+func _tap(at: Vector2) -> void:
+	if _state == State.PLACING:
+		var center := _camera.unproject_position(_preview.global_position)
+		var reach := _screen_radius(_preview)
+		if at.distance_to(center) < maxf(reach, PICK_RADIUS):
+			_place_preview()
+		return
+	var object := _pick(at)
+	if object:
+		_select(object)
+	elif _state == State.SELECTED:
+		_deselect()
+
+
+func _start_pinch() -> void:
+	if _drag == Drag.MOVE or _drag == Drag.HANDLE:
+		_finish_edit()
+	_drag = Drag.PINCH
+	var points: Array = _touches.values()
+	var a: Vector2 = points[0]
+	var b: Vector2 = points[1]
+	_pinch_length = maxf(a.distance_to(b), 1.0)
+	_pinch_angle = (b - a).angle()
+	_pinch_middle = (a + b) / 2.0
+	_pinch_start = {"distance": _distance, "yaw": _yaw, "pitch": _pitch}
+
+
+func _update_pinch() -> void:
+	var points: Array = _touches.values()
+	if points.size() < 2:
+		return
+	var a: Vector2 = points[0]
+	var b: Vector2 = points[1]
+	_distance = clampf(_pinch_start.distance * _pinch_length / maxf(a.distance_to(b), 1.0),
+			MIN_DISTANCE, MAX_DISTANCE)
+	_yaw = _pinch_start.yaw + rad_to_deg(angle_difference(_pinch_angle, (b - a).angle()))
+	# Both fingers up or down tilt the view.
+	var middle := (a + b) / 2.0
+	_pitch = clampf(_pinch_start.pitch + (middle.y - _pinch_middle.y) * 0.25, MIN_PITCH, MAX_PITCH)
+
+
+## Moves the view so that the ground under the finger stays under it.
+func _pan(from: Vector2, to: Vector2) -> void:
+	var a: Variant = _plane_point(from, _focus.y)
+	var b: Variant = _plane_point(to, _focus.y)
+	if a == null or b == null:
+		return
+	var step: Vector3 = a - b
+	step.y = 0.0
+	_focus += step.limit_length(_distance)
+
+
+# --- Camera ---
+
+func _process(delta: float) -> void:
+	if not active:
+		return
+	_move_with_keys(delta)
+	_update_camera(delta)
+	if _state == State.PLACING:
+		_follow_screen_middle()
+	_update_labels()
+	_overlay.queue_redraw()
+
+
+func _move_with_keys(delta: float) -> void:
+	if _drag == Drag.MOVE or _drag == Drag.HANDLE:
+		return
+	var move := Input.get_vector("steer_left", "steer_right", "brake_reverse", "accelerate")
+	if move != Vector2.ZERO:
+		var turn := Basis(Vector3.UP, deg_to_rad(_yaw))
+		var step := turn * Vector3(move.x, 0.0, -move.y) * _distance * key_speed * delta
+		_focus += step
+	var spin := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
+	_yaw += spin * 90.0 * delta
+	var zoom := float(Input.is_physical_key_pressed(KEY_MINUS) or Input.is_physical_key_pressed(KEY_KP_SUBTRACT)) \
+			- float(Input.is_physical_key_pressed(KEY_EQUAL) or Input.is_physical_key_pressed(KEY_KP_ADD))
+	_distance = clampf(_distance * exp(zoom * 1.5 * delta), MIN_DISTANCE, MAX_DISTANCE)
+
+
+func _update_camera(delta: float) -> void:
+	var level := _building.get_parent() as Level
+	if level and level.map_area.has_area():
+		var area := level.map_area
+		_focus.x = clampf(_focus.x, area.position.x, area.end.x)
+		_focus.z = clampf(_focus.z, area.position.y, area.end.y)
+	var ground := _ground_height(_focus, _focus.y)
+	_focus.y = ground if delta <= 0.0 else lerpf(_focus.y, ground, 1.0 - exp(-6.0 * delta))
+	var turn := Basis(Vector3.UP, deg_to_rad(_yaw)) * Basis(Vector3.RIGHT, deg_to_rad(-_pitch))
+	var wanted := _focus + turn * Vector3(0.0, 0.0, _distance)
+	# Stay above the ground and in front of hills.
+	var query := PhysicsRayQueryParameters3D.create(_focus + Vector3.UP * 0.5, wanted, 1)
+	if is_instance_valid(car):
+		query.exclude = [car.get_rid()]
+	var hit := _space().intersect_ray(query)
+	if not hit.is_empty():
+		wanted = hit.position + (_focus - wanted).normalized() * 0.5
+	wanted.y = maxf(wanted.y, _ground_height(wanted, wanted.y) + 1.0)
+	_camera.global_transform = Transform3D(Basis(), wanted).looking_at(_focus, Vector3.UP)
+
+
+## Height of the ground (terrain or built objects) below a point.
+func _ground_height(at: Vector3, otherwise: float, exclude: Array[RID] = []) -> float:
+	var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 200.0, at + Vector3.DOWN * 400.0, 1)
+	var skipped := exclude.duplicate()
+	if is_instance_valid(car):
+		skipped.append(car.get_rid())
+	query.exclude = skipped
+	var hit := _space().intersect_ray(query)
+	return hit.position.y if not hit.is_empty() else otherwise
+
+
+func _space() -> PhysicsDirectSpaceState3D:
+	return _camera.get_world_3d().direct_space_state
+
+
+func _ray_hit(at: Vector2, exclude: Array[RID] = []) -> Dictionary:
+	var from := _camera.project_ray_origin(at)
+	var query := PhysicsRayQueryParameters3D.create(from, from + _camera.project_ray_normal(at) * 2000.0, 1)
+	query.exclude = exclude
+	return _space().intersect_ray(query)
+
+
+## Where the ray through a point of the screen meets a level plane, or null.
+func _plane_point(at: Vector2, height: float) -> Variant:
+	return Plane(Vector3.UP, height).intersects_ray(_camera.project_ray_origin(at),
+			_camera.project_ray_normal(at))
+
+
+func _pick(at: Vector2) -> BuiltObject:
+	var hit := _ray_hit(at)
+	var object := hit.get("collider") as BuiltObject
+	return object if object and object.get_parent() == _building else null
+
+
+func _screen_radius(object: BuiltObject) -> float:
+	var center := object.global_position
+	var side := _camera.global_basis.x * object.size.length() / 2.0
+	return _camera.unproject_position(center).distance_to(_camera.unproject_position(center + side))
+
+
+# --- Placing and editing ---
+
+func _choose_shape(kind: BuiltObject.Shape) -> void:
+	if _state == State.PLACING and _preview and _preview.shape == kind:
+		_cancel_preview()
+		_set_state(State.IDLE)
+		return
+	_deselect()
+	_cancel_preview()
+	_preview = BuiltObject.new()
+	_preview.shape = kind
+	_preview.size = START_SIZES[kind]
+	_preview.stuff = BuiltObject.Stuff.RUBBER if kind == BuiltObject.Shape.SPHERE else _last_stuff
+	_preview.fixed = kind != BuiltObject.Shape.SPHERE
+	_preview.color = _last_color
+	_preview.collision_layer = 0
+	_preview.collision_mask = 0
+	_preview.rebuild()
+	_preview.freeze = true
+	_building.add_child(_preview)
+	_preview.set_meta(&"preview", true)
+	# The low end of a wedge towards the camera.
+	var yaw := wrapf(snappedf(_yaw + 180.0, TURN_STEP), -180.0, 180.0)
+	_edit = {"xz": Vector2(_focus.x, _focus.z), "yaw": yaw, "tilt": 0.0, "size": _preview.size, "lift": 0.0}
+	_set_state(State.PLACING)
+	_follow_screen_middle()
+
+
+func _follow_screen_middle() -> void:
+	var middle := _root.size / 2.0
+	var skipped: Array[RID] = []
+	if is_instance_valid(car):
+		skipped.append(car.get_rid())
+	var hit := _ray_hit(middle, skipped)
+	if hit.is_empty():
+		return
+	_edit.xz = Vector2(hit.position.x, hit.position.z)
+	_apply_edit(_preview, _edit, true)
+
+
+func _place_preview() -> void:
+	if _preview == null or _edit_problem != "":
+		return
+	var object := _preview
+	_preview = null
+	_building.remove_child(object)
+	object.remove_meta(&"preview")
+	object.collision_layer = BuiltObject.LAYER
+	object.collision_mask = BuiltObject.MASK
+	_building.remember()
+	_building.add_object(object)
+	object.rebuild()
+	object.go_home()
+	_building.save()
+	_select(object)
+
+
+func _cancel_preview() -> void:
+	if _preview:
+		_preview.queue_free()
+		_building.remove_child(_preview)
+		_preview = null
+	_edit_problem = ""
+
+
+func _select(object: BuiltObject) -> void:
+	if _selected and _selected != object:
+		_selected.set_look(BuiltObject.Look.NORMAL)
+	_cancel_preview()
+	_selected = object
+	_edit = _edit_of(object)
+	_valid_edit = _edit.duplicate()
+	_edit_problem = ""
+	object.set_look(BuiltObject.Look.SELECTED)
+	_set_state(State.SELECTED)
+
+
+func _deselect() -> void:
+	if is_instance_valid(_selected):
+		_selected.set_look(BuiltObject.Look.NORMAL)
+	_selected = null
+	_edit_problem = ""
+	if _state == State.SELECTED:
+		_set_state(State.IDLE)
+
+
+## The place of an object as it was built.
+func _edit_of(object: BuiltObject) -> Dictionary:
+	var edit := {"xz": Vector2(object.home_position.x, object.home_position.z), "yaw": object.home_yaw,
+			"tilt": object.home_tilt, "size": object.size, "lift": 0.0}
+	var place := _place_for(object, edit)
+	edit.lift = clampf(snappedf(object.home_position.y - place.origin.y, BuiltObject.STEP), 0.0, MAX_LIFT)
+	return edit
+
+
+func _begin_edit() -> void:
+	_building.remember()
+	_drag_start = _edit.duplicate()
+	_valid_edit = _edit.duplicate()
+
+
+## Keeps a valid change, or takes the object back to the last place where it could stand.
+func _finish_edit() -> void:
+	if not is_instance_valid(_selected):
+		return
+	if _edit_problem != "":
+		_edit = _valid_edit.duplicate()
+		_apply_edit(_selected, _edit, false)
+	if _edit == _drag_start:
+		_building.forget_last()
+	else:
+		_building.save()
+	_selected.set_look(BuiltObject.Look.SELECTED)
+
+
+## Applies a change made with the buttons at once.
+func _change(edit: Dictionary) -> void:
+	if not is_instance_valid(_selected):
+		return
+	var old := _edit.duplicate()
+	_building.remember()
+	if _apply_edit(_selected, edit, false):
+		_edit = edit
+		_building.save()
+	else:
+		_building.forget_last()
+		_edit = old
+		_apply_edit(_selected, old, false)
+		_flash(_edit_problem)
+	_selected.set_look(BuiltObject.Look.SELECTED)
+
+
+## Puts the object where the edit says; returns whether it may stand there.
+func _apply_edit(object: BuiltObject, edit: Dictionary, new_object: bool) -> bool:
+	if object.size != edit.size:
+		object.size = edit.size
+		object.rebuild()
+		if object.has_meta(&"preview"):
+			object.freeze = true
+	var place := _place_for(object, edit)
+	place.origin.y += edit.lift
+	object.home_position = place.origin
+	object.home_yaw = edit.yaw
+	object.home_tilt = edit.tilt
+	object.go_home()
+	_edit_problem = _building.check_place(object, place, new_object)
+	if _edit_problem == "":
+		_valid_edit = edit.duplicate()
+	var look := BuiltObject.Look.PREVIEW if new_object else BuiltObject.Look.SELECTED
+	object.set_look(look if _edit_problem == "" else BuiltObject.Look.BAD)
+	return _edit_problem == ""
+
+
+## Where an object stands on the ground at the edit's place, without its lift.
+## Fixed objects may reach into the ground and stand on its lowest point below them;
+## movable ones stand on its highest point, so that they settle without overlapping.
+func _place_for(object: BuiltObject, edit: Dictionary) -> Transform3D:
+	var basis := BuiltObject.make_basis(edit.yaw, edit.tilt)
+	var size: Vector3 = edit.size
+	var half := size / 2.0
+	# Half sizes along the world's X and Z, for snapping the edges to the grid.
+	var reach_x := absf(basis.x.x) * half.x + absf(basis.y.x) * half.y + absf(basis.z.x) * half.z
+	var reach_z := absf(basis.x.z) * half.x + absf(basis.y.z) * half.y + absf(basis.z.z) * half.z
+	var xz: Vector2 = edit.xz
+	if is_zero_approx(fmod(absf(edit.yaw), 90.0)):
+		xz.x = snappedf(xz.x - reach_x, BuiltObject.STEP) + reach_x
+		xz.y = snappedf(xz.y - reach_z, BuiltObject.STEP) + reach_z
+	else:
+		xz = xz.snapped(Vector2.ONE * BuiltObject.STEP)
+	var center := Vector3(xz.x, 0.0, xz.y)
+	var exclude: Array[RID] = [object.get_rid()]
+	var middle := _ground_height(center, 0.0, exclude)
+	var heights: Array[float] = [middle]
+	var flat_x := Vector3(basis.x.x, 0.0, basis.x.z) * half.x * 0.9
+	var flat_z := Vector3(basis.z.x, 0.0, basis.z.z) * half.z * 0.9
+	if object.shape == BuiltObject.Shape.SPHERE:
+		flat_x = Vector3(half.x * 0.6, 0.0, 0.0)
+		flat_z = Vector3(0.0, 0.0, half.x * 0.6)
+	for corner: Vector3 in [flat_x + flat_z, flat_x - flat_z, -flat_x + flat_z, -flat_x - flat_z]:
+		heights.append(_ground_height(center + corner, middle, exclude))
+	var bottom: float
+	if object.fixed:
+		# On top of another object when its middle stands on one, so that blocks stack exactly.
+		bottom = middle if _stands_on_object(center, exclude) else heights.min()
+	else:
+		bottom = heights.max() + 0.02
+	center.y = bottom + object.get_half_height(basis)
+	return Transform3D(basis, center)
+
+
+func _stands_on_object(at: Vector3, exclude: Array[RID]) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 200.0, at + Vector3.DOWN * 400.0, 1)
+	query.exclude = exclude
+	return _space().intersect_ray(query).get("collider") is BuiltObject
+
+
+func _drag_move(at: Vector2) -> void:
+	var hit := _ray_hit(at, [_selected.get_rid()])
+	if hit.is_empty():
+		return
+	var edit := _edit.duplicate()
+	edit.xz = Vector2(hit.position.x, hit.position.z) + _grab_offset
+	_edit = edit
+	_apply_edit(_selected, edit, false)
+
+
+## The handles of the selected object: where they are and what they change.
+func _handles() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	if not is_instance_valid(_selected):
+		return list
+	var place := _selected.global_transform
+	var half := _selected.size / 2.0
+	var kind := _selected.shape
+	# Far enough out on the screen, so that small objects can still be grabbed between them.
+	var gap := maxf(HANDLE_GAP, MIN_HANDLE_PIXELS / _pixels_per_metre(place.origin))
+	var round_shape := kind == BuiltObject.Shape.SPHERE or kind == BuiltObject.Shape.CYLINDER \
+			or kind == BuiltObject.Shape.HALF_CYLINDER
+	# The top changes the height, or the diameter of round shapes.
+	list.append({"kind": Handle.SIZE, "axis": 1, "sign": 1.0,
+			"at": place * Vector3(0.0, half.y + gap, 0.0)})
+	if not round_shape:
+		for side in [-1.0, 1.0]:
+			list.append({"kind": Handle.SIZE, "axis": 0, "sign": side,
+					"at": place * Vector3(side * (half.x + gap), 0.0, 0.0)})
+	if kind != BuiltObject.Shape.SPHERE:
+		for side in [-1.0, 1.0]:
+			list.append({"kind": Handle.SIZE, "axis": 2, "sign": side,
+					"at": place * Vector3(0.0, 0.0, side * (half.z + gap))})
+	var top := place.origin.y + _selected.get_half_height(place.basis)
+	# To the left of the top, so that it does not cover the handle there.
+	var left := -_camera.global_basis.x
+	left.y = 0.0
+	list.append({"kind": Handle.LIFT, "at": Vector3(place.origin.x, top + gap, place.origin.z)
+			+ left.normalized() * _ring_radius()})
+	list.append({"kind": Handle.TURN, "at": _ring_point(deg_to_rad(_edit.yaw))})
+	return list
+
+
+func _ring_radius() -> float:
+	var gap := maxf(0.8, MIN_HANDLE_PIXELS / _pixels_per_metre(_selected.global_position))
+	return Vector2(_selected.size.x, _selected.size.z).length() / 2.0 + gap
+
+
+## How big a metre looks on the screen at this place.
+func _pixels_per_metre(at: Vector3) -> float:
+	var distance := maxf(_camera.global_position.distance_to(at), 0.1)
+	return _root.size.y / (2.0 * distance * tan(deg_to_rad(_camera.fov) / 2.0))
+
+
+func _ring_height() -> float:
+	return _selected.global_position.y - _selected.get_half_height(_selected.global_basis) + 0.05
+
+
+func _ring_point(angle: float) -> Vector3:
+	var middle := _selected.global_position
+	return Vector3(middle.x + sin(angle) * _ring_radius(), _ring_height(), middle.z + cos(angle) * _ring_radius())
+
+
+func _handle_at(at: Vector2) -> Dictionary:
+	var best := {}
+	var best_distance := PICK_RADIUS
+	for handle in _handles():
+		if _camera.is_position_behind(handle.at):
+			continue
+		var distance := at.distance_to(_camera.unproject_position(handle.at))
+		if distance < best_distance:
+			best = handle
+			best["distance"] = distance
+			best_distance = distance
+	return best
+
+
+func _drag_handle_to(at: Vector2) -> void:
+	var edit := _drag_start.duplicate()
+	var handle := _drag_handle
+	match handle.kind as Handle:
+		Handle.TURN:
+			var point: Variant = _plane_point(at, _ring_height())
+			if point == null:
+				return
+			var offset: Vector3 = point - _selected.global_position
+			edit.yaw = wrapf(snappedf(rad_to_deg(atan2(offset.x, offset.z)), TURN_STEP), -180.0, 180.0)
+		Handle.LIFT:
+			var metres := _metres_along(handle.at, Vector3.UP, at)
+			edit.lift = clampf(snappedf(_drag_start.lift + metres, BuiltObject.STEP), 0.0, MAX_LIFT)
+		Handle.SIZE:
+			var axis: int = handle.axis
+			var sign: float = handle.sign
+			var basis := BuiltObject.make_basis(_drag_start.yaw, _drag_start.tilt)
+			var direction := basis[axis] * sign
+			var metres := _metres_along(handle.at, direction, at)
+			var start_size: Vector3 = _drag_start.size
+			var wanted := start_size
+			if axis == 1 and _selected.shape == BuiltObject.Shape.HALF_CYLINDER:
+				wanted.x = (start_size.y + metres) * 2.0
+			elif axis == 1 and _selected.shape != BuiltObject.Shape.BOX \
+					and _selected.shape != BuiltObject.Shape.WEDGE:
+				wanted.x = start_size.y + metres
+			else:
+				wanted[axis] = start_size[axis] + metres
+			var size := BuiltObject.clamp_size(_selected.shape, wanted)
+			edit.size = size
+			# The opposite face stays where it is.
+			if axis != 1:
+				var grow := (size[axis] - start_size[axis]) / 2.0
+				var flat := Vector2(direction.x, direction.z)
+				edit.xz = _drag_start.xz + flat * grow
+	if edit != _edit:
+		_edit = edit
+		_apply_edit(_selected, edit, false)
+
+
+## How far the pointer has moved along a direction in the world, in metres.
+func _metres_along(from: Vector3, direction: Vector3, at: Vector2) -> float:
+	var a := _camera.unproject_position(from)
+	var b := _camera.unproject_position(from + direction)
+	var per_metre := b - a
+	if per_metre.length() < 2.0:
+		return 0.0
+	return (at - _drag_from).dot(per_metre) / per_metre.length_squared()
+
+
+# --- Buttons ---
+
+func _set_stuff(kind: BuiltObject.Stuff) -> void:
+	if not is_instance_valid(_selected) or _selected.stuff == kind:
+		return
+	_building.remember()
+	_selected.stuff = kind
+	_last_stuff = kind
+	_selected.rebuild()
+	_after_property_change()
+
+
+func _set_color(index: int) -> void:
+	_last_color = index
+	_color_row.hide()
+	if not is_instance_valid(_selected) or _selected.color == index:
+		return
+	_building.remember()
+	_selected.color = index
+	_selected.rebuild()
+	_after_property_change()
+
+
+func _toggle_fixed() -> void:
+	if not is_instance_valid(_selected):
+		return
+	_building.remember()
+	_selected.fixed = not _selected.fixed
+	_selected.rebuild()
+	_after_property_change()
+
+
+## A movable object must stand clear of the ground: it is put back on its place again.
+func _after_property_change() -> void:
+	_selected.go_home()
+	if not _apply_edit(_selected, _edit, false):
+		_flash(_edit_problem)
+		_undo_and_reselect()
+		return
+	_selected.set_look(BuiltObject.Look.SELECTED)
+	_building.save()
+	_update_buttons()
+
+
+func _tilt(step: float) -> void:
+	var edit := _edit.duplicate()
+	edit.tilt = clampf(edit.tilt + step, -MAX_TILT, MAX_TILT)
+	_change(edit)
+
+
+func _copy_selected() -> void:
+	if not is_instance_valid(_selected):
+		return
+	if _building.is_full():
+		_flash("Kein Platz mehr: höchstens %d Teile" % _building.max_objects)
+		return
+	var copy := BuiltObject.from_data(_selected.to_data())
+	copy.fixed = _selected.fixed
+	copy.rebuild()
+	_building.remember()
+	_building.add_object(copy)
+	var basis := BuiltObject.make_basis(_edit.yaw, 0.0)
+	for direction: Vector3 in [basis.x, -basis.x, basis.z, -basis.z]:
+		var edit := _edit.duplicate()
+		var gap := (_selected.size.x if absf(direction.dot(basis.x)) > 0.5 else _selected.size.z) + 0.5
+		edit.xz += Vector2(direction.x, direction.z) * gap
+		if _apply_edit(copy, edit, false):
+			_building.save()
+			_select(copy)
+			return
+	_undo_and_reselect()
+	_flash("Hier ist kein Platz für eine Kopie")
+
+
+func _remove_selected() -> void:
+	if not is_instance_valid(_selected):
+		return
+	_building.remember()
+	var object := _selected
+	_deselect()
+	_building.remove_object(object)
+	_building.save()
+
+
+func _reset_selected() -> void:
+	if is_instance_valid(_selected):
+		_building.remember()
+		_selected.go_home()
+		_building.save()
+
+
+func _undo() -> void:
+	if not _building.can_undo():
+		return
+	_cancel_drag()
+	_undo_and_reselect()
+
+
+## Undo builds all objects anew; selects the new object at the place of the selected one.
+func _undo_and_reselect() -> void:
+	var before := _building.get_objects()
+	var index := before.find(_selected) if is_instance_valid(_selected) else -1
+	_building.undo()
+	_selected = null
+	_edit_problem = ""
+	if _state == State.SELECTED:
+		_set_state(State.IDLE)
+	var after := _building.get_objects()
+	# Objects keep their order, unless the step added or removed one.
+	if index >= 0 and after.size() == before.size():
+		_select(after[index])
+
+
+func _reset_all() -> void:
+	_more_row.hide()
+	_building.remember()
+	_building.reset_all()
+	_building.save()
+
+
+func _clear_all() -> void:
+	_confirm_row.hide()
+	_deselect()
+	_building.remember()
+	_building.clear_all()
+	_building.save()
+	_flash("Alles abgerissen – „Rückgängig“ holt es zurück")
+
+
+func _set_state(state: State) -> void:
+	_state = state
+	_color_row.hide()
+	_more_row.hide()
+	_confirm_row.hide()
+	_update_buttons()
+
+
+func _update_buttons() -> void:
+	_shape_row.visible = _state != State.SELECTED
+	_place_row.visible = _state == State.PLACING
+	_object_box.visible = _state == State.SELECTED
+	for i in _shape_buttons.size():
+		_mark(_shape_buttons[i], _state == State.PLACING and _preview != null and _preview.shape == i)
+	if _state == State.SELECTED and is_instance_valid(_selected):
+		for i in _stuff_buttons.size():
+			_mark(_stuff_buttons[i], _selected.stuff == i)
+		_mark(_fixed_button, _selected.fixed)
+
+
+var _flash_tween: Tween
+var _flash_text := ""
+
+
+## A message for a moment, such as why something did not work.
+func _flash(text: String) -> void:
+	_flash_text = text
+	if _flash_tween:
+		_flash_tween.kill()
+	_flash_tween = create_tween()
+	_flash_tween.tween_interval(2.5)
+	_flash_tween.tween_callback(func() -> void: _flash_text = "")
+
+
+func _update_labels() -> void:
+	var count := _building.get_objects().size()
+	_count.text = "%d / %d Teile" % [count, _building.max_objects]
+	_undo_button.disabled = not _building.can_undo()
+	var text := _flash_text
+	var bad := text != "" or _edit_problem != ""
+	if text == "":
+		text = _edit_problem
+	if text == "":
+		match _state:
+			State.IDLE:
+				text = "Wähle unten eine Form – oder tippe ein Teil an, um es zu ändern"
+			State.PLACING:
+				text = "Schiebe die Ansicht, bis das Teil richtig steht, dann „Hinstellen“"
+			State.SELECTED:
+				text = "Ziehe das Teil oder die gelben Punkte"
+	_message.text = text
+	_message.add_theme_color_override("font_color", BAD_COLOR if bad else Color.WHITE)
+	_place_button.disabled = _edit_problem != ""
+	if _state == State.SELECTED and is_instance_valid(_selected):
+		_reset_one_button.visible = not _selected.fixed and _selected.is_moved()
+
+
+func _over_ui(at: Vector2) -> bool:
+	for node in _root.find_children("*", "Button", true, false):
+		var button := node as Button
+		if button.is_visible_in_tree() and button.get_global_rect().has_point(at):
+			return true
+	return false
+
+
+# --- Drawing the handles ---
+
+func _draw_overlay() -> void:
+	if _state != State.SELECTED or not is_instance_valid(_selected):
+		return
+	var ring := PackedVector2Array()
+	for i in 49:
+		var point := _ring_point(TAU * i / 48.0)
+		if _camera.is_position_behind(point):
+			ring.clear()
+			break
+		ring.append(_camera.unproject_position(point))
+	if ring.size() > 1:
+		_overlay.draw_polyline(ring, RING_COLOR, 2.0, true)
+	var center := _camera.unproject_position(_selected.global_position)
+	for handle in _handles():
+		if _camera.is_position_behind(handle.at):
+			continue
+		var at := _camera.unproject_position(handle.at)
+		var active_handle: bool = _drag == Drag.HANDLE and handle.kind == _drag_handle.kind \
+				and handle.get("axis", -1) == _drag_handle.get("axis", -1) \
+				and handle.get("sign", 0.0) == _drag_handle.get("sign", 0.0)
+		var fill := Color.WHITE if active_handle else HANDLE_COLOR
+		match handle.kind as Handle:
+			Handle.SIZE:
+				_overlay.draw_line(center, at, Color(1, 1, 1, 0.35), 1.5, true)
+				_overlay.draw_circle(at, HANDLE_RADIUS, fill)
+				_overlay.draw_circle(at, HANDLE_RADIUS, Color(0, 0, 0, 0.7), false, 2.0, true)
+				var away := (at - center).normalized() * 8.0
+				_draw_arrow(at + away, away, Color.BLACK)
+				_draw_arrow(at - away, -away, Color.BLACK)
+			Handle.LIFT:
+				_overlay.draw_circle(at, HANDLE_RADIUS, fill)
+				_overlay.draw_circle(at, HANDLE_RADIUS, Color(0, 0, 0, 0.7), false, 2.0, true)
+				_draw_arrow(at + Vector2(0, -7), Vector2(0, -8), Color.BLACK)
+				_draw_arrow(at + Vector2(0, 7), Vector2(0, 8), Color.BLACK)
+				_overlay.draw_line(at, _camera.unproject_position(Vector3(handle.at.x, _ring_height(),
+						handle.at.z)), Color(1, 1, 1, 0.35), 1.5, true)
+			Handle.TURN:
+				_overlay.draw_circle(at, HANDLE_RADIUS, fill)
+				_overlay.draw_circle(at, HANDLE_RADIUS, Color(0, 0, 0, 0.7), false, 2.0, true)
+				_overlay.draw_arc(at, 8.0, -PI * 0.9, PI * 0.5, 12, Color.BLACK, 2.5, true)
+				_draw_arrow(at + Vector2(0.0, 8.0), Vector2(-1.0, 0.0), Color.BLACK)
+
+
+func _draw_arrow(tip: Vector2, direction: Vector2, color: Color) -> void:
+	var d := direction.normalized() * 6.0
+	var side := Vector2(-d.y, d.x)
+	_overlay.draw_colored_polygon(PackedVector2Array([tip + d, tip - side * 0.8, tip + side * 0.8]), color)
+
+
+# --- Building the buttons ---
+
+func _build_ui() -> void:
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.theme = _make_theme()
+	add_child(_root)
+	_overlay = Control.new()
+	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.draw.connect(_draw_overlay)
+	_root.add_child(_overlay)
+
+	var top := HBoxContainer.new()
+	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top.offset_left = margin
+	top.offset_right = -margin
+	top.offset_top = margin
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override("separation", 10)
+	_root.add_child(top)
+	_undo_button = _make_button("Rückgängig", _undo)
+	top.add_child(_undo_button)
+	top.add_child(_make_button("Alles …", func() -> void:
+		_confirm_row.hide()
+		_more_row.visible = not _more_row.visible))
+	_message = Label.new()
+	_message.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_message.add_theme_constant_override("outline_size", 6)
+	_message.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	top.add_child(_message)
+	_count = Label.new()
+	_count.add_theme_constant_override("outline_size", 6)
+	_count.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	top.add_child(_count)
+	var go := _make_button("Losfahren", leave)
+	go.add_theme_stylebox_override("normal", _make_box(Color(0.12, 0.5, 0.25)))
+	go.add_theme_stylebox_override("hover", _make_box(Color(0.16, 0.58, 0.3)))
+	top.add_child(go)
+
+	var under_top := VBoxContainer.new()
+	under_top.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	under_top.position = Vector2(margin, margin + button_height + 10.0)
+	under_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(under_top)
+	_more_row = _make_row(under_top)
+	_more_row.add_child(_make_button("Alles zurückstellen", _reset_all))
+	_more_row.add_child(_make_button("Alles abreißen", func() -> void:
+		_more_row.hide()
+		_confirm_row.show()))
+	_confirm_row = _make_row(under_top)
+	var question := Label.new()
+	question.text = "Wirklich alles abreißen?"
+	question.add_theme_constant_override("outline_size", 6)
+	question.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_confirm_row.add_child(question)
+	var yes := _make_button("Ja, abreißen", _clear_all)
+	yes.add_theme_stylebox_override("normal", _make_box(Color(0.6, 0.18, 0.15)))
+	_confirm_row.add_child(yes)
+	_confirm_row.add_child(_make_button("Nein", _confirm_row.hide))
+
+	var bottom := VBoxContainer.new()
+	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bottom.offset_left = margin
+	bottom.offset_right = -margin
+	bottom.offset_bottom = -margin
+	bottom.alignment = BoxContainer.ALIGNMENT_END
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.add_theme_constant_override("separation", 10)
+	_root.add_child(bottom)
+
+	_place_row = _make_row(bottom)
+	_place_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_place_row.add_child(_make_button("Abbrechen", func() -> void:
+		_cancel_preview()
+		_set_state(State.IDLE)))
+	_place_row.add_child(_make_button("↶ Drehen", func() -> void: _turn_preview(TURN_STEP)))
+	_place_row.add_child(_make_button("Drehen ↷", func() -> void: _turn_preview(-TURN_STEP)))
+	_place_button = _make_button("Hinstellen", _place_preview)
+	_place_button.add_theme_stylebox_override("normal", _make_box(Color(0.12, 0.5, 0.25)))
+	_place_row.add_child(_place_button)
+
+	_shape_row = _make_row(bottom)
+	_shape_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in BuiltObject.SHAPE_NAMES.size():
+		var button := _make_button("", _choose_shape.bind(i))
+		button.custom_minimum_size = Vector2(118.0, button_height * 1.7)
+		var picture := ShapePicture.new()
+		picture.shape = i
+		picture.set_anchors_preset(Control.PRESET_FULL_RECT)
+		picture.offset_bottom = -font_size * 1.4
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(picture)
+		var label := Label.new()
+		label.text = BuiltObject.SHAPE_NAMES[i]
+		label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.offset_top = -font_size * 1.6
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(label)
+		_shape_buttons.append(button)
+		_shape_row.add_child(button)
+
+	_object_box = VBoxContainer.new()
+	_object_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_object_box.add_theme_constant_override("separation", 10)
+	bottom.add_child(_object_box)
+	_color_row = _make_row(_object_box)
+	_color_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in BuiltObject.COLORS.size():
+		var swatch := _make_button("", _set_color.bind(i))
+		swatch.custom_minimum_size = Vector2(button_height, button_height)
+		swatch.add_theme_stylebox_override("normal", _make_box(BuiltObject.COLORS[i]))
+		swatch.add_theme_stylebox_override("hover", _make_box(BuiltObject.COLORS[i].lightened(0.2)))
+		swatch.add_theme_stylebox_override("pressed", _make_box(BuiltObject.COLORS[i].darkened(0.2)))
+		_color_row.add_child(swatch)
+	var properties := _make_row(_object_box)
+	properties.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in BuiltObject.STUFF_NAMES.size():
+		var button := _make_button(BuiltObject.STUFF_NAMES[i], _set_stuff.bind(i))
+		_stuff_buttons.append(button)
+		properties.add_child(button)
+	properties.add_child(_make_button("Farbe", func() -> void: _color_row.visible = not _color_row.visible))
+	_fixed_button = _make_button("Fest", _toggle_fixed)
+	properties.add_child(_fixed_button)
+	var actions := _make_row(_object_box)
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_child(_make_button("↶ Kippen", _tilt.bind(-TILT_STEP)))
+	actions.add_child(_make_button("Kippen ↷", _tilt.bind(TILT_STEP)))
+	actions.add_child(_make_button("Kopieren", _copy_selected))
+	_reset_one_button = _make_button("Zurückstellen", _reset_selected)
+	actions.add_child(_reset_one_button)
+	actions.add_child(_make_button("Entfernen", _remove_selected))
+	actions.add_child(_make_button("Fertig", _deselect))
+
+
+func _turn_preview(step: float) -> void:
+	if _preview:
+		_edit.yaw = wrapf(_edit.yaw + step, -180.0, 180.0)
+		_apply_edit(_preview, _edit, true)
+
+
+func _make_row(parent: Control) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	return row
+
+
+func _make_button(text: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(0.0, button_height)
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(action)
+	return button
+
+
+## A chosen button is shown blue.
+func _mark(button: Button, on: bool) -> void:
+	if on:
+		button.add_theme_stylebox_override("normal", _make_box(Color(0.16, 0.36, 0.6)))
+	else:
+		button.remove_theme_stylebox_override("normal")
+
+
+func _make_theme() -> Theme:
+	var theme := Theme.new()
+	theme.default_font_size = font_size
+	theme.set_stylebox("normal", "Button", _make_box(Color(0.12, 0.15, 0.2, 0.85)))
+	theme.set_stylebox("hover", "Button", _make_box(Color(0.22, 0.27, 0.34, 0.9)))
+	theme.set_stylebox("pressed", "Button", _make_box(Color(0.42, 0.48, 0.56)))
+	theme.set_stylebox("disabled", "Button", _make_box(Color(0.12, 0.15, 0.2, 0.45)))
+	return theme
+
+
+func _make_box(color: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_corner_radius_all(8)
+	box.content_margin_left = 14.0
+	box.content_margin_right = 14.0
+	return box
+
+
+## A small picture of a shape for its button.
+class ShapePicture extends Control:
+	var shape := 0
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := minf(size.x, size.y) * 0.36
+		var light := Color(0.95, 0.75, 0.35)
+		var mid := light.darkened(0.25)
+		var dark := light.darkened(0.45)
+		var depth := Vector2(r * 0.55, -r * 0.4)
+		match shape:
+			BuiltObject.Shape.BOX:
+				var a := c + Vector2(-r * 0.8, -r * 0.4)
+				var front := PackedVector2Array([a, a + Vector2(r * 1.3, 0), a + Vector2(r * 1.3, r * 1.1), a + Vector2(0, r * 1.1)])
+				draw_colored_polygon(PackedVector2Array([front[0], front[0] + depth, front[1] + depth, front[1]]), light)
+				draw_colored_polygon(PackedVector2Array([front[1], front[1] + depth, front[2] + depth, front[2]]), dark)
+				draw_colored_polygon(front, mid)
+			BuiltObject.Shape.WEDGE:
+				var a := c + Vector2(-r * 1.1, r * 0.6)
+				var b := a + Vector2(r * 1.8, 0)
+				var t := b + Vector2(0, -r * 1.1)
+				draw_colored_polygon(PackedVector2Array([a, a + depth, t + depth, t]), light)
+				draw_colored_polygon(PackedVector2Array([b, b + depth, t + depth, t]), dark)
+				draw_colored_polygon(PackedVector2Array([a, b, t]), mid)
+			BuiltObject.Shape.SPHERE:
+				draw_circle(c, r, mid, true, -1.0, true)
+				draw_circle(c + Vector2(-r * 0.3, -r * 0.3), r * 0.35, light, true, -1.0, true)
+			BuiltObject.Shape.CYLINDER:
+				var h := r * 0.55
+				var a := c + Vector2(-r * 0.9, 0)
+				var b := c + Vector2(r * 0.6, 0)
+				draw_colored_polygon(PackedVector2Array([a + Vector2(0, -h), b + Vector2(0, -h), b + Vector2(0, h), a + Vector2(0, h)]), mid)
+				draw_set_transform(b, 0.0, Vector2(0.45, 1.0))
+				draw_circle(Vector2.ZERO, h, light, true, -1.0, true)
+				draw_set_transform(Vector2.ZERO)
+			BuiltObject.Shape.HALF_CYLINDER:
+				var h := r * 0.9
+				var base := c + Vector2(-r * 0.2, r * 0.45)
+				var points := PackedVector2Array()
+				for i in 17:
+					var angle := PI + PI * i / 16.0
+					points.append(base + Vector2(cos(angle) * h, sin(angle) * h))
+				var back := PackedVector2Array()
+				for p in points:
+					back.append(p + depth)
+				draw_colored_polygon(back, dark)
+				for i in points.size() - 1:
+					draw_colored_polygon(PackedVector2Array([points[i], points[i + 1], back[i + 1], back[i]]), dark)
+				draw_colored_polygon(points, mid)
