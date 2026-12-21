@@ -1,81 +1,139 @@
 # Concept: the building box ("Baukasten")
 
-Status: concept, 21 December 2026. Nothing is built yet. Open questions are at the end.
+Status: concept, 21 December 2026, second version. Nothing is built yet. Open questions are at
+the end.
 
 ## Idea
 
-Players put down ramps, jumps, loops, cones and other parts anywhere in a level, drive over
-them at once, change them, and find them again at the next visit. It turns the hills into
-their own stunt park, and gives a reason to come back: "my park" grows over time.
+Players build their own things anywhere in a level from a few basic shapes, drive over and
+into them at once, change them, and find them again at the next visit: ramps, bridges, tunnels,
+walls to knock down, a seesaw. Basic shapes with free sizes give far more freedom than
+ready-made parts (the first version of this concept had jumps and pipes from the skate park).
+It turns the hills into the player's own park, and gives a reason to come back.
 
 What it must feel like for an 8-year-old on a tablet:
 
 - One tap from driving to building and one tap back ("Bauen" / "Losfahren").
-- Parts snap to the ground and look right at once: no menus of numbers, no way to build
-  something broken.
+- Everything is placed and sized by touching it in the world: no number fields, nothing to
+  type. Things snap, so they line up without effort.
 - Nothing can be lost by accident: undo, and a question before deleting everything.
 - The car can never get trapped: R (rescue) works as everywhere.
+- Nothing is ever destroyed. There is no damage: blocks can bury a car or be pushed away, but
+  they stay whole.
 
 ## How it plays
 
-1. **Start building.** "Bauen" in the menu (and key B). The game pauses the car where it is;
-   the camera rises to a view from above at an angle, looking at the place in front of the car.
+1. **Start building.** "Bauen" in the menu (and key B). The game pauses: the car and all
+   physics stop, and the camera rises to a view from above at an angle, looking at the place in
+   front of the car.
 2. **Look around.** One finger drags the view, two fingers zoom and turn it (mouse: drag,
    wheel, right drag; keyboard: WASD/arrows, Q/E to turn). It stays within about 150 m of the
    car, so the terrain and its collision are there.
-3. **Choose a part.** A row of large picture buttons at the bottom, with the German name
-   below. The chosen part follows the middle of the screen as a see-through preview: green
-   where it may stand, red where not (water, tunnel, timed courses, too steep, overlapping).
-4. **Place it.** "Hinstellen" (or a tap on the preview). Then it is selected: buttons to turn
-   it (15° steps, or by dragging a handle), make it smaller or bigger (S / M / L), move it,
-   copy it or remove it. A tap on any built part selects it again.
-5. **Try it.** "Losfahren" puts the camera back behind the car. Players switch back and forth
-   often: building and driving are one game, not two modes.
+3. **Choose a shape.** A row of large picture buttons at the bottom, with the German name below.
+   The chosen shape follows the middle of the screen as a see-through preview: green where it may
+   stand, red where not (see "Where things may stand").
+4. **Place it.** "Hinstellen" (or a tap on the preview). Then it is selected and shows handles:
+   - drag the object itself to move it over the ground (and onto other objects);
+   - a handle on each face to make it longer, wider or higher, snapping to 0.5 m;
+   - a ring to turn it, in 15° steps;
+   - a handle to lift it, and one to tilt it, in 5° steps;
+   - buttons for material, colour, "Fest" (fixed), copy and remove.
+   A tap on any built object selects it again.
+5. **Try it.** "Losfahren" puts the camera back behind the car and lets physics run again.
+   Movable objects that were placed in the air now fall and settle by themselves; that is also
+   the easy way to place them: hold them a little above the ground and let go. Players switch
+   back and forth often: building and driving are one game, not two modes.
 
-Undo ("Rückgängig") keeps the last 20 steps. "Alles abreißen" asks first.
+Undo ("Rückgängig") keeps the last 20 steps. "Alles abreißen" asks first. "Alles zurückstellen"
+puts every object that was pushed around back where it was built (see "Saving").
 
-## Parts
+Turning freely about all three axes is hard on a tablet, so there is no such control: turning
+about the vertical axis, lifting and one tilt cover ramps, bridges and walls, and movable objects
+find their own way to lie when they fall.
 
-First version (the ones that make the most fun with the least work; most exist already):
+## Shapes
 
-| Part | German | From |
+| Shape | German | Sizes |
 |---|---|---|
-| Jump | Schanze | `SkateRamp` KICKER |
-| Landing hill | Landehügel | `SkateRamp` LANDING |
-| Box | Kasten | `SkateRamp` FUNBOX |
-| Quarter pipe | Steilwand | `SkateRamp` QUARTER_PIPE |
-| Banked turn | Steilkurve | `SkateRamp` BANKED_TURN |
-| Cone | Hütchen | new, small loose body that cars knock over |
-| Big block | Klotz | new, a box, solid |
+| Cuboid | Quader | length, width, height |
+| Wedge (ramp) | Keil | length, width, height |
+| Sphere | Kugel | diameter |
+| Cylinder | Zylinder | diameter, length |
+| Half cylinder | Halbzylinder | diameter, length |
 
-Later:
+- The wedge is the important one for jumps. A tilted cuboid also makes a ramp, but its lower
+  edge then sticks out above the ground and cars catch on it: in a test, cars got stuck on the end
+  of a plank only 30 cm thick. A wedge lies flat on the ground.
+- Smallest size 0.3 m per side (thinner objects fall through others at speed), largest about 30 m.
+- Each shape is one simple collision shape (box, sphere, cylinder, convex hull for the wedge and
+  half cylinder), so physics stays cheap and stable.
 
-- Loop (`Loop`), half pipe and bowl (`SkateRamp`).
-- Boost pad ("Turbo"): pushes the car forward. Small, big effect, children love it.
-- Things to knock over: bowling pins, hay bales, domino stones, stacked boxes.
-- Football goal for the ball, and more balls.
-- Start gate, gates and finish: players build their own timed course with `LapTimer` and the
-  ghost car (see "Own courses" below). This turns building into a game of its own.
-- Decoration: flags, signs with arrows, fences, lamps.
+Later, as tools rather than shapes:
 
-Sizes come in three steps instead of free numbers, chosen so that every vehicle can use them
-(tested like the skate park: every vehicle over every part and size).
+- **Hinge ("Gelenk"):** tap two objects, and they are joined at that point. A seesaw needs it: a
+  plank on a half cylinder rocks for a moment and then slides off sideways. The same tool gives
+  drawbridges and swinging doors.
+- **Boost pad ("Turbo"), start, gates and finish** for own courses (see below).
 
-## Where parts may stand
+## Materials and colour
 
-- On the ground of any level, also on other built parts (a jump on a box).
-- Not in water, in the tunnel, on the timed courses (their records would no longer be fair)
-  or outside the map.
-- On a slope the part stays upright and gets a base that reaches into the ground, so no edge
-  hangs in the air where a car could catch.
-- At most about 60 parts per level at first. The limit is shown ("23 / 60") and raised once
+Each object has a material and a colour. The material sets how heavy it is, through a density,
+so that a big object is heavier than a small one of the same material. Children understand
+"foam, wood, stone" better than a number.
+
+| Material | German | Density | Feels like |
+|---|---|---|---|
+| Foam | Schaumstoff | 50 kg/m³ | flies away when hit; a 1 m cube weighs 50 kg |
+| Wood | Holz | 500 kg/m³ | can be pushed; planks, crates |
+| Stone | Stein | 2500 kg/m³ | barely moves; a 1 m cube weighs as much as two cars |
+
+And a separate switch, **"Fest" (fixed)**: the object does not move at all, whatever its
+material. It is a static body then, not a very heavy one: very different masses touching each
+other make physics engines jitter or fling things away, and static bodies cost less. Ramps,
+bridges and tunnels are usually fixed; new objects are fixed by default, except spheres.
+
+The colour is free (a palette of about twelve), and the material can also give its look
+(wood grain, stone), tinted by the colour.
+
+The vehicles weigh from 750 kg (race car) to 3600 kg (fire truck). Measured with the small car:
+it pushes a 100 kg box away at full speed, and a 3000 kg box stops it dead.
+
+## Physics: what happens when
+
+Tried out in the test area (December 2026):
+
+- **A seesaw does not tip yet.** The wheels are rays that look for the ground. Godot's vehicle
+  pushes only itself up and never pushes down on what it stands on, so only the car's body moves
+  things it touches. A car drove over the whole length of a plank on a hinge, and the plank did
+  not move. Fix: `Car` applies each wheel's load as a force on a movable object under it
+  (`WheelGround` already knows per wheel what it touches). Then heavy vehicles tip a seesaw more
+  easily than light ones. Test that it changes nothing on normal ground.
+- **Something falls on the car.** An 8000 kg block from 4 m pressed the springs down 36 cm,
+  and the car could not move; R gets it out. 1000 kg and 60 kg stayed on the roof, and the car
+  drove off carrying them. Nothing breaks, and the car stays upright.
+- **The car pushes objects** like any physics body; they stay wherever they end up.
+
+## Where things may stand
+
+- On the ground of any level and on other objects. Fixed objects may reach into the ground
+  (useful for ramps); movable ones must not overlap anything when placed, or physics pushes them
+  apart violently, so the preview turns red.
+- Not on the timed courses (their records would no longer be fair), not in the tunnel, not
+  outside the map. Placing in water is allowed only for fixed objects until movable ones can
+  float (see "Later").
+- At most about 60 objects per level at first. The limit is shown ("23 / 60") and raised once
   measured on the iPad.
 
 ## Saving
 
-- One small file per level in `user://bauten/`, a list of parts: kind, size, position, angle.
+- One small file per level in `user://bauten/`, a list of objects: shape, sizes, material,
+  colour, fixed or not, the place where it was built, and, for movable objects, where it is now.
   Version number at the top, so later changes can read old files.
-- Saved after each change, so closing the browser loses nothing.
+- Saved after each change in build mode, and while driving whenever all moved objects have come
+  to rest, so closing the browser loses nothing.
+- Moved objects stay where the car pushed them, also at the next visit. "Alles zurückstellen" in
+  build mode puts them back, and a selected object can be put back alone. Objects that fall off
+  the map or into deep water return to their place by themselves.
 - In the browser `user://` lies in IndexedDB, like the best times. It is lost if browser data is
   cleared, and Safari deletes it after 7 days without a visit unless the game is installed on the
   home screen. So: a "Code kopieren" / "Code einfügen" pair, which turns a park into a short text.
@@ -83,21 +141,33 @@ Sizes come in three steps instead of free numbers, chosen so that every vehicle 
 
 ## How it fits the game
 
-- **Code:** a `BuiltPart` scene per kind with its sizes, a `Building` node in each level that
-  loads, saves and holds the parts, and the build mode as a part of the HUD (like the menu).
-  Parts are `GroundBody`s, so wheels, sounds, dust and tyre tracks work on them as on the
-  skate park. Meshes are built once per kind and size and then shared.
-- **Tyre tracks** already work on any ground. **Animals** read the terrain height and would walk
-  through parts: they avoid the area of a part instead (as the ball already finds them by
-  boxes), or the part stays out of herds' areas.
-- **Ball:** bounces off parts like off the ground; nothing to do.
-- **Minimap:** built parts appear as small icons, drawn on top of the picture.
-- **Rescue:** `RescueTrail` already prefers flat, dry places; a part's top may count.
-- **Performance:** every part adds draw calls and collision. Shared meshes and simple collision
-  shapes (boxes where possible) keep 60 parts cheap; measure on the UHD 630 and on the iPad
-  before raising the limit.
+- **Code:** a `BuiltObject` (`RigidBody3D`, frozen when fixed) that builds its mesh and
+  collision shape from its shape and sizes, a `Building` node in each level that loads, saves
+  and holds the objects, and the build mode as a part of the HUD (like the menu). One shared
+  material per material kind, with the colour per object, so that many objects stay cheap to draw
+  (measure in the browser).
+- **Ground under the wheels:** grip, tyre sound and dust depend on the ground type, which
+  `WheelGround` takes from a `GroundBody`. That is a static body, so it needs a small extension
+  for movable objects: each material counts as a ground (wood and stone like cobblestone or
+  asphalt, foam like grass).
+- **Rescue:** `RescueTrail` must only remember places on the terrain or on fixed objects: a place
+  on a movable object is wrong once it moves. Before putting the car back it checks that no
+  object now stands there.
+- **Small, fast objects** get continuous collision detection, so they do not pass through others.
+- **Animals** have no collision shape and read their height from the terrain, so they walk
+  through objects. Acceptable at first; later they could avoid them, as the ball already finds
+  animals by boxes.
+- **Ball:** collides with objects normally, so goals made of blocks work.
+- **Camera:** it collides with the ground layer, and objects are on it, so it does not go
+  through walls.
+- **Skate park help:** the help that keeps cars from flipping in the air after vertical ramps
+  (`SkateRamp.wall_at`) does not know built objects, so built quarter pipes act like real ones.
+- **Minimap:** built objects appear as small shapes, drawn on top of the picture.
+- **Performance:** resting objects cost almost nothing. Many moving at once (a tower of 50
+  blocks falling) is heavy in the browser, and each object may be one draw call. Measure with 60
+  objects on the UHD 630 and on the iPad, also while a tower falls, before raising the limit.
 
-## Own courses (second step)
+## Own courses (later step)
 
 Players place a start, up to ten gates and a finish. Then it is a `LapTimer` with `one_way`,
 like the downhills: times, best time, ghost car, "Nochmal". The record belongs to the course and
@@ -106,17 +176,23 @@ can try to beat the time (the ghost is not in the code, to keep it short).
 
 ## Steps
 
-1. **First version** (about a week): build mode with camera, the seven parts above in three sizes,
-   placing, turning, moving, removing, undo, saving per level, the rules of where parts may stand.
-   Test area and hills. Test script: place and remove each part, save and load, every vehicle over
-   every part; measurement with 60 parts on desktop and in the browser.
-2. **More parts and the minimap** (a few days): loop, boost pad, things to knock over, goal.
-3. **Own courses and codes** (about a week).
+1. **First version:** build mode with camera; the five shapes with sizes, materials, colour and
+   "Fest"; placing, moving, turning, lifting, tilting, removing, undo; saving per level, including
+   where moved objects are now, and "Alles zurückstellen"; the wheels' load on movable objects;
+   the rules of where things may stand. Test area and hills. Test script: place and remove each
+   shape, save and load, every vehicle over a wedge, a heavy object on the car, pushing light and
+   heavy ones; measurement with 60 objects on desktop and in the browser.
+2. **Ground types and rescue rules** for objects; objects on the minimap.
+3. **Hinge, floating, codes:** the hinge tool (seesaw, drawbridge), buoyancy so that foam and wood
+   float in the lake (rafts), share codes.
+4. **Own courses.**
 
 ## Open questions
 
 - In every level, or only in some (hills and test area), or in a new empty level ("Bauplatz")?
-- Free building, or parts that are earned (e.g. with treasures found)? Earning gives a goal, but
-  younger children may just want to build.
+- Free building, or shapes and materials that are earned (e.g. with treasures found)? Earning
+  gives a goal, but younger children may just want to build.
 - One park per level, or several saved parks to choose from?
-- Should there be ready-made example parks that players can load and change?
+- Should there be ready-made example parks that players can load and change (a seesaw, a bridge,
+  a wall to knock down), to show what is possible?
+- Are three materials enough, or also something in between, like rubber that bounces?
