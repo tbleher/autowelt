@@ -1,7 +1,9 @@
 # Concept: the building box ("Baukasten")
 
-Status: concept, 21 December 2026, second version. Nothing is built yet. Open questions are at
-the end.
+Status: concept, 21 December 2026, second version. Nothing is built yet.
+
+Decided with the user: only in the hills for now; free building, nothing to earn; objects may
+stand anywhere in the level; no example parks for now; a bouncy rubber material is wanted.
 
 ## Idea
 
@@ -27,14 +29,16 @@ What it must feel like for an 8-year-old on a tablet:
    physics stop, and the camera rises to a view from above at an angle, looking at the place in
    front of the car.
 2. **Look around.** One finger drags the view, two fingers zoom and turn it (mouse: drag,
-   wheel, right drag; keyboard: WASD/arrows, Q/E to turn). It stays within about 150 m of the
-   car, so the terrain and its collision are there.
+   wheel, right drag; keyboard: WASD/arrows, Q/E to turn). It may go anywhere in the level; a tap
+   on the map jumps the view there. The hills' terrain is solid everywhere (Terrain3D collision
+   mode "full"), not only near the car, so objects far away do not fall through it.
 3. **Choose a shape.** A row of large picture buttons at the bottom, with the German name below.
    The chosen shape follows the middle of the screen as a see-through preview: green where it may
    stand, red where not (see "Where things may stand").
 4. **Place it.** "Hinstellen" (or a tap on the preview). Then it is selected and shows handles:
-   - drag the object itself to move it over the ground (and onto other objects);
-   - a handle on each face to make it longer, wider or higher, snapping to 0.5 m;
+   - drag the object itself to move it over the ground (and onto other objects), snapping to
+     a 0.25 m grid, so that pieces meet and stack exactly;
+   - a handle on each face to make it longer, wider or higher, in steps of 0.25 m;
    - a ring to turn it, in 15° steps;
    - a handle to lift it, and one to tilt it, in 5° steps;
    - buttons for material, colour, "Fest" (fixed), copy and remove.
@@ -64,7 +68,10 @@ find their own way to lie when they fall.
 - The wedge is the important one for jumps. A tilted cuboid also makes a ramp, but its lower
   edge then sticks out above the ground and cars catch on it: in a test, cars got stuck on the end
   of a plank only 30 cm thick. A wedge lies flat on the ground.
-- Smallest size 0.3 m per side (thinner objects fall through others at speed), largest about 30 m.
+- Sizes in steps of 0.25 m, from 0.25 m to about 30 m. Heights matter most: the wheels are about
+  35 cm high, so 0.5 m steps were too coarse for ramps and kerbs, and four steps to the metre make
+  blocks add up evenly (0.75 m on 0.25 m is 1 m). Small, fast objects get continuous collision
+  detection, so that they do not pass through others.
 - Each shape is one simple collision shape (box, sphere, cylinder, convex hull for the wedge and
   half cylinder), so physics stays cheap and stable.
 
@@ -86,11 +93,17 @@ so that a big object is heavier than a small one of the same material. Children 
 | Foam | Schaumstoff | 50 kg/m³ | flies away when hit; a 1 m cube weighs 50 kg |
 | Wood | Holz | 500 kg/m³ | can be pushed; planks, crates |
 | Stone | Stein | 2500 kg/m³ | barely moves; a 1 m cube weighs as much as two cars |
+| Rubber | Gummi | 150 kg/m³ | bounces, like a hollow ball (solid rubber would be over a tonne per m³) |
 
 And a separate switch, **"Fest" (fixed)**: the object does not move at all, whatever its
 material. It is a static body then, not a very heavy one: very different masses touching each
 other make physics engines jitter or fling things away, and static bodies cost less. Ramps,
 bridges and tunnels are usually fixed; new objects are fixed by default, except spheres.
+
+Rubber bounces off the ground, other objects and the car's body. The car itself does not bounce
+when it drives onto rubber: its wheels are rays, which ignore how bouncy a surface is. For a
+trampoline, the car gets a push of its own when its wheels land on rubber, like a boost pad;
+tune it so that cars do not tip over.
 
 The colour is free (a palette of about twelve), and the material can also give its look
 (wood grain, stone), tinted by the colour.
@@ -118,10 +131,11 @@ Tried out in the test area (December 2026):
 - On the ground of any level and on other objects. Fixed objects may reach into the ground
   (useful for ramps); movable ones must not overlap anything when placed, or physics pushes them
   apart violently, so the preview turns red.
-- Not on the timed courses (their records would no longer be fair), not in the tunnel, not
-  outside the map. Placing in water is allowed only for fixed objects until movable ones can
+- Anywhere in the level, at as many places as players like. Not on the timed courses (their
+  records would no longer be fair), not in the tunnel, not outside the map. Placing in water is allowed only for fixed objects until movable ones can
   float (see "Later").
-- At most about 60 objects per level at first. The limit is shown ("23 / 60") and raised once
+- At most about 60 objects in the level at first, wherever they stand; resting objects sleep in
+  the physics engine and cost almost nothing, however far away. The limit is shown ("23 / 60") and raised once
   measured on the iPad.
 
 ## Saving
@@ -179,20 +193,18 @@ can try to beat the time (the ghost is not in the code, to keep it short).
 1. **First version:** build mode with camera; the five shapes with sizes, materials, colour and
    "Fest"; placing, moving, turning, lifting, tilting, removing, undo; saving per level, including
    where moved objects are now, and "Alles zurückstellen"; the wheels' load on movable objects;
-   the rules of where things may stand. Test area and hills. Test script: place and remove each
+   the rules of where things may stand. Hills only (the test area for automated tests). Test script: place and remove each
    shape, save and load, every vehicle over a wedge, a heavy object on the car, pushing light and
    heavy ones; measurement with 60 objects on desktop and in the browser.
 2. **Ground types and rescue rules** for objects; objects on the minimap.
-3. **Hinge, floating, codes:** the hinge tool (seesaw, drawbridge), buoyancy so that foam and wood
-   float in the lake (rafts), share codes.
+3. **Rubber trampoline, hinge, floating, codes:** the push for cars landing on rubber; the hinge
+   tool (seesaw, drawbridge); buoyancy so that foam, wood and rubber float in the lake (rafts);
+   share codes.
 4. **Own courses.**
 
 ## Open questions
 
-- In every level, or only in some (hills and test area), or in a new empty level ("Bauplatz")?
-- Free building, or shapes and materials that are earned (e.g. with treasures found)? Earning
-  gives a goal, but younger children may just want to build.
-- One park per level, or several saved parks to choose from?
-- Should there be ready-made example parks that players can load and change (a seesaw, a bridge,
-  a wall to knock down), to show what is possible?
-- Are three materials enough, or also something in between, like rubber that bounces?
+- One park per level, or several saved parks to choose from? With objects allowed anywhere, one
+  per level is the simple start.
+- More levels later (test area, circuit, a new empty "Bauplatz")?
+- Example parks, if players do not find out what is possible by themselves.
