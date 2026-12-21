@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" uid="uid://c88j3oj0lf6om" path="res://world/textures/rock023_alb_ht.png" id="1"]
+[ext_resource type="Texture2D" uid="uid://dabyathlpy04p" path="res://world/textures/rock023_nrm_rgh.png" id="2"]
+
+[resource]
+albedo_color = Color(1, 0.98, 0.94, 1)
+albedo_texture = ExtResource("1")
+roughness = 0.95
+normal_enabled = true
+normal_texture = ExtResource("2")
+uv1_scale = Vector3(0.2, 0.2, 0.2)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 2.0
+texture_filter = 5

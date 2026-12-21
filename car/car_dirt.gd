@@ -1,6 +1,6 @@
 class_name CarDirt
 extends Node
-## Vehicles get dirty on soft ground and clean again in water. The dirt is drawn over
+## Vehicles get dirty on soft ground and clean again in water or under a Waterfall. The dirt is drawn over
 ## the model (dirt.gdshader) and takes on the colour of the ground driven through.
 ## Each vehicle keeps its own dirt while another one is driven.
 
@@ -59,6 +59,12 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var speed := _car.linear_velocity.length()
+	var shower := 0.0
+	for fall: Waterfall in get_tree().get_nodes_in_group(Waterfall.GROUP):
+		shower = maxf(shower, fall.wash_rate * fall.shower(_car.global_position))
+	if shower > 0.0:
+		amount -= shower * delta
+		return
 	var added := 0.0
 	var added_color := Color(0, 0, 0, 0)
 	for wheel in _ground.wheels:

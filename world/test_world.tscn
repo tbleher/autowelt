@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://world/minimaps/test_world.png" id="map_picture"]
 [ext_resource type="Script" path="res://world/loop.gd" id="3"]
 [ext_resource type="Script" path="res://world/skate_ramp.gd" id="4"]
+[ext_resource type="Script" path="res://world/waterfall/waterfall.gd" id="5"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.25, 0.45, 0.75, 1)
@@ -272,3 +273,8 @@ flat = 16.0
 deck = 2.0
 suspension_boost = 1.5
 material = SubResource("concrete")
+
+[node name="Waterfall" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -110, 0, 60)
+script = ExtResource("5")
+back_depth = 16.0

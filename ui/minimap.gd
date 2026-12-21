@@ -21,7 +21,7 @@ extends Control
 ## Icons of places outside the map sit on its ring, half outside, this much smaller.
 @export_range(0.3, 1, 0.05) var edge_scale := 0.8
 
-enum Icon { BALL, TUNNEL, FLAG, LOOP }
+enum Icon { BALL, TUNNEL, FLAG, LOOP, WATERFALL }
 
 const RING_WIDTH := 3.0
 const CIRCLE_STEPS := 64
@@ -29,6 +29,7 @@ const NORTH_RADIUS := 10.0
 const DARK := Color(0.08, 0.1, 0.12)
 const CAR_COLOR := Color(1.0, 0.85, 0.15)
 const GHOST_COLOR := Color(0.35, 0.65, 1.0)
+const WATER := Color(0.2, 0.5, 0.85)
 const NORTH_COLOR := Color(0.85, 0.15, 0.12)
 ## A car pointing up or down this steeply, or upside down in the loop, has no
 ## useful direction: the map keeps the last one.
@@ -106,6 +107,8 @@ func show_level(level: Level, car: Car) -> void:
 			_add_place(node, Icon.TUNNEL)
 		elif node is Loop:
 			_add_place(node, Icon.LOOP)
+		elif node is Waterfall:
+			_add_place(node, Icon.WATERFALL)
 		elif node is GhostCar:
 			_ghosts.append(node)
 		elif node is LapGate and node.get_parent() is LapTimer \
@@ -233,6 +236,12 @@ func _draw_icon(on: Node2D, icon: Icon, color: Color) -> void:
 			# The road comes in, goes round once and leaves.
 			on.draw_arc(Vector2(0, -0.1) * r, r * 0.45, 0.0, TAU, 24, DARK, 1.8, true)
 			on.draw_line(Vector2(-0.75, 0.4) * r, Vector2(0.75, 0.4) * r, DARK, 1.8, true)
+		Icon.WATERFALL:
+			# A ledge with water falling from it into a pool.
+			on.draw_line(Vector2(-0.6, -0.45) * r, Vector2(0.6, -0.45) * r, DARK, 2.0, true)
+			for x: float in [-0.3, 0.0, 0.3]:
+				on.draw_line(Vector2(x, -0.4) * r, Vector2(x * 1.2, 0.35) * r, WATER, 1.5, true)
+			on.draw_line(Vector2(-0.6, 0.5) * r, Vector2(0.6, 0.5) * r, WATER, 1.5, true)
 		Icon.FLAG:
 			on.draw_line(Vector2(-0.35, 0.7) * r, Vector2(-0.35, -0.7) * r, DARK, 1.6, true)
 			on.draw_colored_polygon(PackedVector2Array([Vector2(-0.3, -0.7) * r,

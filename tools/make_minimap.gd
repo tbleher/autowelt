@@ -1,6 +1,6 @@
 extends SceneTree
 ## Draws the minimap pictures of levels from their own data: the terrain's height and
-## ground types, water, trees and tunnels, and the models below MeshGround nodes. In a
+## ground types, water, trees, tunnels and waterfalls, and the models below MeshGround nodes. In a
 ## level with neither, all meshes and CSG shapes, with the grid of grid.gdshader.
 ## Run it after changing the landscape, with the editor closed, then --import:
 ##   $G --headless --path . -s tools/make_minimap.gd -- hills_world circuit test_world
@@ -98,9 +98,11 @@ func _draw_level(level: Level) -> void:
 	if terrains.is_empty() and grounds.is_empty():
 		_draw_shapes(level)
 	_draw_trees(level)
-	for tunnel in level.find_children("*", "StaticBody3D", true, false):
-		if tunnel is Tunnel:
-			_draw_tunnel(tunnel)
+	for body in level.find_children("*", "StaticBody3D", true, false):
+		if body is Tunnel:
+			_draw_tunnel(body)
+		elif body is Waterfall:
+			_draw_waterfall(body)
 	if oversampling > 1:
 		_image.resize(pixels.x / oversampling, pixels.y / oversampling, Image.INTERPOLATE_LANCZOS)
 		_scale /= oversampling
@@ -185,7 +187,8 @@ func _draw_shapes(level: Level) -> void:
 	heights.fill(-INF)
 	var shapes: Array = []  # [place, mesh, material override]
 	for node: MeshInstance3D in level.find_children("*", "MeshInstance3D", true, false):
-		if node.mesh:
+		# Waterfalls are drawn on their own.
+		if node.mesh and not node.get_parent() is Waterfall:
 			shapes.append([node.global_transform, node.mesh, node.material_override])
 	for node: CSGShape3D in level.find_children("*", "CSGShape3D", true, false):
 		if node.is_root_shape():
@@ -307,6 +310,31 @@ func _draw_tunnel(tunnel: Tunnel) -> void:
 				_image.set_pixel(x, y, GROUND_COLORS[WheelGround.Ground.ASPHALT])
 			elif not wall:
 				_image.set_pixel(x, y, _image.get_pixel(x, y).lerp(GROUND_COLORS[WheelGround.Ground.ASPHALT], 0.45))
+
+
+## The rock with its overhang, the stream on top and the water falling into the bay.
+func _draw_waterfall(fall: Waterfall) -> void:
+	var inverse := fall.global_transform.affine_inverse()
+	var light := LIGHT.normalized()
+	var reach := fall.width / 2.0 + fall.bay_depth + maxf(fall.stream_length, fall.back_depth)
+	var low := _to_picture(fall.global_position - Vector3(reach, 0, reach)).floor().max(Vector2.ZERO)
+	var high := _to_picture(fall.global_position + Vector3(reach, 0, reach)).ceil().min(Vector2(_image.get_size()))
+	for y in range(int(low.y), int(high.y)):
+		for x in range(int(low.x), int(high.x)):
+			var place := _to_world(Vector2(x + 0.5, y + 0.5))
+			var at := inverse * Vector3(place.x, fall.global_position.y, place.y)
+			if absf(at.x) > fall.width / 2.0:
+				continue
+			var lip := fall.lip(at.x)
+			var behind := at.z > -fall.back_depth if fall.back_depth > 0.0 else fall.distance_from_face(at.x, at.z) > -3.0
+			var stream := absf(at.x) < fall.fall_width / 2.0 and at.z > -fall.stream_length
+			if absf(at.x) < fall.fall_width / 2.0 and at.z >= lip and at.z < fall.landing() + 0.5:
+				_image.set_pixel(x, y, SHALLOW.lerp(Color.WHITE, 0.55))
+			elif at.z < lip and stream:
+				_image.set_pixel(x, y, SHALLOW)
+			elif at.z < lip and behind:
+				var shade := clampf(1.0 + (Vector3(0, 1, 0).dot(light) - light.y) * SHADING, 0.45, 1.3)
+				_image.set_pixel(x, y, GROUND_COLORS[WheelGround.Ground.ROCK] * shade)
 
 
 func _to_picture(place: Vector3) -> Vector2:

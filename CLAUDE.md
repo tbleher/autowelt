@@ -46,6 +46,7 @@ changed, update it in the same commit.
 - `world/ball/ball.tscn`: the ball to kick around; place it one `radius` above
   the ground; set that instead of scaling.
 - `world/tunnel/`: the road tunnel through the ridge east of the ball in the hills.
+- `world/waterfall/`: the waterfall at the lake in the hills; it washes cars.
 - `world/lake/water.tscn`: reusable water surface; set its `size`, do not scale it.
 - `car/`: car scene, scripts, sounds, particles. `car/model/`: Kenney models.
 - `nature/`: trees; `nature/animals/`: animals and their herds.
@@ -84,7 +85,7 @@ changed, update it in the same commit.
   handling. Inertia, brakes and suspension force scale with the mass.
 - Body lean is only visual (`CarModel`); real lean would let vehicles tip over.
 - `CarDirt` makes vehicles dirty on soft ground (rate and colour per ground, more when fast or
-  sliding) and washes them in water. `dirt.gdshader` draws it as `material_overlay` on the model,
+  sliding) and washes them in water and under a `Waterfall`. `dirt.gdshader` draws it as `material_overlay` on the model,
   calculated in the car's space so that it sticks: low parts, the rear and behind the wheels first.
   Not drawn at all while clean; 0.2 ms on the UHD 630 when fully dirty. Each vehicle keeps its dirt;
   the ghost car takes none. Dirt road: noticeable after 30 s, fully dirty after 2 minutes; the lake
@@ -156,14 +157,14 @@ changed, update it in the same commit.
 
 ### Minimap (`ui/minimap.gd`)
 - A picture per level drawn beforehand, not a second camera, which would draw the world twice.
-  `tools/make_minimap.gd` draws it without a GPU from the terrain, trees, water and tunnels, or
+  `tools/make_minimap.gd` draws it without a GPU from the terrain, trees, water, tunnels and waterfalls, or
   from the models below `MeshGround`, or from plain meshes and CSG shapes (test area). **Run it again after changing a level's landscape**, then
   `--import`. Grounds have the same colours in all levels.
 - `Level.map_picture` and `map_area` connect it to the level. Levels without a picture have no
   map; so far those of the web build have one. A new level also goes into the tool's `LEVELS`.
 - North is -Z. The map turns with the car (`turn_with_car`) and shows more at speed. In the loop
   or on a wall it keeps its direction.
-- Ball, tunnel, loop, starts of the downhills and ghost car come from the running level; all but the
+- Ball, tunnel, waterfall, loop, starts of the downhills and ghost car come from the running level; all but the
   ghost sit on the ring, half outside the map, when they are beyond it.
 - It takes no input, so it cannot get in the way of the steering stick.
 - Measured: GPU time too small to see. The script's time matters more in browsers, so the
@@ -357,6 +358,25 @@ changed, update it in the same commit.
   daylight itself; the arch casts a shadow to keep the sun off the cars.
 - The roof of an entrance dives into the ground; an exposed edge there caught cars.
 
+### Waterfall (`world/waterfall/`, north-east shore of the lake in the hills)
+- `Waterfall` is built in code from its settings, like the tunnel: a rocky bay whose lip
+  overhangs, so that cars drive behind the water, the curtain, a stream on top, foam, spray and
+  a sound loop (`tools/make_waterfall_sound.py`). The rock uses the terrain's rock texture,
+  which the web build already carries; its normal map draws dark stripes in the browser's
+  renderer, so it is left out there.
+- Washing: `CarDirt` asks each waterfall how much of the car stands in the falling water
+  (`shower`, from the car's middle as a circle). Fully dirty becomes clean in 2 s standing
+  under it; one drive through at 10 km/h takes off about 70 %. No dirt is added meanwhile.
+  The room behind the water stays dry.
+- In the hills `tools/shape_waterfall.gd` shapes the terrain (editor closed): level with the top
+  behind the rock, the bay floor 0.4 m above the lake, a pool with gentle slopes where the water
+  lands (a steep edge stopped cars dead), mud on the way in. It blends into the ground it finds,
+  so take the region out of git before running it again. Without terrain (test area),
+  `back_depth` builds the hill behind the rock.
+- The rock's foot stands half a metre in front of its line and the ground's step lies behind
+  that, so the terrain never shows through the face.
+- Measured looking at it from 22 m: 0.4 ms GPU on the UHD 630, 0.3 ms in the browser's renderer.
+
 ### Mountain (south-east of the hills)
 - Part of the terrain: an asphalt road with hairpins (625 m, up to 15 %) from the snowfield
   to the summit at 92 m, and an ice run (500 m, about 15 degrees, banked like a bobsleigh
@@ -471,6 +491,9 @@ styles (careful, keyboard, too fast, gas held, braking in bends) and counts spin
 exits per vehicle and gate. `name=value` sets a `WheelGrip` setting, to compare before changing it.
 
 `tools/dirt_test.gd` checks that cars get dirty on dirt, keep it per vehicle and are washed in the lake.
+`tools/waterfall_test.gd` drives every vehicle behind the water in the hills and the test area
+(it must stay dirty and get through), a dirty car through the water from the pool, and washes one
+standing under it.
 
 `tools/server/test_report.py` tests the script for error reports. With
 `tools/server/dev_server.py build 8060 reports.mbox` running, `$G --headless --path . -s tools/report_test.gd`
