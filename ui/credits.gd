@@ -23,7 +23,7 @@ const ENTRIES := [
 	["Großstadt: Downtown City MegaKit", "Quaternius", "https://quaternius.com/packs/downtowncitymegakit.html", "CC0 1.0", "Texturen verkleinert, Fensterglas weggelassen", "res://world/megacity"],
 	["Tiere: Ultimate Animated Animal Pack", "Quaternius", "https://quaternius.com/packs/ultimateanimatedanimals.html", "CC0 1.0", "Unbenutzte Animationen entfernt, Oberflächen matt", "res://nature/animals"],
 	["Eisbär: aus dem Wolf des Ultimate Animated Animal Pack", "Quaternius", "https://quaternius.com/packs/ultimateanimatedanimals.html", "CC0 1.0", "Umgeformt und umgefärbt, neue Ohren und neuer Schwanz, Angriff ergänzt", "res://nature/animals"],
-	["Schaf: LowPoly Animated Animals", "Quaternius", "https://quaternius.itch.io/lowpoly-animated-animals", "CC0 1.0", "Gehen, Galopp und Grasen ergänzt, Oberflächen matt", "res://nature/animals"],
+	["Schaf und Schwein: LowPoly Animated Animals", "Quaternius", "https://quaternius.itch.io/lowpoly-animated-animals", "CC0 1.0", "Gehen, Galopp oder Trab und Grasen ergänzt, Oberflächen matt", "res://nature/animals"],
 	["Bodentexturen", "ambientCG", "https://ambientcg.com", "CC0 1.0", "Für Terrain3D zusammengefasst, Erde und Eis umgefärbt", "res://world/textures"],
 	["Tunnel: Stein- und Betontexturen von Poly Haven", "Rob Tuytel, Dario Barresi, Charlotte Baglioni", "https://polyhaven.com/a/castle_wall_slates", "CC0 1.0", "Umgewandelt und verkleinert", "res://world/tunnel"],
 	["Motorgeräusch: „car engine revving up to 7000 rpm (Rover 216 GSi)“", "Tomlija (Matt), aufgenommen von Nata", "https://freesound.org/people/Tomlija/sounds/106553/", "CC BY 3.0", "In Schleifen mit fester Drehzahl geschnitten, Lautstärke angeglichen", "res://car/engine"],
@@ -36,6 +36,7 @@ const ENTRIES := [
 	["Wolf: „Wolf howls“", "U.S. Fish and Wildlife Service", "https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg", "Gemeinfrei", "Geschnitten, Lautstärke angeglichen", "res://nature/animals"],
 	["Eisbär: „Grizzly Bears Roar“ (Yellowstone-Nationalpark)", "NPS & MSU Acoustic Atlas / Jennifer Jerrett", "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bears_Roar_-_001.mp3", "Gemeinfrei", "Geschnitten, Lautstärke angeglichen", "res://nature/animals"],
 	["Hund: „Dog barking“", "Brandon Morris, eingestellt von HaelDB", "https://opengameart.org/content/dog-barking-mono", "CC0 1.0", "Geschnitten, Lautstärke angeglichen", "res://nature/animals"],
+	["Schaf: „Sheep bleat“", "Eviatar Bach", "https://commons.wikimedia.org/wiki/File:Sheep_bleat.ogg", "CC0 1.0", "Lautstärke angeglichen, ausgeblendet", "res://nature/animals"],
 ]
 
 const TERRAIN_COPYRIGHT := "Copyright (c) 2023-2026 Cory Petkovsek, Roope Palmroos, and Contributors."

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AnimalSpec" format=3]
+
+[ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://nature/animals/models/pig.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+model_scale = 0.2
+reaction = 0
+reaction_distance = 14.0
+walk_speed = 0.7
+run_speed = 3.7
+walk_stride = 2.25
+run_stride = 9.85

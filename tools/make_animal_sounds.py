@@ -1,6 +1,8 @@
 """Cuts the recordings listed in CREDITS.md into single animal calls.
 
-Usage: python3 tools/make_animal_sounds.py <folder with the downloaded files>
+Usage: python3 tools/make_animal_sounds.py <folder with the downloaded files> [names]
+
+With names (such as sheep), only those calls are made.
 
 Needs ffmpeg and NumPy. Calls are found by their loudness or cut at given times,
 made equally loud, faded at both ends and saved as mono Ogg Vorbis.
@@ -29,6 +31,7 @@ CALLS = {
     "wolf": ("Wolf_howls", [(0.0, 7.4), (13.2, 19.8)], 0.8),
     "fox": ("Bellender_Fuchs", -40.0, 0.03),
     "stag": ("Hirsch_roehrt", -41.0, 0.1),
+    "sheep": ("Sheep_bleat", [(0.0, 0.5)], 0.03),
     "bear": ("Yellowstone_sound_library_-_Grizzly_Bears_Roar", [(1.0, 3.3), (2.9, 5.6), (5.4, 8.8)], 0.3),
 }
 
@@ -55,6 +58,8 @@ def find_calls(samples, threshold):
 
 TARGET.mkdir(parents=True, exist_ok=True)
 for name, (start, cuts, fade) in CALLS.items():
+    if len(sys.argv) > 2 and name not in sys.argv[2:]:
+        continue
     source = next(p for p in pathlib.Path(sys.argv[1]).iterdir() if p.name.startswith(start))
     samples = read(source)
     if not isinstance(cuts, list):

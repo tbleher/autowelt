@@ -1,6 +1,7 @@
 extends SceneTree
 ## Tests the dirt on the cars: it builds up on dirt (test area), stays with its vehicle,
-## is not copied to the ghost car, and is washed off in the lake of the hills.
+## is not copied to the ghost car, is washed off in the lake of the hills and comes back
+## in the pigs' muddy wallow.
 ## Run it like the drive test.
 
 var car: Car
@@ -68,6 +69,22 @@ func _run() -> void:
 	_check("washed in the lake", dirt.amount <= 0.1 and time > 3.0, "%.2f after %.1f s" % [dirt.amount, time])
 	await create_timer(0.1).timeout
 	_check("no dirt drawn when clean", dirt.amount > 0.005 or _overlaid() == 0, "")
+
+	# Through the pigs' wallow, which is muddy: it dirties instead of washing.
+	var wallow: Water = current_scene.find_children("PigWallow", "", true, false)[0]
+	dirt.amount = 0.0
+	car._place_at(Transform3D(Basis(Vector3.UP, PI / 2), wallow.global_position + Vector3(-12, 0.6, 0)))
+	var muddy_time := 0.0
+	var was_in := false
+	while muddy_time < 8.0:
+		await physics_frame
+		muddy_time += 1.0 / 60.0
+		was_in = was_in or (car.water_depth > 0.0 and car.water_muddy)
+		Input.action_press("accelerate")
+	Input.action_release("accelerate")
+	_check("dirty after the muddy wallow", was_in and dirt.amount > 0.05 and not car.water_muddy,
+			"%.2f, went in: %s, now %.1f m from its middle, %s" % [dirt.amount, was_in,
+			car.global_position.distance_to(wallow.global_position), car.water_muddy])
 
 	print("FAIL dirt" if failed else "PASS dirt")
 	quit()

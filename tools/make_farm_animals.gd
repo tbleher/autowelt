@@ -1,23 +1,37 @@
 extends SceneTree
-## Makes nature/animals/models/sheep.glb from the sheep of Quaternius' "LowPoly Animated
+## Makes the sheep and the pig in nature/animals/models/ from Quaternius' "LowPoly Animated
 ## Animals" (CC0, https://quaternius.itch.io/lowpoly-animated-animals):
-##   $G --headless --path . -s tools/make_sheep.gd -- <folder of the pack>/FBX/Sheep.fbx
-## Then --import. The model comes with "Idle" and "Jump" only; the walk, the gallop and the
+##   $G --headless --path . -s tools/make_farm_animals.gd -- <folder of the pack> [sheep] [pig]
+## Then --import. The models come with "Idle" and "Jump" only; the walk, the gallop and the
 ## grazing are added here by turning the bones, and the materials become matt.
 ## The hooves hang on bones of their own (targets for Blender's IK), which follow the legs.
 
-const OUT := "res://nature/animals/models/sheep.glb"
+const FOLDER := "res://nature/animals/models"
 const FPS := 30.0
 const LEGS: PackedStringArray = ["FrontLeg.L", "FrontLeg.R", "BackLeg.L", "BackLeg.R"]
 
-## Seconds per step cycle, how far the upper legs swing forwards and back, the share
-## of the cycle a hoof is on the ground, how far the knees bend while a leg swings, the
-## body's bobbing, its pitching (gallop) and when each leg starts (left hind leg first).
-const GAITS := {
-	"Walk": {"time": 1.0, "swing": 17.0, "stance": 0.65, "knee": 38.0, "bob": 0.05, "pitch": 0.0,
-			"start": {"BackLeg.L": 0.0, "FrontLeg.L": 0.25, "BackLeg.R": 0.5, "FrontLeg.R": 0.75}},
-	"Gallop": {"time": 0.45, "swing": 30.0, "stance": 0.38, "knee": 60.0, "bob": 0.12, "pitch": 6.0,
-			"start": {"BackLeg.L": 0.0, "BackLeg.R": 0.08, "FrontLeg.L": 0.48, "FrontLeg.R": 0.56}},
+## Per gait: seconds per step cycle, how far the upper legs swing forwards and back, the
+## share of the cycle a hoof is on the ground, how far the knees bend while a leg swings,
+## the body's bobbing, its pitching and when each leg starts (left hind leg first).
+## "Gallop" is what the game plays when an animal runs; the pig trots.
+## "graze": the turns of the bones while eating, in degrees.
+const ANIMALS := {
+	"sheep": {
+		"file": "Sheep.fbx",
+		"Walk": {"time": 1.0, "swing": 17.0, "stance": 0.65, "knee": 38.0, "bob": 0.05, "pitch": 0.0,
+				"start": {"BackLeg.L": 0.0, "FrontLeg.L": 0.25, "BackLeg.R": 0.5, "FrontLeg.R": 0.75}},
+		"Gallop": {"time": 0.45, "swing": 30.0, "stance": 0.38, "knee": 60.0, "bob": 0.12, "pitch": 6.0,
+				"start": {"BackLeg.L": 0.0, "BackLeg.R": 0.08, "FrontLeg.L": 0.48, "FrontLeg.R": 0.56}},
+		"graze": {"Shoulders": 40.0, "Neck": 50.0, "Head": -30.0},
+	},
+	"pig": {
+		"file": "Pig.fbx",
+		"Walk": {"time": 0.8, "swing": 16.0, "stance": 0.65, "knee": 35.0, "bob": 0.05, "pitch": 0.0,
+				"start": {"BackLeg.L": 0.0, "FrontLeg.L": 0.25, "BackLeg.R": 0.5, "FrontLeg.R": 0.75}},
+		"Gallop": {"time": 0.42, "swing": 26.0, "stance": 0.45, "knee": 50.0, "bob": 0.08, "pitch": 2.0,
+				"start": {"BackLeg.L": 0.0, "FrontLeg.R": 0.0, "BackLeg.R": 0.5, "FrontLeg.L": 0.5}},
+		"graze": {"Shoulders": 10.0, "Neck": 20.0, "Head": 10.0},
+	},
 }
 
 var _skeleton: Skeleton3D
@@ -29,18 +43,27 @@ var _track_prefix := ""
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.is_empty():
-		push_error("Give the path of Sheep.fbx")
+		push_error("Give the folder of the pack")
 		quit(1)
 		return
+	var names := args.slice(1) if args.size() > 1 else PackedStringArray(ANIMALS.keys())
+	for animal in names:
+		if animal not in ANIMALS or not _make(args[0].path_join("FBX").path_join(ANIMALS[animal].file),
+				ANIMALS[animal], FOLDER.path_join(animal + ".glb")):
+			push_error("Cannot make " + animal)
+			quit(1)
+			return
+	quit()
+
+
+func _make(source: String, settings: Dictionary, out: String) -> bool:
 	var document := FBXDocument.new()
 	var state := FBXState.new()
-	if document.append_from_file(args[0], state) != OK:
-		push_error("Cannot read " + args[0])
-		quit(1)
-		return
+	if document.append_from_file(source, state) != OK:
+		return false
 	var scene := document.generate_scene(state)
-	root.add_child(scene)
 	_skeleton = scene.find_children("*", "Skeleton3D", true, false)[0]
+	_to_model = Transform3D()
 	var node: Node3D = _skeleton
 	while node != scene:
 		_to_model = node.transform * _to_model
@@ -54,10 +77,11 @@ func _initialize() -> void:
 		# "Armature|Idle" -> "Idle"; the jump is not used.
 		if String(old).ends_with("Idle"):
 			library.add_animation(&"Idle", animation)
-	for gait: String in GAITS:
-		library.add_animation(gait, _make_gait(GAITS[gait]))
-		print("%s: the hooves move at %.2f m/s (walk_stride / run_stride)" % [gait, _stride(GAITS[gait])])
-	library.add_animation(&"Eating", _make_eating())
+	for gait: String in ["Walk", "Gallop"]:
+		library.add_animation(gait, _make_gait(settings[gait]))
+		print("%s %s: the hooves move at %.2f m/s (walk_stride / run_stride)" % [
+				out.get_file(), gait, _stride(settings[gait])])
+	library.add_animation(&"Eating", _make_eating(settings.graze))
 
 	for mesh: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		for surface in mesh.mesh.get_surface_count():
@@ -68,12 +92,11 @@ func _initialize() -> void:
 	_skeleton.reset_bone_poses()
 	var gltf := GLTFDocument.new()
 	var out_state := GLTFState.new()
-	if gltf.append_from_scene(scene, out_state) != OK or gltf.write_to_filesystem(out_state, OUT) != OK:
-		push_error("Cannot write " + OUT)
-		quit(1)
-		return
-	print("Saved ", OUT)
-	quit()
+	var saved := gltf.append_from_scene(scene, out_state) == OK and gltf.write_to_filesystem(out_state, out) == OK
+	scene.free()
+	if saved:
+		print("Saved ", out)
+	return saved
 
 
 ## Global poses of all bones for these turns (around the animal's left-right axis, X)
@@ -144,14 +167,16 @@ func _make_gait(gait: Dictionary) -> Animation:
 	return animation
 
 
-func _make_eating() -> Animation:
+func _make_eating(turns: Dictionary) -> Animation:
 	var animation := Animation.new()
 	animation.length = 2.0
 	animation.loop_mode = Animation.LOOP_LINEAR
 	for frame in 61:
 		var t := frame / 30.0
 		var chew := sin(TAU * t * 2.0) * 3.0
-		_key(animation, t, _pose({"Shoulders": 40.0, "Neck": 50.0, "Head": -30.0 + chew}, {}))
+		var now := turns.duplicate()
+		now["Head"] += chew
+		_key(animation, t, _pose(now, {}))
 	return animation
 
 

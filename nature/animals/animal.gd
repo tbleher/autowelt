@@ -73,6 +73,15 @@ func _ready() -> void:
 	_start_grazing()
 	_player.seek(randf() * _player.current_animation_length)
 	var ground := _find_ground(global_position)
+	# Never start in water, which animals do not walk out of.
+	for attempt in 30:
+		if not ground or not ground.wet:
+			break
+		var angle := randf() * TAU
+		var place := home + Vector3(cos(angle), 0.0, sin(angle)) * roam_radius * randf()
+		ground = _find_ground(place)
+		if ground:
+			global_position = place
 	if ground:
 		global_position.y = ground.height
 		_up = ground.normal

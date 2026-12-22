@@ -142,6 +142,8 @@ func _draw_terrain(data: Terrain3DData, areas: Array[Node]) -> void:
 				var depth := lake.global_position.y - height
 				if depth > 0.0 and Rect2(middle - lake.size / 2.0, lake.size).has_point(place):
 					color = SHALLOW.lerp(DEEP, clampf(depth / 4.0, 0.0, 1.0))
+					if lake.muddy:
+						color = lake.shallow_color.lerp(lake.deep_color, 0.5)
 			_image.set_pixel(x, y, Color(color, 1.0).clamp())
 
 

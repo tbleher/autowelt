@@ -5,9 +5,11 @@ render_mode cull_disabled, shadows_disabled, specular_schlick_ggx;
 uniform vec3 shallow_color : source_color = vec3(0.16, 0.42, 0.42);
 uniform vec3 deep_color : source_color = vec3(0.02, 0.11, 0.17);
 // Water depth in metres at which the ground is no longer visible.
-uniform float visible_depth : hint_range(0.5, 10.0) = 2.6;
+uniform float visible_depth : hint_range(0.1, 10.0) = 2.6;
 uniform float foam_width : hint_range(0.0, 1.0) = 0.16;
 uniform float wave_strength : hint_range(0.0, 1.0) = 0.22;
+// Calm water mirrors the sky; muddy water hardly does.
+uniform float roughness : hint_range(0.0, 1.0) = 0.08;
 uniform sampler2D waves : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 
@@ -37,6 +39,6 @@ void fragment() {
 	float foam = 1.0 - smoothstep(0.0, foam_width * (0.7 + (a.x + b.y) * 0.6), below);
 	ALBEDO = mix(mix(shallow_color, deep_color, murk), vec3(0.85), foam * 0.6);
 	ALPHA = clamp(max(mix(0.25, 0.93, murk) + fresnel * 0.5, foam * 0.55), 0.0, 1.0) * smoothstep(0.0, 0.03, below);
-	ROUGHNESS = mix(0.08, 0.7, foam);
+	ROUGHNESS = mix(roughness, 0.7, foam);
 	SPECULAR = 0.6;
 }

@@ -63,6 +63,8 @@ var handbrake_on := false
 
 ## Depth of the car's wheels below the water surface, set by the water.
 var water_depth := 0.0
+## Whether that water is muddy, which dirties the car instead of washing it.
+var water_muddy := false
 
 ## Average grip of the wheels compared with dirt, set by WheelGrip.
 var ground_grip := 1.0
@@ -143,6 +145,7 @@ func enter_world(world: Node3D, start: Transform3D) -> void:
 	_landing_marks.enter_world(world)
 	# The old water is gone and can no longer tell that the car has left it.
 	water_depth = 0.0
+	water_muddy = false
 	_sunk_time = 0.0
 	_trail.clear(start)
 	_place_at(start)

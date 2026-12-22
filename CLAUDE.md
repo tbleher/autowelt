@@ -48,7 +48,8 @@ changed, update it in the same commit.
 - `world/tunnel/`: the road tunnel through the ridge east of the ball in the hills.
 - `world/waterfall/`: the waterfall at the lake in the hills; it washes cars.
 - `world/building/`: what players build (`Building`, `BuiltObject`, `BuildMode`).
-- `world/lake/water.tscn`: reusable water surface; set its `size`, do not scale it.
+- `world/lake/water.tscn`: reusable water surface; set its `size`, do not scale it. Its colours,
+  roughness and `muddy` make a puddle of it.
 - `car/`: car scene, scripts, sounds, particles. `car/model/`: Kenney models.
 - `nature/`: trees; `nature/animals/`: animals and their herds.
 - `camera/`, `ui/`: follow camera and HUD.
@@ -343,10 +344,16 @@ changed, update it in the same commit.
   (no free bear matched the style). Only the surface is changed, so the wolf's animations fit;
   change the numbers there, not the model. They do not graze (`AnimalSpec.grazes`) and charge only when a car is very close. A kind
   that charges needs an `Attack_Headbutt` animation, or it gallops on the spot afterwards.
-- The sheep (five, in the empty north-east corner of the hills) come from another Quaternius pack
-  that has only "Idle" and "Jump": `tools/make_sheep.gd` adds walk, gallop and grazing by turning
-  the bones; their hooves hang on IK bones of their own, which the tool moves with the legs. An
-  animation a model lacks falls back to "Idle". They are silent for now: no free bleating was found yet.
+- Sheep (five, in the empty north-east corner of the hills) and pigs (four, at their wallow in the
+  flat valley north of the middle) come from another Quaternius pack that has only "Idle" and "Jump":
+  `tools/make_farm_animals.gd` adds walk, gallop (the pig trots) and grazing by turning the bones;
+  their hooves hang on IK bones of their own, which the tool moves with the legs. An animation a
+  model lacks falls back to "Idle". The pigs are silent for now: no free grunting was found yet.
+- Animals avoid water deeper than a hand and cannot walk out of it, so one that would start
+  in water is put on a dry place of its herd's area instead.
+- The pigs' wallow is a shallow basin dug into the valley floor (0.5 m deep, below the floor all
+  round, so it cannot spill) with a `Water` that is `muddy`: brown, matt, and it dirties cars like
+  mud instead of washing them. Cars slow to about 7 km/h in it and get out.
 - Animals further than 130 m from the car are paused; beyond 45 m they move only every
   third physics step. They were more than half of the physics time.
 
@@ -569,7 +576,8 @@ both timers get along.
 styles (careful, keyboard, too fast, gas held, braking in bends) and counts spins, time backwards and
 exits per vehicle and gate. `name=value` sets a `WheelGrip` setting, to compare before changing it.
 
-`tools/dirt_test.gd` checks that cars get dirty on dirt, keep it per vehicle and are washed in the lake.
+`tools/dirt_test.gd` checks that cars get dirty on dirt, keep it per vehicle, are washed in the lake
+and get dirty again in the pigs' muddy wallow.
 `tools/waterfall_test.gd` drives every vehicle behind the water in the hills and the test area
 (it must stay dirty and get through), a dirty car through the water from the pool, and washes one
 standing under it.

@@ -1,6 +1,6 @@
 class_name CarDirt
 extends Node
-## Vehicles get dirty on soft ground and clean again in water or under a Waterfall. The dirt is drawn over
+## Vehicles get dirty on soft ground and in muddy water, and clean again in water or under a Waterfall. The dirt is drawn over
 ## the model (dirt.gdshader) and takes on the colour of the ground driven through.
 ## Each vehicle keeps its own dirt while another one is driven.
 
@@ -67,6 +67,10 @@ func _physics_process(delta: float) -> void:
 		return
 	var added := 0.0
 	var added_color := Color(0, 0, 0, 0)
+	if _car.water_depth > 0.0 and _car.water_muddy:
+		# Splashing through brown water: like mud, even when standing.
+		added = rates.get(WheelGround.Ground.MUD, 0.0) * (0.3 + clampf(speed / 8.3, 0.0, 2.0)) * delta
+		added_color = colors.get(WheelGround.Ground.MUD, color) * added
 	for wheel in _ground.wheels:
 		if not wheel.touching or wheel.water_depth > 0.0:
 			continue
@@ -81,7 +85,7 @@ func _physics_process(delta: float) -> void:
 		# Fresh dirt counts more for the colour than its share, so the colour changes visibly.
 		color = color.lerp(added_color / added, clampf(added / maxf(amount, 0.05) * 2.0, 0.0, 1.0))
 		amount += added * (1.0 - amount * 0.5)
-	if _car.water_depth > 0.0:
+	if _car.water_depth > 0.0 and not _car.water_muddy:
 		var depth := clampf(_car.water_depth / 0.8, 0.2, 1.0)
 		amount -= wash_rate * depth * (0.3 + 0.7 * clampf(speed / 2.8, 0.0, 1.0)) * delta
 
