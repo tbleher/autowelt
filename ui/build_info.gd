@@ -46,6 +46,8 @@ static func get_report(game: Game, car: Car, frame_times: PackedFloat32Array,
 		lines.append("Bedienelemente vergrößert: %.2f-fach" % viewport.content_scale_factor)
 	if game and game.get_level_index() >= 0:
 		lines.append("Strecke: " + game.get_level_name(game.get_level_index()))
+	if game:
+		lines.append("Tageszeit: " + game.time_of_day.get_name_shown())
 	if car:
 		var p := car.global_position
 		lines.append("Fahrzeug: %s bei (%d, %d, %d)" % [car.spec.display_name, p.x, p.y, p.z])

@@ -47,6 +47,7 @@ changed, update it in the same commit.
   the ground; set that instead of scaling.
 - `world/tunnel/`: the road tunnel through the ridge east of the ball in the hills.
 - `world/waterfall/`: the waterfall at the lake in the hills; it washes cars.
+- `world/time_of_day.gd`: morning, noon, evening or night for every level.
 - `world/building/`: what players build (`Building`, `BuiltObject`, `BuildMode`).
 - `world/lake/water.tscn`: reusable water surface; set its `size`, do not scale it. Its colours,
   roughness and `muddy` make a puddle of it.
@@ -520,6 +521,24 @@ changed, update it in the same commit.
   limit), which gives sharp ridges and gullies; plain noise looked too round. They
   also keep the car in the world: after changing them, drive at them at full speed.
   Snow is painted by height and slope; the rest there uses the autoshader.
+
+### Time of day (`world/time_of_day.gd`)
+- Chosen in the menu (Morgen, Mittag, Abend, Nacht), kept in `user://settings.cfg`; tests and tools
+  always run at noon. `Game.time_of_day` applies it to each level after loading.
+- A level is set up in the editor as it looks at noon: its sun and sky are the noon look, and
+  `TimeOfDay.KEYS` gives the other hours (sun height, light colour and strength relative to the
+  level's own, sky colours, ambient light, stars), blended in between. So every level, also the
+  desktop-only ones, works without its own settings. The sun turns with the hour: east in the
+  morning, west in the evening; at night the same light is blue moonlight from high in the other sky.
+- It works on copies of the level's environment and sky: the scene's own resources are shared with
+  the next visit, which would otherwise begin at the last time chosen.
+- Stars are a panorama drawn once at start, shown through the sky's `sky_cover`.
+- What lights itself is dimmed by `get_brightness()`: the tunnel's daylight (`Tunnel.set_daylight`)
+  and the unshaded dust, spray and landing particles, whose shared materials are tinted once.
+- Browser (Compatibility): a low sun's disc showed as a dark brown blob, so it draws none there
+  outside noon, and the darker times get 30 % more ambient light.
+- Night is kept bright enough to drive without headlights. Vehicle lights and sleeping animals
+  are the next steps (`docs/ideas.md`).
 
 ### Physics layers
 - 1 ground, 2 trees, 3 traffic, 4 ball, 5 tree crowns (only for the ball), 6 built objects (only for

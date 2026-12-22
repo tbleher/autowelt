@@ -37,6 +37,8 @@ signal level_changed(level: Level)
 var _finger_screen := false
 var _busy := false
 var _resolution := AdaptiveResolution.new()
+## The light of the levels: morning, noon, evening or night, as the player chose.
+var time_of_day := TimeOfDay.new()
 
 @onready var _world: Node3D = $World
 @onready var _car: Car = $Car
@@ -47,6 +49,7 @@ func _ready() -> void:
 	if OS.has_feature("lite"):
 		levels = lite_levels
 	add_child(_resolution)
+	add_child(time_of_day)
 	# Not DisplayServer.is_touchscreen_available(): it is also true while the mouse is turned
 	# into touches (touch controls, build mode), even on a desktop.
 	if OS.has_feature("web"):
@@ -118,6 +121,7 @@ func _enter_world() -> void:
 	_car.enter_world(_world, level.get_start() if level else _car.global_transform)
 	_camera.snap()
 	_resolution.restart()
+	time_of_day.enter_level(_world)
 	var index := get_level_index()
 	if level and index >= 0 and get_level_name(index) != level.display_name:
 		push_warning("Game.level_names does not match the display_name of " + levels[index])

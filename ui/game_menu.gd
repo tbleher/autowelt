@@ -263,6 +263,13 @@ func _fill_main() -> void:
 			grid.add_child(button)
 			if i == maxi(current, 0):
 				button.grab_focus.call_deferred()
+		_content.add_child(_make_heading("Tageszeit"))
+		var times := _make_grid(4)
+		for choice in TimeOfDay.CHOICES:
+			var button := _make_button(choice[0], _choose_time.bind(choice[1]))
+			if is_equal_approx(_game.time_of_day.hour, choice[1]):
+				button.add_theme_stylebox_override("normal", _make_box(Color(0.16, 0.36, 0.6)))
+			times.add_child(button)
 	_content.add_child(_make_heading("Mehr"))
 	var more := _make_grid(3)
 	more.add_child(_make_button("Über das Spiel", _show_page.bind(Page.CREDITS)))
@@ -376,6 +383,12 @@ func _on_report_finished(problem: String) -> void:
 		_report_status = problem
 	if visible and _page == Page.REPORT:
 		_show_page(Page.REPORT)
+
+
+## Shown at once behind the menu, which stays open to compare.
+func _choose_time(hour: float) -> void:
+	_game.time_of_day.choose(hour)
+	_show_page(Page.MAIN)
 
 
 func _choose_level(index: int) -> void:

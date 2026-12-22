@@ -73,11 +73,15 @@ const FAR := 110.0
 const STONE := preload("res://world/tunnel/stone.tres")
 const TRIM := preload("res://world/tunnel/trim.tres")
 const ASPHALT := preload("res://world/tunnel/asphalt.tres")
+## The daylight coming in at the entrances at noon; the shader's own default.
+const DAYLIGHT := Color(0.75, 0.82, 0.9)
 const INSIDE := preload("res://world/tunnel/inside.gdshader")
 const CONCRETE_TEXTURE := preload("res://world/tunnel/textures/concrete.webp")
 const ASPHALT_TEXTURE := preload("res://world/textures/asphalt031_alb_ht.webp")
 
 var _faces := PackedVector3Array()
+var _inside_materials: Array[ShaderMaterial] = []
+var _daylight := 1.0
 
 
 func _ready() -> void:
@@ -92,6 +96,7 @@ func _rebuild() -> void:
 			remove_child(child)
 			child.queue_free()
 	_faces.clear()
+	_inside_materials.clear()
 	var outline := _outline(0.0)
 	_add_inside(outline)
 	_add_lamps()
@@ -155,7 +160,16 @@ func _inside_material(texture: Texture2D, texture_size: float, is_road: bool) ->
 	material.set_shader_parameter("lamp_spacing", _real_lamp_spacing())
 	material.set_shader_parameter("lamp_color", lamp_color)
 	material.set_shader_parameter("lamp_strength", lamp_strength)
+	material.set_shader_parameter("daylight", DAYLIGHT * _daylight)
+	_inside_materials.append(material)
 	return material
+
+
+## The daylight coming in at the entrances, compared to noon (TimeOfDay).
+func set_daylight(brightness: float) -> void:
+	_daylight = brightness
+	for material in _inside_materials:
+		material.set_shader_parameter("daylight", DAYLIGHT * brightness)
 
 
 ## Spaced evenly, with half a space before the entrances.
