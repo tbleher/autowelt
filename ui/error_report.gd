@@ -51,6 +51,11 @@ func send(message: String, info: String, driving: DrivingLog) -> void:
 		{"name": "driving.csv", "text": _clean(driving.get_csv())},
 		{"name": "events.txt", "text": _clean(driving.get_events())},
 	]
+	# What the player has built, to rebuild it when an error has to do with it
+	# (tools/load_bauwerke.gd puts it into the own game).
+	var bauwerke := Building.collect_for_report(get_tree())
+	if not bauwerke.is_empty():
+		files.append({"name": "bauwerke.json", "text": _clean(JSON.stringify(bauwerke, "\t"))})
 	if screenshot and not screenshot.is_empty():
 		files.append({"name": "screenshot.jpg", "base64": Marshalls.raw_to_base64(_make_jpg())})
 	var report := {

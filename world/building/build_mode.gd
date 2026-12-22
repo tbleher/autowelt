@@ -96,8 +96,11 @@ var _stuff_buttons: Array[Button] = []
 var _fixed_button: Button
 var _reset_one_button: Button
 var _color_row: HBoxContainer
-var _more_row: HBoxContainer
-var _confirm_row: HBoxContainer
+var _name_button: Button
+## Lists this level's Bauwerke and what can be done with them and with all objects.
+var _panel: PanelContainer
+var _panel_box: VBoxContainer
+var _text_callback: JavaScriptObject
 
 
 func _ready() -> void:
@@ -178,7 +181,7 @@ func _apply_gravity() -> void:
 func _toggle_gravity() -> void:
 	_gravity = not _gravity
 	_apply_gravity()
-	_flash("Teile fallen und kippen wie beim Fahren" if _gravity else "Alles bleibt stehen, bis du losfährst")
+	_flash("Teile fallen und kippen wie beim Fahren" if _gravity else "Alles bleibt stehen, bis du losfährst", false)
 
 
 func leave() -> void:
@@ -217,6 +220,8 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _orbiting:
 		_turn_view(event.relative)
 		get_viewport().set_input_as_handled()
+	elif _is_typing():
+		return
 	elif event is InputEventKey or event is InputEventAction or event is InputEventJoypadButton:
 		_on_key(event)
 
@@ -225,7 +230,9 @@ func _on_key(event: InputEvent) -> void:
 	if event.is_action_pressed(ACTION):
 		leave()
 	elif event.is_action_pressed("menu"):
-		if _state == State.SELECTED:
+		if _panel.visible:
+			_panel.hide()
+		elif _state == State.SELECTED:
 			_deselect()
 		else:
 			leave()
@@ -410,7 +417,7 @@ func _process(delta: float) -> void:
 
 
 func _move_with_keys(delta: float) -> void:
-	if _drag == Drag.MOVE or _drag == Drag.HANDLE:
+	if _drag == Drag.MOVE or _drag == Drag.HANDLE or _is_typing():
 		return
 	var move := Input.get_vector("steer_left", "steer_right", "brake_reverse", "accelerate")
 	if move != Vector2.ZERO:
@@ -929,26 +936,139 @@ func _undo_and_reselect() -> void:
 
 
 func _reset_all() -> void:
-	_more_row.hide()
+	_panel.hide()
 	_building.remember()
 	_building.reset_all()
 	_building.save()
 
 
 func _clear_all() -> void:
-	_confirm_row.hide()
+	_panel.hide()
 	_deselect()
 	_building.remember()
 	_building.clear_all()
 	_building.save()
-	_flash("Alles abgerissen – „Rückgängig“ holt es zurück")
+	_flash("Alles abgerissen – „Rückgängig“ holt es zurück", false)
+
+
+# --- Bauwerke ---
+
+## The list of this level's Bauwerke with what can be done with them.
+func _show_panel() -> void:
+	_deselect()
+	_clear_panel()
+	var flow := HFlowContainer.new()
+	flow.custom_minimum_size.x = minf(720.0, _root.size.x - margin * 4.0)
+	flow.add_theme_constant_override("h_separation", 10)
+	flow.add_theme_constant_override("v_separation", 10)
+	for entry in _building.list_bauwerke():
+		var button := _make_button("%s (%d)" % [entry.name, entry.count], _switch_to.bind(entry.id))
+		_mark(button, entry.id == _building.bauwerk_id)
+		flow.add_child(button)
+	_panel_box.add_child(flow)
+	var row := _make_row(_panel_box)
+	row.add_child(_make_button("Neu", _add_bauwerk.bind(false)))
+	row.add_child(_make_button("Kopieren", _add_bauwerk.bind(true)))
+	row.add_child(_make_button("Umbenennen", _ask_name))
+	row.add_child(_make_button("Löschen", _ask_first.bind(
+			"„%s“ löschen? Das kann man nicht rückgängig machen." % _building.bauwerk_name,
+			"Ja, löschen", _delete_bauwerk)))
+	row = _make_row(_panel_box)
+	row.add_child(_make_button("Alles zurückstellen", _reset_all))
+	row.add_child(_make_button("Alles abreißen", _ask_first.bind(
+			"Wirklich alles abreißen?", "Ja, abreißen", _clear_all)))
+	_panel.show()
+
+
+func _clear_panel() -> void:
+	for child in _panel_box.get_children():
+		_panel_box.remove_child(child)
+		child.queue_free()
+	# Shrinks again to what it holds.
+	_panel.reset_size()
+
+
+func _ask_first(question: String, yes_text: String, action: Callable) -> void:
+	_clear_panel()
+	_panel_box.add_child(_make_label(question))
+	var row := _make_row(_panel_box)
+	var yes := _make_button(yes_text, action)
+	yes.add_theme_stylebox_override("normal", _make_box(Color(0.6, 0.18, 0.15)))
+	row.add_child(yes)
+	row.add_child(_make_button("Nein", _show_panel))
+
+
+func _switch_to(id: String) -> void:
+	_cancel_drag()
+	_deselect()
+	_building.switch_to(id)
+	_flash("„%s“ ist jetzt in der Welt" % _building.bauwerk_name, false)
+	_show_panel()
+
+
+func _add_bauwerk(copy: bool) -> void:
+	_cancel_drag()
+	_deselect()
+	if _building.add_bauwerk(copy):
+		_flash("„%s“ ist jetzt in der Welt" % _building.bauwerk_name, false)
+		_show_panel()
+	else:
+		_flash("Höchstens %d Bauwerke hier" % Building.MAX_BAUWERKE)
+
+
+func _delete_bauwerk() -> void:
+	var old_name := _building.bauwerk_name
+	_building.delete_current()
+	_flash("„%s“ gelöscht" % old_name, false)
+	_show_panel()
+
+
+## Phones write better in a field of the web page than in one of Godot.
+func _ask_name() -> void:
+	var page := BuildInfo.get_page()
+	if page:
+		_text_callback = JavaScriptBridge.create_callback(func(args: Array) -> void:
+			if args[1]:
+				_building.rename(str(args[0]))
+			_show_panel())
+		page.askText("Name des Bauwerks", "", _building.bauwerk_name, _text_callback,
+				"Fertig", Building.MAX_NAME_LENGTH)
+		return
+	_clear_panel()
+	_panel_box.add_child(_make_label("Name des Bauwerks"))
+	var row := _make_row(_panel_box)
+	var field := LineEdit.new()
+	field.text = _building.bauwerk_name
+	field.max_length = Building.MAX_NAME_LENGTH
+	field.custom_minimum_size = Vector2(320.0, button_height)
+	var done := func(_text := "") -> void:
+		_building.rename(field.text)
+		_show_panel()
+	field.text_submitted.connect(done)
+	row.add_child(field)
+	row.add_child(_make_button("Fertig", done))
+	row.add_child(_make_button("Abbrechen", _show_panel))
+	field.grab_focus.call_deferred()
+	field.select_all.call_deferred()
+
+
+## Keys then belong to the name field.
+func _is_typing() -> bool:
+	return get_viewport().gui_get_focus_owner() is LineEdit
+
+
+func _make_label(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_constant_override("outline_size", 6)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	return label
 
 
 func _set_state(state: State) -> void:
 	_state = state
 	_color_row.hide()
-	_more_row.hide()
-	_confirm_row.hide()
+	_panel.hide()
 	_update_buttons()
 
 
@@ -963,11 +1083,13 @@ func _update_buttons() -> void:
 
 var _flash_tween: Tween
 var _flash_text := ""
+var _flash_bad := true
 
 
-## A message for a moment, such as why something did not work.
-func _flash(text: String) -> void:
+## A message for a moment: why something did not work, or, not bad, what happened.
+func _flash(text: String, bad := true) -> void:
 	_flash_text = text
+	_flash_bad = bad
 	if _flash_tween:
 		_flash_tween.kill()
 	_flash_tween = create_tween()
@@ -979,8 +1101,9 @@ func _update_labels() -> void:
 	var count := _building.get_objects().size()
 	_count.text = "%d / %d Teile" % [count, _building.max_objects]
 	_undo_button.disabled = not _building.can_undo()
+	_name_button.text = _building.bauwerk_name + " ▾"
 	var text := _flash_text
-	var bad := text != "" or _edit_problem != ""
+	var bad := (text != "" and _flash_bad) or (text == "" and _edit_problem != "")
 	if text == "":
 		text = _edit_problem
 	if text == "":
@@ -996,6 +1119,8 @@ func _update_labels() -> void:
 
 
 func _over_ui(at: Vector2) -> bool:
+	if _panel.visible and _panel.get_global_rect().has_point(at):
+		return true
 	for node in _root.find_children("*", "Button", true, false):
 		var button := node as Button
 		if button.is_visible_in_tree() and button.get_global_rect().has_point(at):
@@ -1078,9 +1203,14 @@ func _build_ui() -> void:
 	_root.add_child(top)
 	_undo_button = _make_button("Rückgängig", _undo)
 	top.add_child(_undo_button)
-	top.add_child(_make_button("Alles …", func() -> void:
-		_confirm_row.hide()
-		_more_row.visible = not _more_row.visible))
+	_name_button = _make_button(Building.FIRST_NAME, func() -> void:
+		if _panel.visible:
+			_panel.hide()
+		else:
+			_show_panel())
+	_name_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_name_button.custom_minimum_size.x = 220.0
+	top.add_child(_name_button)
 	_gravity_button = _make_button("Schwerkraft", _toggle_gravity)
 	top.add_child(_gravity_button)
 	_message = Label.new()
@@ -1104,21 +1234,15 @@ func _build_ui() -> void:
 	under_top.position = Vector2(margin, margin + button_height + 10.0)
 	under_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(under_top)
-	_more_row = _make_row(under_top)
-	_more_row.add_child(_make_button("Alles zurückstellen", _reset_all))
-	_more_row.add_child(_make_button("Alles abreißen", func() -> void:
-		_more_row.hide()
-		_confirm_row.show()))
-	_confirm_row = _make_row(under_top)
-	var question := Label.new()
-	question.text = "Wirklich alles abreißen?"
-	question.add_theme_constant_override("outline_size", 6)
-	question.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	_confirm_row.add_child(question)
-	var yes := _make_button("Ja, abreißen", _clear_all)
-	yes.add_theme_stylebox_override("normal", _make_box(Color(0.6, 0.18, 0.15)))
-	_confirm_row.add_child(yes)
-	_confirm_row.add_child(_make_button("Nein", _confirm_row.hide))
+	_panel = PanelContainer.new()
+	var back := _make_box(Color(0.08, 0.1, 0.13, 0.92))
+	back.set_content_margin_all(12.0)
+	_panel.add_theme_stylebox_override("panel", back)
+	_panel.hide()
+	under_top.add_child(_panel)
+	_panel_box = VBoxContainer.new()
+	_panel_box.add_theme_constant_override("separation", 10)
+	_panel.add_child(_panel_box)
 
 	var bottom := VBoxContainer.new()
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)

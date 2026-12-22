@@ -23,6 +23,12 @@ func _run() -> void:
 	await create_timer(1.0).timeout
 	Input.action_release("reset_car")
 	car.select_vehicle(3)
+	# Something built, which the report must carry.
+	var block := BuiltObject.new()
+	block.rebuild()
+	block.home_position = car.global_position + Vector3(30, 0, 30)
+	(get_first_node_in_group(Building.GROUP) as Building).add_object(block)
+	block.go_home()
 	await create_timer(31.0).timeout
 	Input.action_release("accelerate")
 

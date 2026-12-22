@@ -38,7 +38,9 @@ func _run() -> void:
 		await physics_frame
 
 	await _test_build_mode()
+	await _test_bauwerke()
 	await _test_driving()
+	await _test_rescue()
 
 	_clear_storage()
 	print("FAIL building" if failed else "PASS building")
@@ -277,6 +279,78 @@ func _test_driving() -> void:
 	building.save()
 
 
+## Several Bauwerke in a level: new, copy, switch, rename, delete; and what an error report gets.
+func _test_bauwerke() -> void:
+	print("-- several Bauwerke")
+	build.enter()
+	var first := building.get_objects().size()
+	build._add_bauwerk(false)
+	_check("new Bauwerk is empty and in the world", building.bauwerk_id == "2"
+			and building.bauwerk_name == "Bauwerk 2" and building.get_objects().is_empty()
+			and _current() == "2", "id %s, %d objects" % [building.bauwerk_id, building.get_objects().size()])
+	build._choose_shape(BuiltObject.Shape.BOX)
+	build._deselect()
+	build._switch_to("1")
+	_check("switching back brings the first", building.bauwerk_id == "1"
+			and building.get_objects().size() == first and _current() == "1",
+			"%d objects" % building.get_objects().size())
+	var list := building.list_bauwerke()
+	_check("list", list.size() == 2 and list[0].count == first and list[1].count == 1
+			and list[1].name == "Bauwerk 2", "%s" % [list])
+	build._add_bauwerk(true)
+	_check("copy", building.bauwerk_id == "3" and building.bauwerk_name == "Mein Bauwerk (Kopie)"
+			and building.get_objects().size() == first, building.bauwerk_name)
+	building.rename("  Lenas   große Rampe ")
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(building.get_folder().path_join("3.json")))
+	_check("rename", building.bauwerk_name == "Lenas große Rampe" and saved.name == "Lenas große Rampe",
+			building.bauwerk_name)
+	var report := Building.collect_for_report(self, STORAGE)
+	_check("error report has the Bauwerk in the world", report.has("test_world")
+			and report.test_world.name == "Lenas große Rampe" and report.test_world.objects.size() == first,
+			"%s" % report.keys())
+	build._delete_bauwerk()
+	_check("delete puts the one before in the world", building.bauwerk_id == "2"
+			and not FileAccess.file_exists(building.get_folder().path_join("3.json"))
+			and building.list_bauwerke().size() == 2, building.bauwerk_id)
+	build._delete_bauwerk()
+	build._delete_bauwerk()
+	_check("deleting the last leaves an empty one", building.list_bauwerke().size() == 1
+			and building.get_objects().is_empty() and building.bauwerk_name == Building.FIRST_NAME,
+			"%s" % [building.list_bauwerke()])
+	build.leave()
+
+
+func _current() -> String:
+	return FileAccess.get_file_as_string(building.get_folder().path_join("current.txt"))
+
+
+## The rescue skips places where something has been built since, and puts the car on top
+## of what stands on the start, as nothing else is left.
+func _test_rescue() -> void:
+	print("-- rescue")
+	building.clear_all()
+	var start := Transform3D(Basis(), AREA + Vector3(0, 0.6, -40))
+	car.start_again_at(start)
+	var good := Transform3D(Basis(), AREA + Vector3(0, 0.6, -20))
+	var built_over := Transform3D(Basis(), AREA + Vector3(0, 0.6, 0))
+	car._trail.remember(good)
+	car._trail.remember(built_over)
+	_make(BuiltObject.Shape.BOX, Vector3(4, 3, 4), BuiltObject.Stuff.STONE, true, Vector3(0, 0, 0))
+	car._place_at(Transform3D(Basis(), AREA + Vector3(0, 0.6, 30)))
+	await physics_frame
+	car._rescue()
+	_check("skips a place built over", car.global_position.distance_to(good.origin) < 1.0,
+			"at %s" % (car.global_position - AREA))
+	_make(BuiltObject.Shape.BOX, Vector3(4, 2, 8), BuiltObject.Stuff.STONE, true, Vector3(0, 0, -40))
+	car._place_at(Transform3D(Basis(), AREA + Vector3(0, 0.6, 30)))
+	await physics_frame
+	car._rescue()
+	_check("on top of what stands on the start", car.global_position.y > AREA.y + 2.5
+			and Vector2(car.global_position.x, car.global_position.z).distance_to(Vector2(start.origin.x, start.origin.z)) < 1.0,
+			"at %s" % (car.global_position - AREA))
+	building.clear_all()
+
+
 ## Objects stand on top of objects they would reach into, but not on neighbours or under a bridge.
 func _test_stacking() -> void:
 	print("-- stacking")
@@ -448,7 +522,7 @@ func _touch(at: Vector2, pressed: bool) -> void:
 
 
 func _saved_objects() -> Array:
-	var path := building.get_folder().path_join("1.json")
+	var path := building.get_folder().path_join(building.bauwerk_id + ".json")
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return data.get("objects", []) if data is Dictionary else []
 

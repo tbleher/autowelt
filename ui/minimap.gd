@@ -34,6 +34,9 @@ const NORTH_COLOR := Color(0.85, 0.15, 0.12)
 ## A car pointing up or down this steeply, or upside down in the loop, has no
 ## useful direction: the map keeps the last one.
 const MIN_UPRIGHT := 0.3
+## Seconds between looks whether built objects move; their dark edge in metres.
+const BUILT_REFRESH := 0.25
+const BUILT_EDGE := 1.5
 
 var _car: Car
 var _picture: Texture2D
@@ -45,6 +48,14 @@ var _car_arrow: Node2D
 var _ghost_arrow: Node2D
 var _north: Node2D
 var _ghosts: Array[GhostCar] = []
+var _building: Building
+## Built objects as triangles in metres, and which belong to each object.
+var _built_points := PackedVector2Array()
+var _built_colors := PackedColorArray()
+var _built_centers := PackedVector2Array()
+var _built_indices: Array[PackedInt32Array] = []
+var _built_dirty := true
+var _built_age := 0.0
 ## Compass direction of the car and of the top of the map, clockwise from north.
 var _car_heading := 0.0
 var _heading := 0.0
@@ -95,6 +106,7 @@ func show_level(level: Level, car: Car) -> void:
 		icon.queue_free()
 	_places.clear()
 	_ghosts.clear()
+	_building = null
 	_picture = level.map_picture if level else null
 	visible = _picture != null and _car != null
 	if not visible:
@@ -111,6 +123,10 @@ func show_level(level: Level, car: Car) -> void:
 			_add_place(node, Icon.WATERFALL)
 		elif node is GhostCar:
 			_ghosts.append(node)
+		elif node is Building:
+			_building = node
+			_building.changed.connect(func() -> void: _built_dirty = true)
+			_built_dirty = true
 		elif node is LapGate and node.get_parent() is LapTimer \
 				and node.get_parent().one_way and node.get_index() == 0:
 			_add_place(node, Icon.FLAG, node.get_parent().flag_color)
@@ -190,6 +206,72 @@ func _draw() -> void:
 			PackedColorArray([Color(1, 1, 1, opacity)]),
 			Transform2D().scaled(Vector2.ONE / _area.size) * to_picture * _circle,
 			PackedInt32Array(), PackedFloat32Array(), _picture.get_rid())
+	if is_instance_valid(_building):
+		_draw_built(here)
+
+
+## What the player has built, as its outline seen from above, with a dark edge. The
+## shapes are worked out in metres only when objects change or move; each frame only
+## picks those inside the map and draws them all at once with one transform.
+func _draw_built(here: Vector2) -> void:
+	_built_age += get_process_delta_time()
+	if _built_dirty or (_built_age > BUILT_REFRESH and _is_any_moving()):
+		_collect_built()
+	var radius := _get_radius()
+	var scale := radius / _reach
+	var indices := PackedInt32Array()
+	for i in _built_centers.size():
+		if _built_centers[i].distance_to(here) * scale < radius - 3.0:
+			indices.append_array(_built_indices[i])
+	if indices.is_empty():
+		return
+	var to_map := Transform2D(-_heading, Vector2.ONE * scale, 0.0,
+			size / 2.0 - here.rotated(-_heading) * scale)
+	var item := get_canvas_item()
+	RenderingServer.canvas_item_add_set_transform(item, to_map)
+	RenderingServer.canvas_item_add_triangle_array(item, indices, _built_points, _built_colors)
+	RenderingServer.canvas_item_add_set_transform(item, Transform2D())
+
+
+func _is_any_moving() -> bool:
+	_built_age = 0.0
+	for object in _building.get_objects():
+		if not object.freeze and not object.sleeping:
+			return true
+	return false
+
+
+func _collect_built() -> void:
+	_built_dirty = false
+	_built_age = 0.0
+	_built_points.clear()
+	_built_colors.clear()
+	_built_centers.clear()
+	_built_indices.clear()
+	for object in _building.get_objects():
+		var middle := _flat(object.global_position)
+		var corners: Array[Vector2] = []
+		if object.shape == BuiltObject.Shape.SPHERE:
+			var r := maxf(object.size.x / 2.0, 1.0)
+			for i in 8:
+				corners.append(Vector2.from_angle(TAU * i / 8.0) * r)
+		else:
+			var basis := object.global_basis
+			var across := _flat(basis.x) * object.size.x / 2.0
+			var along := _flat(basis.z) * object.size.z / 2.0
+			corners = [across + along, across - along, -across - along, -across + along]
+		var indices := PackedInt32Array()
+		for layer in 2:
+			# First a little bigger and dark, then the object's colour on top.
+			var first := _built_points.size()
+			for corner in corners:
+				var edge := corner.normalized() * BUILT_EDGE if layer == 0 else Vector2.ZERO
+				_built_points.append(middle + corner + edge)
+				_built_colors.append(DARK if layer == 0 else BuiltObject.COLORS[object.color])
+			for i in range(1, corners.size() - 1):
+				indices.append_array([first, first + i, first + i + 1])
+		_built_centers.append(middle)
+		_built_indices.append(indices)
 
 
 func _draw_ring(on: Node2D) -> void:

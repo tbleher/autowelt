@@ -165,7 +165,7 @@ changed, update it in the same commit.
   map; so far those of the web build have one. A new level also goes into the tool's `LEVELS`.
 - North is -Z. The map turns with the car (`turn_with_car`) and shows more at speed. In the loop
   or on a wall it keeps its direction.
-- Ball, tunnel, waterfall, loop, starts of the downhills and ghost car come from the running level; all but the
+- Built objects, ball, tunnel, waterfall, loop, starts of the downhills and ghost car come from the running level; all but the
   ghost sit on the ring, half outside the map, when they are beyond it.
 - It takes no input, so it cannot get in the way of the steering stick.
 - Measured: GPU time too small to see. The script's time matters more in browsers, so the
@@ -194,8 +194,8 @@ changed, update it in the same commit.
 - "Fehler melden" in the menu sends the player's text, `BuildInfo`'s report, a screenshot
   (taken each time the menu opens, about 30 ms) and the last 30 s of driving (`DrivingLog`,
   10 samples a second, always running) to the server, which mails them. Only on "Senden".
-- The mail is readable text: `driving.csv`, `events.txt` (both English, for developers)
-  and `screenshot.jpg`. To reproduce an error, put a car at a sample's place and velocity.
+- The mail is readable text: `driving.csv`, `events.txt` (both English, for developers),
+  `screenshot.jpg`, and `bauwerke.json` when something is built (see Building). To reproduce an error, put a car at a sample's place and velocity.
 - On the web the text is written in an HTML field (`askText` in `web_head.html`): Godot's own
   text fields get no proper phone keyboard. The desktop uses a `TextEdit`.
 - `tools/server/report.py` (CGI) works for any game. Recipient and mail password are only
@@ -408,12 +408,24 @@ changed, update it in the same commit.
 - Godot's wheels never push down on what they stand on. `Car._press_on_objects` presses a quarter of
   the weight per wheel onto movable objects, and wakes them first (a force alone does not), so a plank
   on a half cylinder tips. Objects count as cobblestone or asphalt (no dirt); movable ones get no tyre
-  marks, and the rescue trail does not remember places on them.
-- Saved as `user://bauten/<level>/<id>.json` with `current.txt`, ready for several Bauwerke: after each
-  change, and while driving whenever pushed objects have come to rest. Undo keeps 20 whole copies.
-  Objects that fall out of the world or sink go back to where they were built.
+  marks, and the rescue trail does not remember places on them. A rescue skips places where something
+  has been built since (`RescueTrail.is_free`), and puts the car on top of what stands on the start.
+- Saved as `user://bauten/<level>/<id>.json` with `current.txt` naming the one in the world: after each
+  change, and while driving whenever pushed objects have come to rest. Undo keeps 20 whole copies,
+  and starts anew with another Bauwerk. Objects that fall out of the world or sink go back to where
+  they were built. Up to 20 Bauwerke per level, one in the world at a time; the button with its name
+  in build mode lists them (new, copy, rename, delete, and "Alles zurückstellen/abreißen"). Names are
+  typed in a field of the web page on the web, like error reports, for the phone's keyboard.
+- When a script runs the game (tests, tools), `Building` keeps its Bauwerke in `<storage>_tools`,
+  so that test drives never meet or change the player's own.
+- Error reports carry the Bauwerk in the world of each level where it has objects (`bauwerke.json`,
+  the running level's as it is). `tools/load_bauwerke.gd -- bauwerke.json` adds them to this
+  computer's game as new Bauwerke, in the world, without replacing one's own.
+- The minimap draws objects as their outlines in their colours. Their shapes are worked out only
+  when they change or move: drawing them anew each frame took 0.9 ms for 60 objects on the desktop.
 - Measured on the UHD 630: 60 objects in view cost no measurable GPU time in either renderer; a tower
-  of 50 blocks falling adds 0.4-0.5 ms physics time per step. Not yet measured on a phone or tablet.
+  of 50 blocks falling adds 0.4-0.5 ms physics time per step; on the minimap they cost 0.07 ms per
+  frame. Not yet measured on a phone or tablet.
 
 ### Mountain (south-east of the hills)
 - Part of the terrain: an asphalt road with hairpins (625 m, up to 15 %) from the snowfield
@@ -535,7 +547,7 @@ exits per vehicle and gate. `name=value` sets a `WheelGrip` setting, to compare 
 standing under it.
 `tools/building_test.gd` checks where things may stand in the hills, then in the test area builds with
 the build mode by touches (place each shape, move, resize, turn, undo, remove, save, load), stacks
-parts, lets a seesaw settle while building, drives every
+parts, lets a seesaw settle while building, switches between several Bauwerke, drives every
 vehicle over a wedge, drops a heavy block on the car, pushes light and heavy blocks and tips a plank.
 It saves in `user://bauten_test`, never in the player's Bauwerk.
 

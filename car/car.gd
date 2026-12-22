@@ -91,6 +91,7 @@ var _driven_wheels := 2
 
 func _ready() -> void:
 	_trail.clear(global_transform)
+	_trail.is_free = _is_free_of_objects
 	select_vehicle(selected)
 
 
@@ -107,7 +108,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if global_position.y < fall_height:
-		_place_at(_trail.start)
+		_place_at(_above_objects(_trail.start))
 		rescued.emit("fell out of the world")
 	elif Input.is_action_just_pressed("reset_car"):
 		if _is_tipped_over_on_good_ground():
@@ -348,7 +349,30 @@ func _update_trail() -> void:
 ## Puts the car back to a place where it drove well.
 func _rescue() -> void:
 	_sunk_time = 0.0
-	_place_at(_trail.rescue(global_position).translated(Vector3.UP * 0.5))
+	_place_at(_above_objects(_trail.rescue(global_position)).translated(Vector3.UP * 0.5))
+
+
+## Whether no built object stands where the car would be put.
+func _is_free_of_objects(place: Transform3D) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(3.0, 2.3, 6.5)  # room for the biggest vehicle
+	query.shape = box
+	query.transform = Transform3D(place.basis, place.origin + place.basis.y * 0.85)
+	query.collision_mask = BuiltObject.OBJECT_LAYER
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+## The place, or on top of what was built there since: the start is the last way out.
+func _above_objects(place: Transform3D) -> Transform3D:
+	if _is_free_of_objects(place):
+		return place
+	var from := place.origin + Vector3.UP * 100.0
+	var query := PhysicsRayQueryParameters3D.create(from, place.origin, BuiltObject.OBJECT_LAYER)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		place.origin.y = hit.position.y + 1.0
+	return place
 
 
 func _is_flat(up: Vector3) -> bool:

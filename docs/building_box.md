@@ -1,11 +1,12 @@
 # Concept: the building box ("Baukasten")
 
-Status: step 1 (the first version) is built, 21 December 2026; see "What the first version does"
-at the end. The rest is still a concept.
+Status: step 1 (the first version) is built, 21 December 2026; steps 2 and 4 (without the example
+Bauwerk) on 22 December 2026. See "What is built" at the end. The rest is still a concept.
 
 Decided with the user: only in the hills for now; free building, nothing to earn; objects may
-stand anywhere in the level; one Bauwerk per level at first, stored so that several can follow;
-no example Bauwerk for now; a bouncy rubber material is wanted.
+stand anywhere in the level; one Bauwerk per level at first, stored so that several can follow
+(several were then built together with step 2); no example Bauwerk for now; a bouncy rubber
+material is wanted; error reports carry the Bauwerke, to reproduce problems.
 
 ## Idea
 
@@ -214,32 +215,38 @@ can try to beat the time (the ghost is not in the code, to keep it short).
    Hills only (the test area for automated tests). Test script: place and remove each shape, save
    and load, every vehicle over a wedge, a heavy object on the car, pushing light and heavy ones;
    measurement with 60 objects on desktop and in the browser.
-2. **Ground types and rescue rules** for objects; objects on the minimap.
+2. **Ground types and rescue rules** for objects; objects on the minimap. (Built.)
 3. **Rubber trampoline, hinge, floating, codes:** the push for cars landing on rubber; the hinge
    tool (seesaw, drawbridge); buoyancy so that foam, wood and rubber float in the lake (rafts);
    share codes.
-4. **Several Bauwerke per level and an example Bauwerk.**
+4. **Several Bauwerke per level and an example Bauwerk.** (Built, without the example.)
 5. **Own courses.**
 
 ## Open questions
 
-- When to add several Bauwerke per level: once several children share a device or want to keep
-  several things.
 - More levels later (test area, circuit, a new empty "Bauplatz")?
 - Example Bauwerke, once there can be several, if players do not find out what is possible by
   themselves.
 
-## What the first version does
+## What is built
 
-Built as described in step 1, with these differences and additions:
+Steps 1, 2 and 4 (without the example Bauwerk), with these differences and additions:
 
 - **Tilting** is done with two buttons ("Kippen", 5° steps), not with a handle: one more handle made
   small objects hard to grab on a phone.
-- **Not yet:** a tap on the map to jump the view; checking at a rescue that no object stands on the
-  place; objects on the minimap; a wood texture (stone uses the rock texture, the rest is plain).
-- **Already from step 2:** each material counts as a ground (foam and wood as cobblestone, stone and
+- **Not yet:** a tap on the map to jump the view; a wood texture (stone uses the rock texture, the
+  rest is plain); the example Bauwerk.
+- **Grounds and rescue:** each material counts as a ground (foam and wood as cobblestone, stone and
   rubber as asphalt: no dust, no dirt), movable objects get no tyre marks, and the rescue trail does
-  not remember places on them.
+  not remember places on them. A rescue skips places where something has been built since; if even
+  the start is built over, the car is put on top.
+- **Minimap:** objects are drawn as their outlines seen from above, in their colours, at their true
+  size (a 2 m block is about 2 pixels at the usual zoom).
+- **Several Bauwerke:** the button with the name of the one in the world (top row of build mode) opens
+  the list: tap one to put it into the world, "Neu" (empty, called "Bauwerk 2" and so on), "Kopieren",
+  "Umbenennen", "Löschen" (asks first; deleting the last leaves an empty one), and "Alles
+  zurückstellen" / "Alles abreißen", which used to be under "Alles …". At most 20 per level. Undo starts
+  anew with each. Error reports carry the one in the world of each level with objects.
 - **Handles** stay at least 34 pixels away from the object on the screen. A finger on the object
   moves it; only a finger right on a handle uses the handle.
 - **Placing:** fixed objects stand on the lowest ground below them, movable ones on the highest, so
@@ -248,8 +255,9 @@ Built as described in step 1, with these differences and additions:
   touching side by side stay beside each other, and a part that fits under a bridge stays under it.
 - **Gravity while building** ("Schwerkraft", on by default): physics runs in build mode, so movable
   objects settle and a seesaw tips as soon as it is let go; the object being edited is held still, and
-  so is the car. Switched off, everything stays where it is put until driving. When the change would put an object where it may not
-  stand, it turns red with the reason at the top, and goes back to its last good place on release.
+  so is the car. Switched off, everything stays where it is put until driving.
+- **Refused places:** when a change would put an object where it may not stand, it turns red with the
+  reason at the top, and goes back to its last good place on release.
 - **Mass** is limited to 40 t, because very different masses touching each other make physics jitter.
 - **Seesaw:** with the wheels pressing on objects, a foam plank lying across a half cylinder tips when
   the car passes its middle, and stayed on it in the test. A hinge is still needed for anything that

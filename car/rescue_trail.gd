@@ -11,6 +11,8 @@ const MAX_PLACES := 60
 const ESCAPE_DISTANCE := 30.0
 
 var start: Transform3D
+## Whether a place is still free, such as of things built there since; null: always.
+var is_free := Callable()
 
 var _places: Array[Transform3D] = []
 var _rescues := 0
@@ -47,7 +49,8 @@ func rescue(position: Vector3) -> Transform3D:
 	var place := start
 	while not _places.is_empty():
 		var candidate: Transform3D = _places.pop_back()
-		if candidate.origin.distance_to(position) > SPACING * 0.75:
+		if candidate.origin.distance_to(position) > SPACING * 0.75 \
+				and (not is_free.is_valid() or is_free.call(candidate)):
 			place = candidate
 			break
 	_rescues += 1

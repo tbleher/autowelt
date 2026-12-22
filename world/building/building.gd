@@ -5,9 +5,9 @@ extends Node3D
 ## building is allowed; the build mode in the HUD finds it through its group.
 ##
 ## Saved as user://bauten/<level>/<id>.json, with current.txt naming the Bauwerk in the
-## world. There is only one per level so far, but the files are ready for several.
+## world. A level may have several; one at a time is in the world.
 
-## Something was built, changed or removed.
+## Something was built, changed, removed or saved.
 signal changed
 
 const GROUP := &"building"
@@ -15,6 +15,9 @@ const FORMAT_VERSION := 1
 const FIRST_ID := "1"
 const FIRST_NAME := "Mein Bauwerk"
 const UNDO_STEPS := 20
+## Bauwerke per level.
+const MAX_BAUWERKE := 20
+const MAX_NAME_LENGTH := 30
 ## A movable object this deep under water for this long goes back to where it was built.
 const DEEP_WATER := 1.0
 const SUNK_TIME := 3.0
@@ -49,6 +52,9 @@ func _ready() -> void:
 	# Its checks also run while building, where physics may run in the paused game.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_level = get_parent() as Level
+	# Tests and tools (a script running the game) never touch the player's Bauwerke.
+	if get_tree().get_script() != null:
+		storage += "_tools"
 	load_bauwerk()
 
 
@@ -298,43 +304,152 @@ func _physics_process(delta: float) -> void:
 func save() -> void:
 	var folder := get_folder()
 	DirAccess.make_dir_recursive_absolute(folder)
-	var data := {
-		"version": FORMAT_VERSION,
-		"name": bauwerk_name,
-		"level": folder.get_file(),
-		"objects": _to_list(),
-	}
 	var file := FileAccess.open(folder.path_join(bauwerk_id + ".json"), FileAccess.WRITE)
 	if file == null:
 		push_warning("Cannot save the Bauwerk: %s" % error_string(FileAccess.get_open_error()))
 		return
-	file.store_string(JSON.stringify(data, "\t"))
+	file.store_string(JSON.stringify(get_data(), "\t"))
 	file.close()
 	var current := FileAccess.open(folder.path_join("current.txt"), FileAccess.WRITE)
 	if current:
 		current.store_string(bauwerk_id)
+	# Saved after every change in build mode, which moves objects without telling.
+	changed.emit()
 
 
+## The Bauwerk in the world, as it is saved.
+func get_data() -> Dictionary:
+	return {
+		"version": FORMAT_VERSION,
+		"name": bauwerk_name,
+		"level": get_folder().get_file(),
+		"objects": _to_list(),
+	}
+
+
+## Loads the Bauwerk that current.txt names.
 func load_bauwerk() -> void:
+	var current := FileAccess.get_file_as_string(get_folder().path_join("current.txt")).strip_edges()
+	_load(current if _is_id(current) else FIRST_ID)
+
+
+## This level's Bauwerke, sorted by id: id, name and number of objects of each.
+## The one in the world is always there, even before it is first saved.
+func list_bauwerke() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
 	var folder := get_folder()
-	bauwerk_id = FIRST_ID
+	for file in DirAccess.get_files_at(folder):
+		var id := file.get_basename()
+		if file.get_extension() != "json" or not _is_id(id) or id == bauwerk_id:
+			continue
+		var data := _read(folder.path_join(file))
+		var objects: Variant = data.get("objects")
+		list.append({"id": id, "name": str(data.get("name", FIRST_NAME)),
+				"count": (objects as Array).size() if objects is Array else 0})
+	list.append({"id": bauwerk_id, "name": bauwerk_name, "count": get_objects().size()})
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.id) < int(b.id))
+	return list
+
+
+## Saves the Bauwerk in the world and puts another one there.
+func switch_to(id: String) -> void:
+	if id == bauwerk_id or not _is_id(id):
+		return
+	save()
+	_load(id)
+	save()
+
+
+## A new, empty Bauwerk, or a copy of the one in the world, which then takes its place.
+## Returns false when there are too many already.
+func add_bauwerk(copy: bool) -> bool:
+	var list := list_bauwerke()
+	if list.size() >= MAX_BAUWERKE:
+		return false
+	save()
+	var next := 1
+	for entry in list:
+		next = maxi(next, int(entry.id) + 1)
+	bauwerk_id = str(next)
+	if copy:
+		bauwerk_name = (bauwerk_name + " (Kopie)").left(MAX_NAME_LENGTH)
+	else:
+		bauwerk_name = "Bauwerk %d" % next
+		_apply_list([])
+	_undo.clear()
+	save()
+	changed.emit()
+	return true
+
+
+func rename(new_name: String) -> void:
+	new_name = " ".join(new_name.split(" ", false)).strip_edges().left(MAX_NAME_LENGTH)
+	if new_name.is_empty() or new_name == bauwerk_name:
+		return
+	bauwerk_name = new_name
+	save()
+	changed.emit()
+
+
+## Deletes the Bauwerk in the world and puts the next one there; a new, empty one if
+## it was the last.
+func delete_current() -> void:
+	var folder := get_folder()
+	var list := list_bauwerke()
+	var index := list.find_custom(func(entry: Dictionary) -> bool: return entry.id == bauwerk_id)
+	DirAccess.remove_absolute(folder.path_join(bauwerk_id + ".json"))
+	list.remove_at(index)
+	if list.is_empty():
+		_load(str(int(bauwerk_id) + 1))
+		bauwerk_name = FIRST_NAME
+	else:
+		_load(list[mini(index, list.size() - 1)].id)
+	save()
+
+
+## The Bauwerk in the world of every level where it has objects, for an error report:
+## the running level's as it is now, the others as saved.
+static func collect_for_report(tree: SceneTree, folder := "user://bauten") -> Dictionary:
+	var result := {}
+	for level in DirAccess.get_directories_at(folder):
+		var current := FileAccess.get_file_as_string(folder.path_join(level).path_join("current.txt")).strip_edges()
+		if _is_id(current):
+			result[level] = _read(folder.path_join(level).path_join(current + ".json"))
+	for node in tree.get_nodes_in_group(GROUP):
+		var building := node as Building
+		result[building.get_folder().get_file()] = building.get_data()
+	# Empty ones tell nothing.
+	for level: String in result.keys():
+		var objects: Variant = result[level].get("objects")
+		if not objects is Array or (objects as Array).is_empty():
+			result.erase(level)
+	return result
+
+
+func _load(id: String) -> void:
+	bauwerk_id = id
 	bauwerk_name = FIRST_NAME
-	var current := FileAccess.get_file_as_string(folder.path_join("current.txt")).strip_edges()
-	if current.is_valid_filename() and not current.is_empty():
-		bauwerk_id = current
-	var path := folder.path_join(bauwerk_id + ".json")
+	var path := get_folder().path_join(id + ".json")
 	var objects: Array = []
 	if FileAccess.file_exists(path):
-		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-		if data is Dictionary:
-			bauwerk_name = str(data.get("name", FIRST_NAME))
-			if int(data.get("version", 0)) > FORMAT_VERSION:
-				push_warning("The Bauwerk was saved by a newer version of the game")
-			objects = data.get("objects", []) if data.get("objects") is Array else []
-		else:
+		var data := _read(path)
+		if data.is_empty():
 			push_warning("Cannot read the Bauwerk " + path)
+		bauwerk_name = str(data.get("name", FIRST_NAME))
+		if int(data.get("version", 0)) > FORMAT_VERSION:
+			push_warning("The Bauwerk was saved by a newer version of the game")
+		objects = data.get("objects", []) if data.get("objects") is Array else []
 	_apply_list(objects)
 	_undo.clear()
+
+
+static func _read(path: String) -> Dictionary:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return data if data is Dictionary else {}
+
+
+static func _is_id(text: String) -> bool:
+	return text.is_valid_int() and int(text) > 0
 
 
 func _to_list() -> Array:

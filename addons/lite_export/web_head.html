@@ -28,7 +28,7 @@
 }
 .ask-text::backdrop { background: rgba(0, 0, 0, 0.6); }
 /* Below 16 px Safari on iOS would zoom in. */
-.ask-text textarea {
+.ask-text textarea, .ask-text input {
 	display: block;
 	box-sizing: border-box;
 	width: 100%;
@@ -40,6 +40,7 @@
 	user-select: text;
 	-webkit-user-select: text;
 }
+.ask-text input { height: auto; }
 .ask-text div { display: flex; justify-content: flex-end; gap: 12px; }
 .ask-text button {
 	min-height: 44px;
@@ -147,8 +148,9 @@ window.autowelt = (function () {
 	// Asks for a longer text with a normal HTML field: phones then show their own
 	// keyboard, with corrections and dictation, which Godot's text field does not.
 	// Calls back with the text and whether to send it. The field is at the top,
-	// because the keyboard covers the lower half.
-	function askText(title, hint, text, done) {
+	// because the keyboard covers the lower half. With okLabel and a short maxLength
+	// it asks for one line, such as a name, and Enter confirms.
+	function askText(title, hint, text, done, okLabel, maxLength) {
 		const dialog = document.createElement('dialog');
 		dialog.className = 'ask-text';
 		const make = (tag, content) => {
@@ -156,16 +158,18 @@ window.autowelt = (function () {
 			element.textContent = content;
 			return element;
 		};
-		const field = document.createElement('textarea');
+		const short = maxLength > 0 && maxLength <= 100;
+		const field = document.createElement(short ? 'input' : 'textarea');
 		field.value = text;
-		field.maxLength = 5000;
+		field.maxLength = maxLength > 0 ? maxLength : 5000;
 		field.setAttribute('aria-label', title);
 		const buttons = document.createElement('div');
 		const cancel = make('button', 'Abbrechen');
-		const send = make('button', 'Senden');
+		const send = make('button', okLabel || 'Senden');
 		send.className = 'send';
 		buttons.append(cancel, send);
-		dialog.append(make('b', title), field, buttons, make('p', hint));
+		dialog.append(make('b', title), field, buttons);
+		if (hint) dialog.append(make('p', hint));
 		const close = (sending) => {
 			if (!dialog.isConnected) return;
 			dialog.close();
@@ -175,6 +179,7 @@ window.autowelt = (function () {
 		};
 		cancel.onclick = () => close(false);
 		send.onclick = () => close(true);
+		if (short) field.onkeydown = (e) => { if (e.key === 'Enter') close(true); };
 		dialog.oncancel = (e) => { e.preventDefault(); close(false); };
 		// The game must not see what is typed or touched here.
 		for (const type of ['keydown', 'keyup', 'keypress', 'touchstart', 'touchmove', 'touchend',
