@@ -395,6 +395,8 @@ changed, update it in the same commit.
   object being edited is `held`. Jolt finds a moved body at its new place only after the next frame;
   a body whose transform is set before it enters the tree at once. The mouse is turned into touches while building, so one
   set of gestures serves both. Handles are drawn in 2D and picked by their distance on the screen.
+  A chosen shape stands at once in the middle of the view (or the nearest free place) and is selected:
+  there is no preview to place first, as moving the view to move a preview felt backwards.
   Where a hill or a drop hides the view's middle, its camera looks down more steeply instead of
   coming closer, and the middle never lags below the ground: both filled the screen with the part.
 - Fixed objects stand on the lowest ground below them and may reach into it; movable ones stand on

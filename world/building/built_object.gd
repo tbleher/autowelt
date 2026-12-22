@@ -8,7 +8,7 @@ extends RigidBody3D
 enum Shape { BOX, WEDGE, SPHERE, CYLINDER, HALF_CYLINDER }
 enum Stuff { FOAM, WOOD, STONE, RUBBER }
 ## How it is shown in build mode.
-enum Look { NORMAL, SELECTED, PREVIEW, BAD }
+enum Look { NORMAL, SELECTED, BAD }
 
 ## Shown to the player.
 const SHAPE_NAMES: Array[String] = ["Quader", "Keil", "Kugel", "Zylinder", "Halbzylinder"]
@@ -51,7 +51,6 @@ const STONE_TEXTURE := "res://world/textures/rock023_alb_ht.png"
 
 const LOOK_COLORS := {
 	Look.SELECTED: Color(0.45, 0.75, 1.0, 0.3),
-	Look.PREVIEW: Color(0.3, 1.0, 0.4, 0.4),
 	Look.BAD: Color(1.0, 0.15, 0.1, 0.55),
 }
 

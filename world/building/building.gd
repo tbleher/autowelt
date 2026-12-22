@@ -61,8 +61,7 @@ func get_folder() -> String:
 func get_objects() -> Array[BuiltObject]:
 	var objects: Array[BuiltObject] = []
 	for child in get_children():
-		# The preview of an object being placed is not part of it yet.
-		if child is BuiltObject and not child.is_queued_for_deletion() and not child.has_meta(&"preview"):
+		if child is BuiltObject and not child.is_queued_for_deletion():
 			objects.append(child)
 	return objects
 
@@ -162,9 +161,11 @@ func _check_overlap(object: BuiltObject, place: Transform3D) -> String:
 	query.exclude = [object.get_rid()]
 	for hit in get_world_3d().direct_space_state.intersect_shape(query, 16):
 		var other: Object = hit.get("collider")
-		var movable := other is RigidBody3D and not (other as RigidBody3D).freeze
-		if movable:
-			return "Stößt an das Auto" if other is Car else "Stößt an etwas"
+		# The car is frozen while building, but it is still in the way.
+		if other is Car:
+			return "Stößt an das Auto"
+		if other is RigidBody3D and not (other as RigidBody3D).freeze:
+			return "Stößt an etwas"
 		if not object.fixed:
 			return "Steckt im Boden" if not other is BuiltObject else "Stößt an etwas"
 	return ""

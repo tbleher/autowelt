@@ -77,17 +77,31 @@ func _test_build_mode() -> void:
 		build._yaw = 180.0
 		build._process(0.0)
 		build._choose_shape(kind)
-		build._process(0.0)
-		var problem: String = build._edit_problem
-		build._place_preview()
+		var problem: String = build._flash_text
 		var objects := building.get_objects()
 		var placed := objects.size() == kind + 1
 		var bottom := INF
 		if placed:
 			var object: BuiltObject = objects.back()
 			bottom = object.global_position.y - object.get_half_height(object.global_basis)
-		_check("places a %s" % BuiltObject.SHAPE_NAMES[kind], placed and absf(bottom) < 0.05,
-				"problem '%s', bottom at %.2f" % [problem, bottom])
+		_check("places a %s" % BuiltObject.SHAPE_NAMES[kind], placed and absf(bottom) < 0.05
+				and build._selected == objects.back(), "problem '%s', bottom at %.2f" % [problem, bottom])
+
+	# Chosen with the car in the middle of the view: it stands beside the car instead.
+	var placed_before := building.get_objects().size()
+	build._focus = car.global_position
+	build._process(0.0)
+	build._choose_shape(BuiltObject.Shape.BOX)
+	var beside: BuiltObject = build._selected
+	_check("a new part makes way for the car", building.get_objects().size() == placed_before + 1
+			and beside != null and build._edit_problem == ""
+			and building.check_place(beside, beside.global_transform) == "",
+			"%s" % (beside.global_position - car.global_position if beside else Vector3.INF))
+	_check("not right onto the car", beside != null and Vector2(beside.global_position.x - car.global_position.x,
+			beside.global_position.z - car.global_position.z).length() > 1.5, "")
+	build._undo()
+	_check("undo takes a new part away", building.get_objects().size() == placed_before
+			and build._selected == null, "")
 
 	# The cuboid, moved by dragging it 3 m along X.
 	var box := building.get_objects()[0]
@@ -126,7 +140,7 @@ func _test_build_mode() -> void:
 	probe.rebuild()
 	var problem: String = building.check_place(probe, Transform3D(Basis(), car.global_position), true)
 	probe.free()
-	_check("not into the car", problem != "", problem)
+	_check("not into the car", problem == "Stößt an das Auto", problem)
 
 	await _tap(_screen(AREA + Vector3(0, 0, -30)))
 	_check("tap on empty ground deselects", build._selected == null, "")
@@ -272,7 +286,7 @@ func _test_stacking() -> void:
 	var plank := _make(BuiltObject.Shape.BOX, Vector3(2, 0.25, 6), BuiltObject.Stuff.WOOD, false, Vector3(0, 0, 50))
 	# New bodies are seen by queries after the next physics step, as in the game.
 	await physics_frame
-	var on_block := build._apply_edit(plank, _edit_at(plank, Vector3(0, 0, 42.75)), false)
+	var on_block := build._apply_edit(plank, _edit_at(plank, Vector3(0, 0, 42.75)))
 	var bottom := plank.global_position.y - 0.125
 	_check("movable plank on a block under its end", on_block and absf(bottom - 0.5) < 0.03,
 			"problem '%s', bottom at %.2f" % [build._edit_problem, bottom])
@@ -280,11 +294,11 @@ func _test_stacking() -> void:
 	# A fixed block half over the small one.
 	var block := _make(BuiltObject.Shape.BOX, Vector3(1, 1, 1), BuiltObject.Stuff.STONE, true, Vector3(5, 0, 40))
 	await physics_frame
-	build._apply_edit(block, _edit_at(block, Vector3(0.5, 0, 39.5)), false)
+	build._apply_edit(block, _edit_at(block, Vector3(0.5, 0, 39.5)))
 	bottom = block.global_position.y - 0.5
 	_check("fixed block on top too", absf(bottom - 0.5) < 0.03, "bottom at %.2f" % bottom)
 	# A block right beside the small one stays on the ground.
-	build._apply_edit(block, _edit_at(block, Vector3(0.75, 0, 40)), false)
+	build._apply_edit(block, _edit_at(block, Vector3(0.75, 0, 40)))
 	bottom = block.global_position.y - 0.5
 	_check("beside, not on top", build._edit_problem == "" and absf(bottom) < 0.03,
 			"problem '%s', bottom at %.2f" % [build._edit_problem, bottom])
@@ -293,12 +307,12 @@ func _test_stacking() -> void:
 	bridge.home_position.y += 3.0
 	bridge.go_home()
 	await physics_frame
-	build._apply_edit(block, _edit_at(block, Vector3(10, 0, 40)), false)
+	build._apply_edit(block, _edit_at(block, Vector3(10, 0, 40)))
 	bottom = block.global_position.y - 0.5
 	_check("fits under a bridge", absf(bottom) < 0.03, "bottom at %.2f" % bottom)
 	var edit := _edit_at(block, Vector3(10, 0, 40))
 	edit.size = Vector3(1, 4, 1)
-	build._apply_edit(block, edit, false)
+	build._apply_edit(block, edit)
 	bottom = block.global_position.y - 2.0
 	_check("too tall goes on the bridge", absf(bottom - 3.5) < 0.03, "bottom at %.2f" % bottom)
 	for object in building.get_objects():
@@ -315,7 +329,7 @@ func _test_gravity() -> void:
 	_make(BuiltObject.Shape.HALF_CYLINDER, Vector3(1, 0.5, 2), BuiltObject.Stuff.STONE, true, Vector3(0, 0, 60))
 	var plank := _make(BuiltObject.Shape.BOX, Vector3(6, 0.25, 1.5), BuiltObject.Stuff.WOOD, false, Vector3(0, 0, 70))
 	await physics_frame
-	build._apply_edit(plank, _edit_at(plank, Vector3(1.0, 0, 60)), false)
+	build._apply_edit(plank, _edit_at(plank, Vector3(1.0, 0, 60)))
 	var level_at := plank.global_position
 	for i in 180:
 		await process_frame

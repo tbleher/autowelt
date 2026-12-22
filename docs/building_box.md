@@ -38,9 +38,11 @@ What it must feel like for an 8-year-old on a tablet:
    on the map jumps the view there. The hills' terrain is solid everywhere (Terrain3D collision
    mode "full"), not only near the car, so objects far away do not fall through it.
 3. **Choose a shape.** A row of large picture buttons at the bottom, with the German name below.
-   The chosen shape follows the middle of the screen as a see-through preview: green where it may
-   stand, red where not (see "Where things may stand").
-4. **Place it.** "Hinstellen" (or a tap on the preview). Then it is selected and shows handles:
+4. **It stands at once** in the middle of the view, or at the nearest place within 10 m where it may
+   stand (see "Where things may stand"); if there is none, the reason is shown. It is selected and
+   shows handles (the first version had a see-through preview that followed the middle of the screen
+   until "Hinstellen": the user found it unintuitive that dragging moved the view, so the preview
+   seemed to move the wrong way):
    - drag the object itself to move it over the ground (and onto other objects), snapping to
      a 0.25 m grid, so that pieces meet and stack exactly;
    - a handle on each face to make it longer, wider or higher, in steps of 0.25 m;
@@ -135,7 +137,7 @@ Tried out in the test area (December 2026):
 
 - On the ground of any level and on other objects. Fixed objects may reach into the ground
   (useful for ramps); movable ones must not overlap anything when placed, or physics pushes them
-  apart violently, so the preview turns red.
+  apart violently, so the object turns red.
 - Anywhere in the level, at as many places as players like. Not on the timed courses (their
   records would no longer be fair), not in the tunnel, not outside the map. Placing in water is allowed only for fixed objects until movable ones can
   float (see "Later").
@@ -232,7 +234,7 @@ can try to beat the time (the ghost is not in the code, to keep it short).
 Built as described in step 1, with these differences and additions:
 
 - **Tilting** is done with two buttons ("Kippen", 5° steps), not with a handle: one more handle made
-  small objects hard to grab on a phone. Turning while placing also has two buttons ("Drehen").
+  small objects hard to grab on a phone.
 - **Not yet:** a tap on the map to jump the view; checking at a rescue that no object stands on the
   place; objects on the minimap; a wood texture (stone uses the rock texture, the rest is plain).
 - **Already from step 2:** each material counts as a ground (foam and wood as cobblestone, stone and

@@ -9,7 +9,7 @@ extends CanvasLayer
 signal entered
 signal left
 
-enum State { IDLE, PLACING, SELECTED }
+enum State { IDLE, SELECTED }
 enum Drag { NONE, PENDING, PAN, MOVE, HANDLE, PINCH }
 enum Handle { SIZE, LIFT, TURN }
 
@@ -59,7 +59,6 @@ var _distance := 25.0
 
 var _state := State.IDLE
 var _selected: BuiltObject
-var _preview: BuiltObject
 var _last_stuff := BuiltObject.Stuff.WOOD
 var _last_color := 1
 ## Where the object being edited stands: xz, yaw, tilt, size and height above the ground.
@@ -92,9 +91,6 @@ var _count: Label
 var _undo_button: Button
 var _gravity_button: Button
 var _shape_row: HBoxContainer
-var _shape_buttons: Array[Button] = []
-var _place_row: HBoxContainer
-var _place_button: Button
 var _object_box: VBoxContainer
 var _stuff_buttons: Array[Button] = []
 var _fixed_button: Button
@@ -189,7 +185,6 @@ func leave() -> void:
 	if not active:
 		return
 	_cancel_drag()
-	_cancel_preview()
 	_deselect()
 	_building.save()
 	active = false
@@ -230,10 +225,7 @@ func _on_key(event: InputEvent) -> void:
 	if event.is_action_pressed(ACTION):
 		leave()
 	elif event.is_action_pressed("menu"):
-		if _state == State.PLACING:
-			_cancel_preview()
-			_set_state(State.IDLE)
-		elif _state == State.SELECTED:
+		if _state == State.SELECTED:
 			_deselect()
 		else:
 			leave()
@@ -242,9 +234,6 @@ func _on_key(event: InputEvent) -> void:
 			KEY_DELETE, KEY_BACKSPACE:
 				if _state == State.SELECTED:
 					_remove_selected()
-			KEY_ENTER, KEY_KP_ENTER:
-				if _state == State.PLACING:
-					_place_preview()
 			KEY_Z:
 				if event.ctrl_pressed or event.meta_pressed:
 					_undo()
@@ -364,12 +353,6 @@ func _cancel_drag() -> void:
 
 
 func _tap(at: Vector2) -> void:
-	if _state == State.PLACING:
-		var center := _camera.unproject_position(_preview.global_position)
-		var reach := _screen_radius(_preview)
-		if at.distance_to(center) < maxf(reach, PICK_RADIUS):
-			_place_preview()
-		return
 	var object := _pick(at)
 	if object:
 		_select(object)
@@ -422,8 +405,6 @@ func _process(delta: float) -> void:
 		return
 	_move_with_keys(delta)
 	_update_camera(delta)
-	if _state == State.PLACING:
-		_follow_screen_middle()
 	_update_labels()
 	_overlay.queue_redraw()
 
@@ -528,75 +509,63 @@ func _screen_radius(object: BuiltObject) -> float:
 
 # --- Placing and editing ---
 
+## Puts a new object of this kind in the middle of the view, or as close to it as it may
+## stand, and selects it: from there it is moved and changed like any other.
 func _choose_shape(kind: BuiltObject.Shape) -> void:
-	if _state == State.PLACING and _preview and _preview.shape == kind:
-		_cancel_preview()
-		_set_state(State.IDLE)
+	if _building.is_full():
+		_flash("Kein Platz mehr: höchstens %d Teile" % _building.max_objects)
 		return
 	_deselect()
-	_cancel_preview()
-	_preview = BuiltObject.new()
-	_preview.shape = kind
-	_preview.size = START_SIZES[kind]
-	_preview.stuff = BuiltObject.Stuff.RUBBER if kind == BuiltObject.Shape.SPHERE else _last_stuff
-	_preview.fixed = kind != BuiltObject.Shape.SPHERE
-	_preview.color = _last_color
-	_preview.collision_layer = 0
-	_preview.collision_mask = 0
-	_preview.held = true
-	_preview.rebuild()
-	_building.add_child(_preview)
-	_preview.set_meta(&"preview", true)
-	# The low end of a wedge towards the camera.
-	var yaw := wrapf(snappedf(_yaw + 180.0, TURN_STEP), -180.0, 180.0)
-	_edit = {"xz": Vector2(_focus.x, _focus.z), "yaw": yaw, "tilt": 0.0, "size": _preview.size, "lift": 0.0}
-	_set_state(State.PLACING)
-	_follow_screen_middle()
-
-
-func _follow_screen_middle() -> void:
-	var middle := _root.size / 2.0
+	var object := BuiltObject.new()
+	object.shape = kind
+	object.size = START_SIZES[kind]
+	object.stuff = BuiltObject.Stuff.RUBBER if kind == BuiltObject.Shape.SPHERE else _last_stuff
+	object.fixed = kind != BuiltObject.Shape.SPHERE
+	object.color = _last_color
+	object.held = true
+	object.rebuild()
+	var middle := _focus
 	var skipped: Array[RID] = []
 	if is_instance_valid(car):
 		skipped.append(car.get_rid())
-	var hit := _ray_hit(middle, skipped)
-	if hit.is_empty():
-		return
-	_edit.xz = Vector2(hit.position.x, hit.position.z)
-	_apply_edit(_preview, _edit, true)
-
-
-func _place_preview() -> void:
-	if _preview == null or _edit_problem != "":
-		return
-	var object := _preview
-	_preview = null
-	_building.remove_child(object)
-	object.remove_meta(&"preview")
-	object.held = false
-	object.collision_layer = BuiltObject.LAYER
-	object.collision_mask = BuiltObject.MASK
+	var hit := _ray_hit(_root.size / 2.0, skipped)
+	if not hit.is_empty():
+		middle = hit.position
+	# The low end of a wedge towards the camera.
+	var yaw := wrapf(snappedf(_yaw + 180.0, TURN_STEP), -180.0, 180.0)
+	var edit := {"xz": Vector2(middle.x, middle.z), "yaw": yaw, "tilt": 0.0, "size": object.size, "lift": 0.0}
+	object.position = middle
 	_building.remember()
 	_building.add_object(object)
-	object.rebuild()
-	object.go_home()
-	_building.save()
-	_select(object)
-
-
-func _cancel_preview() -> void:
-	if _preview:
-		_preview.queue_free()
-		_building.remove_child(_preview)
-		_preview = null
+	var first_problem := ""
+	for spot in _free_spots():
+		var tried := edit.duplicate()
+		tried.xz += spot
+		if _apply_edit(object, tried):
+			_building.save()
+			_select(object)
+			return
+		if first_problem == "":
+			first_problem = _edit_problem
+	_building.remove_object(object)
+	_building.forget_last()
 	_edit_problem = ""
+	_flash(first_problem)
+
+
+## Where to try a new object, nearest to the middle of the view first.
+static func _free_spots() -> Array[Vector2]:
+	var spots: Array[Vector2] = [Vector2.ZERO]
+	for ring in range(1, 6):
+		for i in ring * 6:
+			spots.append(Vector2.from_angle(TAU * i / (ring * 6)) * ring * 2.0)
+	return spots
 
 
 func _select(object: BuiltObject) -> void:
 	if is_instance_valid(_selected) and _selected != object:
 		_selected.set_look(BuiltObject.Look.NORMAL)
 		_selected.held = false
-	_cancel_preview()
 	_selected = object
 	# Held still while edited, so that it does not move away under the finger.
 	object.held = true
@@ -639,7 +608,7 @@ func _finish_edit() -> void:
 		return
 	if _edit_problem != "":
 		_edit = _valid_edit.duplicate()
-		_apply_edit(_selected, _edit, false)
+		_apply_edit(_selected, _edit)
 	if _edit == _drag_start:
 		_building.forget_last()
 	else:
@@ -653,19 +622,19 @@ func _change(edit: Dictionary) -> void:
 		return
 	var old := _edit.duplicate()
 	_building.remember()
-	if _apply_edit(_selected, edit, false):
+	if _apply_edit(_selected, edit):
 		_edit = edit
 		_building.save()
 	else:
 		_building.forget_last()
 		_edit = old
-		_apply_edit(_selected, old, false)
+		_apply_edit(_selected, old)
 		_flash(_edit_problem)
 	_selected.set_look(BuiltObject.Look.SELECTED)
 
 
 ## Puts the object where the edit says; returns whether it may stand there.
-func _apply_edit(object: BuiltObject, edit: Dictionary, new_object: bool) -> bool:
+func _apply_edit(object: BuiltObject, edit: Dictionary) -> bool:
 	if object.size != edit.size:
 		object.size = edit.size
 		object.rebuild()
@@ -675,13 +644,11 @@ func _apply_edit(object: BuiltObject, edit: Dictionary, new_object: bool) -> boo
 	object.home_yaw = edit.yaw
 	object.home_tilt = edit.tilt
 	object.go_home()
-	if not new_object:
-		_building.wake_all()
-	_edit_problem = _building.check_place(object, place, new_object)
+	_building.wake_all()
+	_edit_problem = _building.check_place(object, place)
 	if _edit_problem == "":
 		_valid_edit = edit.duplicate()
-	var look := BuiltObject.Look.PREVIEW if new_object else BuiltObject.Look.SELECTED
-	object.set_look(look if _edit_problem == "" else BuiltObject.Look.BAD)
+	object.set_look(BuiltObject.Look.SELECTED if _edit_problem == "" else BuiltObject.Look.BAD)
 	return _edit_problem == ""
 
 
@@ -728,7 +695,7 @@ func _drag_move(at: Vector2) -> void:
 	var edit := _edit.duplicate()
 	edit.xz = Vector2(hit.position.x, hit.position.z) + _grab_offset
 	_edit = edit
-	_apply_edit(_selected, edit, false)
+	_apply_edit(_selected, edit)
 
 
 ## The handles of the selected object: where they are and what they change.
@@ -835,7 +802,7 @@ func _drag_handle_to(at: Vector2) -> void:
 				edit.xz = _drag_start.xz + flat * grow
 	if edit != _edit:
 		_edit = edit
-		_apply_edit(_selected, edit, false)
+		_apply_edit(_selected, edit)
 
 
 ## How far the pointer has moved along a direction in the world, in metres.
@@ -883,7 +850,7 @@ func _toggle_fixed() -> void:
 ## A movable object must stand clear of the ground: it is put back on its place again.
 func _after_property_change() -> void:
 	_selected.go_home()
-	if not _apply_edit(_selected, _edit, false):
+	if not _apply_edit(_selected, _edit):
 		_flash(_edit_problem)
 		_undo_and_reselect()
 		return
@@ -914,7 +881,7 @@ func _copy_selected() -> void:
 		var edit := _edit.duplicate()
 		var gap := (_selected.size.x if absf(direction.dot(basis.x)) > 0.5 else _selected.size.z) + 0.5
 		edit.xz += Vector2(direction.x, direction.z) * gap
-		if _apply_edit(copy, edit, false):
+		if _apply_edit(copy, edit):
 			_building.save()
 			_select(copy)
 			return
@@ -987,10 +954,7 @@ func _set_state(state: State) -> void:
 
 func _update_buttons() -> void:
 	_shape_row.visible = _state != State.SELECTED
-	_place_row.visible = _state == State.PLACING
 	_object_box.visible = _state == State.SELECTED
-	for i in _shape_buttons.size():
-		_mark(_shape_buttons[i], _state == State.PLACING and _preview != null and _preview.shape == i)
 	if _state == State.SELECTED and is_instance_valid(_selected):
 		for i in _stuff_buttons.size():
 			_mark(_stuff_buttons[i], _selected.stuff == i)
@@ -1023,13 +987,10 @@ func _update_labels() -> void:
 		match _state:
 			State.IDLE:
 				text = "Wähle unten eine Form – oder tippe ein Teil an, um es zu ändern"
-			State.PLACING:
-				text = "Schiebe die Ansicht, bis das Teil richtig steht, dann „Hinstellen“"
 			State.SELECTED:
 				text = "Ziehe das Teil oder die gelben Punkte"
 	_message.text = text
 	_message.add_theme_color_override("font_color", BAD_COLOR if bad else Color.WHITE)
-	_place_button.disabled = _edit_problem != ""
 	if _state == State.SELECTED and is_instance_valid(_selected):
 		_reset_one_button.visible = not _selected.fixed and _selected.is_moved()
 
@@ -1170,17 +1131,6 @@ func _build_ui() -> void:
 	bottom.add_theme_constant_override("separation", 10)
 	_root.add_child(bottom)
 
-	_place_row = _make_row(bottom)
-	_place_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_place_row.add_child(_make_button("Abbrechen", func() -> void:
-		_cancel_preview()
-		_set_state(State.IDLE)))
-	_place_row.add_child(_make_button("↶ Drehen", func() -> void: _turn_preview(TURN_STEP)))
-	_place_row.add_child(_make_button("Drehen ↷", func() -> void: _turn_preview(-TURN_STEP)))
-	_place_button = _make_button("Hinstellen", _place_preview)
-	_place_button.add_theme_stylebox_override("normal", _make_box(Color(0.12, 0.5, 0.25)))
-	_place_row.add_child(_place_button)
-
 	_shape_row = _make_row(bottom)
 	_shape_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	for i in BuiltObject.SHAPE_NAMES.size():
@@ -1199,7 +1149,6 @@ func _build_ui() -> void:
 		label.offset_top = -font_size * 1.6
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_child(label)
-		_shape_buttons.append(button)
 		_shape_row.add_child(button)
 
 	_object_box = VBoxContainer.new()
@@ -1233,12 +1182,6 @@ func _build_ui() -> void:
 	actions.add_child(_reset_one_button)
 	actions.add_child(_make_button("Entfernen", _remove_selected))
 	actions.add_child(_make_button("Fertig", _deselect))
-
-
-func _turn_preview(step: float) -> void:
-	if _preview:
-		_edit.yaw = wrapf(_edit.yaw + step, -180.0, 180.0)
-		_apply_edit(_preview, _edit, true)
 
 
 func _make_row(parent: Control) -> HBoxContainer:
