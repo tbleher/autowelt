@@ -418,6 +418,11 @@ changed, update it in the same commit.
   they were built. Up to 20 Bauwerke per level, one in the world at a time; the button with its name
   in build mode lists them (new, copy, rename, delete, and "Alles zurückstellen/abreißen"). Names are
   typed in a field of the web page on the web, like error reports, for the phone's keyboard.
+- The hills have an example Bauwerk (`world/building/examples/hills_world.json`): "Beispiel" in the
+  list puts a copy into the world as a new Bauwerk. Three lanes on the meadow east of the start,
+  driven south: a Schanze and two Hügel, a seesaw and a wall of foam blocks, a bridge on pillars.
+  `tools/make_example_bauwerk.gd` builds it with the build mode's own placing; change the tool and
+  run it again rather than editing the file. A ridge higher than 0.5 m left cars stuck on the seesaw.
 - When a script runs the game (tests, tools), `Building` keeps its Bauwerke in `<storage>_tools`,
   so that test drives never meet or change the player's own.
 - Error reports carry the Bauwerk in the world of each level where it has objects (`bauwerke.json`,
@@ -549,7 +554,8 @@ exits per vehicle and gate. `name=value` sets a `WheelGrip` setting, to compare 
 standing under it.
 `tools/building_test.gd` checks where things may stand in the hills, then in the test area builds with
 the build mode by touches (place each shape, move, resize, turn, undo, remove, save, load), stacks
-parts, lets a seesaw settle while building, switches between several Bauwerke, drives every
+parts, lets a seesaw settle while building, switches between several Bauwerke, drives the
+hatchback through each lane of the example in the hills, drives every
 vehicle over a wedge, drops a heavy block on the car, pushes light and heavy blocks and tips a plank.
 It saves in `user://bauten_test`, never in the player's Bauwerk.
 

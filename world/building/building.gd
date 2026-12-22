@@ -14,6 +14,9 @@ const GROUP := &"building"
 const FORMAT_VERSION := 1
 const FIRST_ID := "1"
 const FIRST_NAME := "Mein Bauwerk"
+const EXAMPLE_NAME := "Beispiel"
+## Example Bauwerke, one per level that has one, made by tools/make_example_bauwerk.gd.
+const EXAMPLES := "res://world/building/examples/"
 const UNDO_STEPS := 20
 ## Bauwerke per level.
 const MAX_BAUWERKE := 20
@@ -401,6 +404,26 @@ func add_bauwerk(copy: bool) -> bool:
 	save()
 	changed.emit()
 	return true
+
+
+## The level's example as a new Bauwerk in the world; false if there are too many already.
+func add_example() -> bool:
+	var objects: Variant = _read(get_example_path()).get("objects")
+	if not objects is Array or list_bauwerke().size() >= MAX_BAUWERKE:
+		return false
+	add_bauwerk(false)
+	bauwerk_name = EXAMPLE_NAME
+	_apply_list(objects)
+	save()
+	return true
+
+
+func has_example() -> bool:
+	return FileAccess.file_exists(get_example_path())
+
+
+func get_example_path() -> String:
+	return EXAMPLES + get_folder().get_file() + ".json"
 
 
 func rename(new_name: String) -> void:

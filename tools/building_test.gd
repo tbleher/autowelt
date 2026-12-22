@@ -27,6 +27,7 @@ func _run() -> void:
 	await create_timer(1.0).timeout
 	game = current_scene as Game
 	await _test_hill_rules()
+	await _test_example()
 	await game.change_level(game.levels.size() - 1)
 	building = get_first_node_in_group(Building.GROUP)
 	building.storage = STORAGE
@@ -67,6 +68,77 @@ func _test_hill_rules() -> void:
 	probe.fixed = true
 	_check("fixed into the lake", hills.check_place(probe, deep) == "", hills.check_place(probe, deep))
 	probe.free()
+
+
+## The example Bauwerk of the hills: it loads as a new Bauwerk, nothing moves by itself, and
+## the hatchback gets through each of its three lanes.
+func _test_example() -> void:
+	print("-- example Bauwerk")
+	var hills: Building = get_first_node_in_group(Building.GROUP)
+	hills.storage = STORAGE
+	hills.load_bauwerk()
+	var hills_car: Car = current_scene.get_node("Car")
+	_check("hills have an example", hills.has_example(), hills.get_example_path())
+	_check("loads as a new Bauwerk", hills.add_example() and hills.bauwerk_name == Building.EXAMPLE_NAME
+			and hills.get_objects().size() == 24, "%d parts" % hills.get_objects().size())
+	for i in 180:
+		await physics_frame
+	var restless := 0
+	for object in hills.get_objects():
+		if not object.fixed and object.global_position.distance_to(object.home_position) > 0.1:
+			restless += 1
+	_check("nothing moves by itself", restless == 0, "%d parts moved" % restless)
+
+	var lane := await _drive_lane(hills_car, 16.0, 40.0)
+	_check("jumps lane", lane.reached and lane.up > 0.8 and lane.highest > 1.5,
+			"%.1f m up, up %.2f" % [lane.highest, lane.up])
+	lane = await _drive_lane(hills_car, 32.0, 25.0)
+	_check("over the bridge", lane.reached and lane.up > 0.8 and lane.highest > 1.3,
+			"%.1f m up, up %.2f" % [lane.highest, lane.up])
+	var plank: BuiltObject = hills.get_objects().filter(func(o: BuiltObject) -> bool:
+			return o.size == Vector3(3, 0.25, 9))[0]
+	var near_end_down := plank.global_basis.z.y > 0.0
+	var blocks := hills.get_objects().filter(func(o: BuiltObject) -> bool: return o.size == Vector3.ONE)
+	lane = await _drive_lane(hills_car, 24.0, 20.0)
+	var knocked := blocks.filter(func(o: BuiltObject) -> bool:
+			return o.global_position.distance_to(o.home_position) > 0.5).size()
+	_check("over the seesaw, which tips", lane.reached and near_end_down and plank.global_basis.z.y < 0.0,
+			"plank's far end at %.2f" % plank.global_basis.z.y)
+	_check("through the wall", knocked >= 4 and lane.up > 0.8, "%d of %d blocks knocked over" % [knocked, blocks.size()])
+	hills.delete_current()
+	hills_car._place_at(Transform3D(Basis(), Vector3(0, 0.6, 0)))
+
+
+## Drives south (+Z) along a lane of the example from beside the start until past its end.
+func _drive_lane(driver: Car, x: float, speed_kmh: float) -> Dictionary:
+	_release()
+	driver._place_at(Transform3D(Basis(), Vector3(x, 0.6, -6)))
+	for i in 30:
+		await physics_frame
+	var level := driver.global_position.y
+	var result := {"reached": false, "highest": 0.0, "up": 1.0}
+	for i in 900:
+		await physics_frame
+		var ahead := driver.to_local(Vector3(x, 0, 60))
+		var turn := atan2(ahead.x, ahead.z)
+		Input.action_press("steer_left" if turn > 0.0 else "steer_right", clampf(absf(turn) * 2.0, 0.0, 1.0))
+		Input.action_release("steer_right" if turn > 0.0 else "steer_left")
+		if driver.get_speed_kmh() < speed_kmh:
+			Input.action_press("accelerate", 0.8)
+		else:
+			Input.action_release("accelerate")
+		result.highest = maxf(result.highest, driver.global_position.y - level)
+		# Beyond the example's end, at about 45 m, stand trees.
+		if driver.global_position.z > 42.0:
+			result.reached = true
+			break
+	_release()
+	for i in 60:
+		await physics_frame
+	result.up = driver.global_basis.y.y
+	if not result.reached:
+		print("    lane at x %.0f ended at z %.1f" % [x, driver.global_position.z])
+	return result
 
 
 func _test_build_mode() -> void:
@@ -666,11 +738,12 @@ func _saved_objects() -> Array:
 
 
 func _clear_storage() -> void:
-	var folder := STORAGE.path_join("test_world")
-	if not DirAccess.dir_exists_absolute(folder):
-		return
-	for file in DirAccess.get_files_at(folder):
-		DirAccess.remove_absolute(folder.path_join(file))
+	for level in ["test_world", "hills_world"]:
+		var folder := STORAGE.path_join(level)
+		if not DirAccess.dir_exists_absolute(folder):
+			continue
+		for file in DirAccess.get_files_at(folder):
+			DirAccess.remove_absolute(folder.path_join(file))
 
 
 func _check(what: String, good: bool, details: String) -> void:

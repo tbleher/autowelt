@@ -1,11 +1,11 @@
 # Concept: the building box ("Baukasten")
 
-Status: step 1 (the first version) is built, 21 December 2026; steps 2 and 4 (without the example
-Bauwerk) on 22 December 2026. See "What is built" at the end. The rest is still a concept.
+Status: step 1 (the first version) is built, 21 December 2026; steps 2 and 4 on 22 December 2026,
+the example Bauwerk the same day. See "What is built" at the end. The rest is still a concept.
 
 Decided with the user: only in the hills for now; free building, nothing to earn; objects may
 stand anywhere in the level; one Bauwerk per level at first, stored so that several can follow
-(several were then built together with step 2); no example Bauwerk for now; a bouncy rubber
+(several were then built together with step 2); no example Bauwerk at first (added on 22 December); a bouncy rubber
 material is wanted; error reports carry the Bauwerke, to reproduce problems.
 
 ## Idea
@@ -231,7 +231,7 @@ can try to beat the time (the ghost is not in the code, to keep it short).
 3. **Rubber trampoline, hinge, floating, codes:** the push for cars landing on rubber; the hinge
    tool (seesaw, drawbridge); buoyancy so that foam, wood and rubber float in the lake (rafts);
    share codes.
-4. **Several Bauwerke per level and an example Bauwerk.** (Built, without the example.)
+4. **Several Bauwerke per level and an example Bauwerk.** (Built.)
 5. **Own courses.**
 
 ## Open questions
@@ -242,14 +242,19 @@ can try to beat the time (the ghost is not in the code, to keep it short).
 
 ## What is built
 
-Steps 1, 2 and 4 (without the example Bauwerk), with these differences and additions:
+Steps 1, 2 and 4, with these differences and additions:
 
 - **Tilting** is done with two buttons ("Kippen", 5° steps, up to 90°), not with a handle: one more
   handle made small objects hard to grab on a phone. Cylinders also have
   "Aufstellen" / "Hinlegen", which stands them upright at one tap (pillars, posts); standing, their
   length handle is only at the top, and they grow upwards from their foot.
 - **Not yet:** a tap on the map to jump the view; a wood texture (stone uses the rock texture, the
-  rest is plain); the example Bauwerk.
+  rest is plain).
+- **Example Bauwerk** (hills only): "Beispiel" in the list of Bauwerke puts a copy into the world as
+  a new Bauwerk called "Beispiel", to drive and to change. Three lanes beside the start: a Schanze
+  and two Hügel; a seesaw (a foam plank across a low Hügel) and behind it a wall of twelve foam
+  blocks; a bridge from two Keile and a deck on four stone pillars, high enough for small cars to
+  drive under. It is not in the world by itself: a player's first Bauwerk starts empty.
 - **Grounds and rescue:** each material counts as a ground (foam and wood as cobblestone, stone and
   rubber as asphalt: no dust, no dirt), movable objects get no tyre marks, and the rescue trail does
   not remember places on them. A rescue skips places where something has been built since; if even

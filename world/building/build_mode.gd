@@ -991,6 +991,8 @@ func _show_panel() -> void:
 	_panel_box.add_child(flow)
 	var row := _make_row(_panel_box)
 	row.add_child(_make_button("Neu", _add_bauwerk.bind(false)))
+	if _building.has_example():
+		row.add_child(_make_button(Building.EXAMPLE_NAME, _add_example))
 	row.add_child(_make_button("Kopieren", _add_bauwerk.bind(true)))
 	row.add_child(_make_button("Umbenennen", _ask_name))
 	row.add_child(_make_button("Löschen", _ask_first.bind(
@@ -1034,6 +1036,16 @@ func _add_bauwerk(copy: bool) -> void:
 	_deselect()
 	if _building.add_bauwerk(copy):
 		_flash("„%s“ ist jetzt in der Welt" % _building.bauwerk_name, false)
+		_show_panel()
+	else:
+		_flash("Höchstens %d Bauwerke hier" % Building.MAX_BAUWERKE)
+
+
+func _add_example() -> void:
+	_cancel_drag()
+	_deselect()
+	if _building.add_example():
+		_flash("Das Beispiel ist jetzt in der Welt: ändere es, wie du willst", false)
 		_show_panel()
 	else:
 		_flash("Höchstens %d Bauwerke hier" % Building.MAX_BAUWERKE)
