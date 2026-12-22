@@ -218,6 +218,28 @@ func _test_driving() -> void:
 				and highest < level + 1.5 and lowest_up > 0.8,
 				"%.1f m up, least up %.2f" % [highest - level, lowest_up])
 	building.remove_object(hill)
+
+	# The steepest ramp throws cars up; each must land on its wheels and drive on.
+	var ramp := _make(BuiltObject.Shape.RAMP, Vector3(4, 1.5, 4), BuiltObject.Stuff.WOOD, true, Vector3(0, 0, 30))
+	for vehicle in car.vehicles.size():
+		car.select_vehicle(vehicle)
+		await _start(Vector3(0, 0, 8))
+		var level := car.global_position.y
+		var highest := -INF
+		var reached := false
+		for i in 600:
+			await physics_frame
+			_steer_to(AREA + Vector3(0, 0, 90), 40.0)
+			highest = maxf(highest, car.global_position.y)
+			if car.global_position.z > AREA.z + 60.0:
+				reached = true
+				break
+		_release()
+		for i in 60:
+			await physics_frame
+		_check("%s over the ramp" % car.spec.display_name, reached and highest > level + 1.8
+				and car.global_basis.y.y > 0.8, "%.1f m up, up %.2f" % [highest - level, car.global_basis.y.y])
+	building.remove_object(ramp)
 	car.select_vehicle(0)
 
 	# 8 m³ of stone, 20 t, falls on the car from 4 m.
@@ -398,6 +420,16 @@ func _test_hill() -> void:
 	_check("volume of a low hill", absf(hill.get_volume() - 4.25 * 4.25 / 2.0 * (2.0 * a - sin(2.0 * a)) * 2.0) < 0.001,
 			"%.3f" % hill.get_volume())
 	hill.free()
+	var profile := BuiltObject.ramp_profile(4.0, 1.0)
+	_check("ramp starts flat on the ground and ends at the lip", profile[0] == Vector2(-2, -0.5)
+			and profile[-1].is_equal_approx(Vector2(2, 0.5)), str([profile[0], profile[-1]]))
+	var lip := rad_to_deg(BuiltObject.ramp_angle(4.0, 1.0))
+	var last := profile[-1] - profile[-2]
+	_check("its lip is straight at the curve's angle", lip > 20.0 and lip < 35.0
+			and absf(rad_to_deg(atan2(last.y, last.x)) - lip) < 0.5, "%.1f°" % lip)
+	size = BuiltObject.clamp_size(BuiltObject.Shape.RAMP, Vector3(4, 6, 4))
+	_check("ramp lip at most 30°", size == Vector3(4, 1.5, 4)
+			and rad_to_deg(BuiltObject.ramp_angle(size.z, size.y)) < 30.5, str(size))
 	var old := BuiltObject.from_data({"shape": "half_cylinder", "size": [1.0, 0.5, 4.0], "material": "wood",
 			"color": 0, "fixed": true, "home": [1.0, 0.25, 2.0, 0.0, 0.0]})
 	_check("old half cylinder loads as a hill across", old != null and old.shape == BuiltObject.Shape.HILL
@@ -479,6 +511,22 @@ func _test_stacking() -> void:
 	build._apply_edit(block, edit)
 	bottom = block.global_position.y - 2.0
 	_check("too tall goes on the bridge", absf(bottom - 3.5) < 0.03, "bottom at %.2f" % bottom)
+	# On the curved slope of a ramp, it rests where the slope is under its back edge: the space
+	# above the curve is free.
+	var ramp := _make(BuiltObject.Shape.RAMP, Vector3(4, 1, 4), BuiltObject.Stuff.WOOD, true, Vector3(20, 0, 40))
+	edit = _edit_at(block, Vector3(20, 0, 39))
+	edit.size = Vector3(0.5, 0.5, 0.5)
+	await physics_frame
+	build._apply_edit(block, edit)
+	var profile := BuiltObject.ramp_profile(4.0, 1.0)
+	var surface := 0.0
+	for i in profile.size() - 1:
+		if profile[i].x <= -0.75 and profile[i + 1].x >= -0.75:
+			surface = lerpf(profile[i].y, profile[i + 1].y, inverse_lerp(profile[i].x, profile[i + 1].x, -0.75)) + 0.5
+	bottom = block.global_position.y - 0.25
+	_check("on the curve of a ramp", build._edit_problem == "" and absf(bottom - surface) < 0.05,
+			"bottom at %.2f, slope %.2f" % [bottom, surface])
+	building.remove_object(ramp)
 	for object in building.get_objects():
 		if not object in keep:
 			building.remove_object(object)

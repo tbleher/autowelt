@@ -5,16 +5,16 @@ extends RigidBody3D
 ## frozen static bodies; the others move like any physics body.
 ## Its origin is the middle of its box; `size` is width (X), height (Y) and length (Z).
 
-enum Shape { BOX, WEDGE, SPHERE, CYLINDER, HILL }
+enum Shape { BOX, WEDGE, RAMP, SPHERE, CYLINDER, HILL }
 enum Stuff { FOAM, WOOD, STONE, RUBBER }
 ## How it is shown in build mode.
 enum Look { NORMAL, SELECTED, BAD }
 
 ## Shown to the player.
-const SHAPE_NAMES: Array[String] = ["Quader", "Keil", "Kugel", "Zylinder", "Hügel"]
+const SHAPE_NAMES: Array[String] = ["Quader", "Keil", "Schanze", "Kugel", "Zylinder", "Hügel"]
 const STUFF_NAMES: Array[String] = ["Schaumstoff", "Holz", "Stein", "Gummi"]
 ## Names in the saved files; never change them.
-const SHAPE_KEYS: Array[String] = ["box", "wedge", "sphere", "cylinder", "hill"]
+const SHAPE_KEYS: Array[String] = ["box", "wedge", "ramp", "sphere", "cylinder", "hill"]
 const STUFF_KEYS: Array[String] = ["foam", "wood", "stone", "rubber"]
 
 ## kg/m³. Rubber is a hollow ball; solid rubber would be over a tonne per m³.
@@ -41,6 +41,10 @@ const MAX_MASS := 40000.0
 ## Smaller objects get continuous collision detection, so that they do not pass through others.
 const CCD_BELOW := 1.0
 const ROUND_STEPS := 24
+## Steps of the ramp's curve; its straight part is one more.
+const RAMP_STEPS := 12
+## The highest ramp, compared with its depth: a lip of 30°.
+const RAMP_MAX_HEIGHT := 0.375
 ## Collision layers: the ground's; collides with ground, trees, traffic and the ball.
 ## Also on layer 6, which nothing else uses, so that building can look for objects alone.
 const LAYER := 1 | 32
@@ -78,6 +82,8 @@ var held := false:
 
 var _mesh := MeshInstance3D.new()
 var _collision := CollisionShape3D.new()
+## Further convex pieces of a shape that is not convex (the ramp).
+var _more_collisions: Array[CollisionShape3D] = []
 
 
 func _init() -> void:
@@ -93,7 +99,16 @@ func rebuild() -> void:
 	size = clamp_size(shape, size)
 	var parts := _make_mesh_and_shape()
 	_mesh.mesh = parts[0]
-	_collision.shape = parts[1]
+	var shapes: Array = parts[1] if parts[1] is Array else [parts[1]]
+	_collision.shape = shapes[0]
+	while _more_collisions.size() < shapes.size() - 1:
+		var piece := CollisionShape3D.new()
+		add_child(piece)
+		_more_collisions.append(piece)
+	while _more_collisions.size() > shapes.size() - 1:
+		_more_collisions.pop_back().free()
+	for i in _more_collisions.size():
+		_more_collisions[i].shape = shapes[i + 1]
 	_mesh.material_override = get_material(stuff, color)
 	mass = clampf(DENSITY[stuff] * get_volume(), 1.0, MAX_MASS)
 	physics_material_override = _get_physics_material(stuff)
@@ -115,8 +130,11 @@ static func _get_overlay(look: Look) -> StandardMaterial3D:
 	return _overlays[look]
 
 
-func get_collision() -> CollisionShape3D:
-	return _collision
+## Its collision shapes: one convex shape, or several for the ramp.
+func get_collisions() -> Array[CollisionShape3D]:
+	var list: Array[CollisionShape3D] = [_collision]
+	list.append_array(_more_collisions)
+	return list
 
 
 ## The transform it was built with.
@@ -151,6 +169,10 @@ func get_volume() -> float:
 	match shape:
 		Shape.WEDGE:
 			return size.x * size.y * size.z / 2.0
+		Shape.RAMP:
+			var profile := ramp_profile(size.z, size.y)
+			profile.append(Vector2(size.z / 2.0, -size.y / 2.0))
+			return absf(_area(profile)) * size.x
 		Shape.SPHERE:
 			return PI / 6.0 * pow(size.x, 3.0)
 		Shape.CYLINDER:
@@ -183,6 +205,11 @@ static func clamp_size(kind: Shape, wanted: Vector3) -> Vector3:
 			s = Vector3.ONE * s.x
 		Shape.CYLINDER:
 			s.y = s.x
+		Shape.RAMP:
+			# The lip gets steeper with the height. Above 30° (3/8 of the depth) the front of the
+			# fire engine caught on the slope before its wheels climbed it.
+			s.z = maxf(s.z, STEP * 3.0)
+			s.y = minf(s.y, floorf(s.z * RAMP_MAX_HEIGHT / STEP) * STEP)
 		Shape.HILL:
 			# A slice of a circle: at most half as high as it is deep, which is a half cylinder.
 			s.z = maxf(s.z, STEP * 2.0)
@@ -289,6 +316,8 @@ func _make_mesh_and_shape() -> Array:
 			_triangle(tool, points[0], points[3], points[4])  # left side
 			_triangle(tool, points[1], points[5], points[2])  # right side
 			return [tool.commit(), _convex(points)]
+		Shape.RAMP:
+			return _make_ramp()
 		Shape.SPHERE:
 			var mesh := SphereMesh.new()
 			mesh.radius = half.x
@@ -376,6 +405,80 @@ func _make_hill() -> Array:
 	var back := Vector3(0.0, bottom, -size.z / 2.0)
 	_face(tool, [front - side, front + side, back + side, back - side], Vector3.DOWN)
 	return [tool.commit(), _convex(hull)]
+
+
+## The top of a ramp seen from its side (Z, Y), from the front edge on the ground to the lip,
+## in the middle of its box: curved like a circle over the first two thirds of its depth,
+## then straight at the angle the curve ends in. A curved lip lets cars leave turning backwards.
+static func ramp_profile(depth: float, height: float) -> PackedVector2Array:
+	var angle := ramp_angle(depth, height)
+	var radius := depth * 2.0 / 3.0 / sin(angle)
+	var front := Vector2(-depth / 2.0, -height / 2.0)
+	var points := PackedVector2Array()
+	for i in RAMP_STEPS + 1:
+		var a := angle * i / RAMP_STEPS
+		points.append(front + Vector2(sin(a), 1.0 - cos(a)) * radius)
+	points.append(Vector2(depth / 2.0, height / 2.0))
+	return points
+
+
+## The angle of the lip: the curve rises by tan(a/2) of its two thirds, the straight part by tan(a)
+## of its third.
+static func ramp_angle(depth: float, height: float) -> float:
+	var low := 0.0
+	var high := PI / 2.0 - 0.01
+	for i in 40:
+		var a := (low + high) / 2.0
+		if depth * (2.0 / 3.0 * tan(a / 2.0) + tan(a) / 3.0) < height:
+			low = a
+		else:
+			high = a
+	return (low + high) / 2.0
+
+
+## A ramp: a curved, then straight slope rising towards +Z, upright at the back like the wedge.
+## Physics gets one convex column below each step of the slope.
+func _make_ramp() -> Array:
+	var profile := ramp_profile(size.z, size.y)
+	var angle := ramp_angle(size.z, size.y)
+	var side := Vector3(size.x / 2.0, 0.0, 0.0)
+	var bottom := -size.y / 2.0
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var shapes: Array = []
+	for i in profile.size() - 1:
+		var a := Vector3(0.0, profile[i].y, profile[i].x)
+		var b := Vector3(0.0, profile[i + 1].y, profile[i + 1].x)
+		var na := angle * mini(i, RAMP_STEPS) / RAMP_STEPS
+		var nb := angle * mini(i + 1, RAMP_STEPS) / RAMP_STEPS
+		var normal_a := Vector3(0.0, cos(na), -sin(na))
+		var normal_b := Vector3(0.0, cos(nb), -sin(nb))
+		_smooth_quad(tool, [a - side, b - side, b + side, a + side], [normal_a, normal_b, normal_b, normal_a])
+		var a_low := Vector3(0.0, bottom, a.z)
+		var b_low := Vector3(0.0, bottom, b.z)
+		shapes.append(_convex(PackedVector3Array([a - side, a + side, b - side, b + side,
+				a_low - side, a_low + side, b_low - side, b_low + side])))
+	var back := Vector3(0.0, bottom, size.z / 2.0)
+	var front := Vector3(0.0, bottom, -size.z / 2.0)
+	for end: float in [1.0, -1.0]:
+		# A fan from the bottom of the back stays below the slope, which curves upwards.
+		var face: Array[Vector3] = [back + side * end]
+		for point in profile:
+			face.append(Vector3(0.0, point.y, point.x) + side * end)
+		_face(tool, face, Vector3.RIGHT * end)
+	var lip := Vector3(0.0, size.y / 2.0, size.z / 2.0)
+	_face(tool, [back - side, back + side, lip + side, lip - side], Vector3.BACK)
+	_face(tool, [front - side, front + side, back + side, back - side], Vector3.DOWN)
+	return [tool.commit(), shapes]
+
+
+static func _area(polygon: PackedVector2Array) -> float:
+	var sum := 0.0
+	for i in polygon.size():
+		var a := polygon[i]
+		var b := polygon[(i + 1) % polygon.size()]
+		sum += a.x * b.y - b.x * a.y
+	return sum / 2.0
 
 
 ## A flat polygon, drawn as a fan, facing `outwards`.

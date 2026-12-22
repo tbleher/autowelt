@@ -387,7 +387,7 @@ changed, update it in the same commit.
 - Players build a **Bauwerk** from basic shapes in levels with a `Building` node (the hills, and
   the test area for tests). The concept and the next steps are in `docs/building_box.md`.
 - `BuiltObject` is a `RigidBody3D` built in code from its shape, size, material and colour, with one
-  collision shape. "Fest" objects are frozen static bodies. They are on layer 1 like the ground, so
+  collision shape (the ramp, which is not convex, has a column per step). "Fest" objects are frozen static bodies. They are on layer 1 like the ground, so
   wheels, camera and ball treat them as ground, and on layer 6, so that building can find objects alone. Mass is density times volume, at most 40 t: very
   different masses touching each other make physics jitter.
 - `BuildMode` (part of the HUD; key B, "Bauen" in the menu and on the touch screen) pauses the game

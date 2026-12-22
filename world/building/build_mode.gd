@@ -39,7 +39,7 @@ const BAD_COLOR := Color(1.0, 0.45, 0.4)
 ## Room around buttons that belong together.
 const GROUP_MARGIN := 3.0
 ## How each shape starts.
-const START_SIZES: Array[Vector3] = [Vector3(2, 1, 2), Vector3(4, 1.5, 6), Vector3(1.5, 1.5, 1.5),
+const START_SIZES: Array[Vector3] = [Vector3(2, 1, 2), Vector3(4, 1.5, 6), Vector3(4, 1, 4), Vector3(1.5, 1.5, 1.5),
 		Vector3(1, 1, 4), Vector3(4, 0.5, 5)]
 
 @export var car: Car
@@ -1473,6 +1473,22 @@ class ShapePicture extends Control:
 				draw_colored_polygon(PackedVector2Array([a, a + depth, t + depth, t]), light)
 				draw_colored_polygon(PackedVector2Array([b, b + depth, t + depth, t]), dark)
 				draw_colored_polygon(PackedVector2Array([a, b, t]), mid)
+			BuiltObject.Shape.RAMP:
+				# Its side: the curved slope from the front up to the lip, the back straight down.
+				var a := c + Vector2(-r * 1.1, r * 0.6)
+				var b := a + Vector2(r * 1.8, 0)
+				var side := PackedVector2Array([b])
+				var lip_angle := deg_to_rad(40.0)
+				for i in 9:
+					var angle := lip_angle * i / 8.0
+					side.append(a + Vector2(sin(angle), cos(angle) - 1.0) * r * 1.5)
+				var last := side[-1]
+				side.append(Vector2(b.x, last.y - (b.x - last.x) * tan(lip_angle)))
+				for i in range(1, side.size() - 1):
+					var top := PackedVector2Array([side[i], side[i] + depth, side[i + 1] + depth, side[i + 1]])
+					draw_colored_polygon(top, light)
+				draw_colored_polygon(PackedVector2Array([b, b + depth, side[-1] + depth, side[-1]]), dark)
+				draw_colored_polygon(side, mid)
 			BuiltObject.Shape.SPHERE:
 				draw_circle(c, r, mid, true, -1.0, true)
 				draw_circle(c + Vector2(-r * 0.3, -r * 0.3), r * 0.35, light, true, -1.0, true)

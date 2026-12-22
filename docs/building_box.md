@@ -68,7 +68,8 @@ find their own way to lie when they fall.
 | Shape | German | Sizes |
 |---|---|---|
 | Cuboid | Quader | length, width, height |
-| Wedge (ramp) | Keil | length, width, height |
+| Wedge | Keil | length, width, height |
+| Curved ramp | Schanze | length, width, height |
 | Sphere | Kugel | diameter |
 | Cylinder | Zylinder | diameter, length |
 | Hill (hump) | Hügel | length, width, height |
@@ -78,14 +79,21 @@ find their own way to lie when they fall.
   of a plank only 30 cm thick. A wedge lies flat on the ground.
 - Sizes in steps of 0.25 m, from 0.25 m to about 30 m. Heights matter most: the wheels are about
   35 cm high, so 0.5 m steps were too coarse for ramps and kerbs, and four steps to the metre make
-  blocks add up evenly (0.75 m on 0.25 m is 1 m).
+  blocks add up evenly (0.75 m on 0.25 m is 1 m). Small, fast objects get continuous collision
+  detection, so that they do not pass through others.
 - The hill was a half cylinder at first, meant for seesaws; but the wedge serves those as well, and
   its vertical sides made a wall for cars. Its top is now a slice of a circle, with the ridge along
   its length, at most half as high as it is wide, which is the old half cylinder. Low and wide (1 : 8),
-  every vehicle drives over it smoothly. Saved half cylinders load as hills, turned to stand as before. Small, fast objects get continuous collision
-  detection, so that they do not pass through others.
+  every vehicle drives over it smoothly. Saved half cylinders load as hills, turned to stand as before.
+- The ramp ("Schanze") rises like the wedge, but curved like a circle over its first two thirds and
+  straight at the lip, like the skate park's kickers: a curved lip lets cars leave turning backwards.
+  Its lip is at most 30° (3/8 as high as deep). Godot's wheels feel only the ground under their hub,
+  so on a steeper slope the front of the body catches before the wheels climb: at 35° the fire
+  engine stopped, at 40° three vehicles, at 61° all but the race car. At 30° every vehicle jumps
+  (2-3 m up at 40 km/h) and lands on its wheels.
 - Each shape is one simple collision shape (box, sphere, cylinder, convex hull for the wedge and
-  the hill), so physics stays cheap and stable.
+  the hill), so physics stays cheap and stable. The ramp is not convex: it has one convex column
+  under each of its 13 steps.
 
 Later, as tools rather than shapes:
 

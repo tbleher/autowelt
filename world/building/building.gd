@@ -160,12 +160,15 @@ func _water_depth(point: Vector3) -> float:
 ## Movable objects must not reach into anything, or physics pushes them apart violently.
 ## Fixed ones may reach into the ground and into other fixed objects.
 func _check_overlap(object: BuiltObject, place: Transform3D) -> String:
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = shrunk_shape(object)
-	query.transform = place * object.get_collision().transform
-	query.collision_mask = BuiltObject.MASK
-	query.exclude = [object.get_rid()]
-	for hit in get_world_3d().direct_space_state.intersect_shape(query, 16):
+	var hits: Array[Dictionary] = []
+	for piece in shrunk_shapes(object):
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = piece.shape
+		query.transform = place * piece.transform
+		query.collision_mask = BuiltObject.MASK
+		query.exclude = [object.get_rid()]
+		hits.append_array(get_world_3d().direct_space_state.intersect_shape(query, 16))
+	for hit in hits:
 		var other: Object = hit.get("collider")
 		# The car is frozen while building, but it is still in the way.
 		if other is Car:
@@ -181,15 +184,21 @@ func _check_overlap(object: BuiltObject, place: Transform3D) -> String:
 ## The ground is not looked at: the place's height above it comes from the caller.
 func stack_on_objects(object: BuiltObject, place: Transform3D) -> Transform3D:
 	var space := get_world_3d().direct_space_state
-	var offset := object.get_collision().transform
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = shrunk_shape(object)
-	query.collision_mask = BuiltObject.OBJECT_LAYER
-	query.exclude = [object.get_rid()]
+	var queries: Array[PhysicsShapeQueryParameters3D] = []
+	var offsets: Array[Transform3D] = []
+	for piece in shrunk_shapes(object):
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = piece.shape
+		query.collision_mask = BuiltObject.OBJECT_LAYER
+		query.exclude = [object.get_rid()]
+		queries.append(query)
+		offsets.append(piece.transform)
 	for i in 8:
-		query.transform = place * offset
-		query.motion = Vector3.ZERO
-		var hits := space.intersect_shape(query, 16)
+		var hits: Array[Dictionary] = []
+		for k in queries.size():
+			queries[k].transform = place * offsets[k]
+			queries[k].motion = Vector3.ZERO
+			hits.append_array(space.intersect_shape(queries[k], 16))
 		if hits.is_empty():
 			break
 		var top := -INF
@@ -201,9 +210,11 @@ func stack_on_objects(object: BuiltObject, place: Transform3D) -> Transform3D:
 		var above := place
 		above.origin.y += top - bottom + GAP * 3.0
 		var drop := above.origin.y - place.origin.y
-		query.transform = above * offset
-		query.motion = Vector3.DOWN * drop
-		var safe := space.cast_motion(query)[0]
+		var safe := 1.0
+		for k in queries.size():
+			queries[k].transform = above * offsets[k]
+			queries[k].motion = Vector3.DOWN * drop
+			safe = minf(safe, space.cast_motion(queries[k])[0])
 		place = above
 		# The shrunk shape stops a gap higher than the object's real bottom.
 		place.origin.y += GAP - drop * safe
@@ -217,9 +228,16 @@ func wake_all() -> void:
 			object.sleeping = false
 
 
-## A little smaller (by GAP on every side), so that touching is not overlapping.
-func shrunk_shape(object: BuiltObject) -> Shape3D:
-	var shape: Shape3D = object.get_collision().shape
+## Its collision shapes, each a little smaller (by GAP on every side), so that touching is not
+## overlapping: dictionaries with `shape` and its `transform` in the object.
+func shrunk_shapes(object: BuiltObject) -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	for piece in object.get_collisions():
+		list.append({"shape": _shrunk(piece.shape), "transform": piece.transform})
+	return list
+
+
+func _shrunk(shape: Shape3D) -> Shape3D:
 	var gap := GAP
 	if shape is BoxShape3D:
 		var box := BoxShape3D.new()
@@ -236,12 +254,15 @@ func shrunk_shape(object: BuiltObject) -> Shape3D:
 		return cylinder
 	var convex := ConvexPolygonShape3D.new()
 	var points := PackedVector3Array()
-	# Towards the middle of the box, which lies inside every one of these shapes, by the gap
-	# along each axis, so that the bottom rises by exactly the gap.
-	var half := object.size / 2.0
-	var scale := (Vector3.ONE - Vector3.ONE * gap / half).max(Vector3.ONE * 0.1)
+	# Towards the middle of the box around it, by the gap along each axis, so that the bottom
+	# rises by exactly the gap.
+	var box := AABB(shape.points[0], Vector3.ZERO)
 	for point: Vector3 in shape.points:
-		points.append(point * scale)
+		box = box.expand(point)
+	var middle := box.get_center()
+	var scale := (Vector3.ONE - Vector3.ONE * gap / (box.size / 2.0).max(Vector3.ONE * 0.001)).max(Vector3.ONE * 0.1)
+	for point: Vector3 in shape.points:
+		points.append(middle + (point - middle) * scale)
 	convex.points = points
 	return convex
 
