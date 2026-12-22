@@ -138,10 +138,17 @@ func _test_build_mode() -> void:
 	build._undo()
 	_check("undo brings it back", building.get_objects().size() == count, "")
 
+	await _test_stacking()
+	await _test_gravity()
+
 	build.leave()
 	_check("back to driving", not paused and not build.active, "")
 	var saved := _saved_objects()
 	_check("saved", saved.size() == count, "%d in the file" % saved.size())
+	# Movable objects may still settle (gravity ran while building); saved again at rest.
+	for i in 180:
+		await physics_frame
+	building.save()
 	var before: Array = building._to_list()
 	building.load_bauwerk()
 	_check("loads the same", JSON.stringify(building._to_list()) == JSON.stringify(before), "")
@@ -254,6 +261,83 @@ func _test_driving() -> void:
 			"at %s" % lost.global_position)
 	building.clear_all()
 	building.save()
+
+
+## Objects stand on top of objects they would reach into, but not on neighbours or under a bridge.
+func _test_stacking() -> void:
+	print("-- stacking")
+	var keep := building.get_objects()
+	var small := _make(BuiltObject.Shape.BOX, Vector3(0.5, 0.5, 0.5), BuiltObject.Stuff.WOOD, true, Vector3(0, 0, 40))
+	# A movable plank whose end lies on the small block, between the points under its corners.
+	var plank := _make(BuiltObject.Shape.BOX, Vector3(2, 0.25, 6), BuiltObject.Stuff.WOOD, false, Vector3(0, 0, 50))
+	# New bodies are seen by queries after the next physics step, as in the game.
+	await physics_frame
+	var on_block := build._apply_edit(plank, _edit_at(plank, Vector3(0, 0, 42.75)), false)
+	var bottom := plank.global_position.y - 0.125
+	_check("movable plank on a block under its end", on_block and absf(bottom - 0.5) < 0.03,
+			"problem '%s', bottom at %.2f" % [build._edit_problem, bottom])
+	building.remove_object(plank)
+	# A fixed block half over the small one.
+	var block := _make(BuiltObject.Shape.BOX, Vector3(1, 1, 1), BuiltObject.Stuff.STONE, true, Vector3(5, 0, 40))
+	await physics_frame
+	build._apply_edit(block, _edit_at(block, Vector3(0.5, 0, 39.5)), false)
+	bottom = block.global_position.y - 0.5
+	_check("fixed block on top too", absf(bottom - 0.5) < 0.03, "bottom at %.2f" % bottom)
+	# A block right beside the small one stays on the ground.
+	build._apply_edit(block, _edit_at(block, Vector3(0.75, 0, 40)), false)
+	bottom = block.global_position.y - 0.5
+	_check("beside, not on top", build._edit_problem == "" and absf(bottom) < 0.03,
+			"problem '%s', bottom at %.2f" % [build._edit_problem, bottom])
+	# Under a bridge 3 m up: a low block fits below, a tall one goes on top.
+	var bridge := _make(BuiltObject.Shape.BOX, Vector3(4, 0.5, 4), BuiltObject.Stuff.WOOD, true, Vector3(10, 0, 40))
+	bridge.home_position.y += 3.0
+	bridge.go_home()
+	await physics_frame
+	build._apply_edit(block, _edit_at(block, Vector3(10, 0, 40)), false)
+	bottom = block.global_position.y - 0.5
+	_check("fits under a bridge", absf(bottom) < 0.03, "bottom at %.2f" % bottom)
+	var edit := _edit_at(block, Vector3(10, 0, 40))
+	edit.size = Vector3(1, 4, 1)
+	build._apply_edit(block, edit, false)
+	bottom = block.global_position.y - 2.0
+	_check("too tall goes on the bridge", absf(bottom - 3.5) < 0.03, "bottom at %.2f" % bottom)
+	for object in building.get_objects():
+		if not object in keep:
+			building.remove_object(object)
+
+
+## Physics runs while building: a plank on a half cylinder settles like a seesaw.
+## Without gravity nothing moves. The car stays where it is.
+func _test_gravity() -> void:
+	print("-- gravity while building")
+	var car_at := car.global_position
+	var keep := building.get_objects()
+	_make(BuiltObject.Shape.HALF_CYLINDER, Vector3(1, 0.5, 2), BuiltObject.Stuff.STONE, true, Vector3(0, 0, 60))
+	var plank := _make(BuiltObject.Shape.BOX, Vector3(6, 0.25, 1.5), BuiltObject.Stuff.WOOD, false, Vector3(0, 0, 70))
+	await physics_frame
+	build._apply_edit(plank, _edit_at(plank, Vector3(1.0, 0, 60)), false)
+	var level_at := plank.global_position
+	for i in 180:
+		await process_frame
+	var slope := absf(plank.global_basis.x.y)
+	_check("seesaw tips while building", slope > 0.1 and plank.global_position.y < level_at.y,
+			"slope %.2f, height %.2f -> %.2f" % [slope, level_at.y, plank.global_position.y])
+	build._toggle_gravity()
+	plank.go_home()
+	for i in 60:
+		await process_frame
+	_check("without gravity it stays", plank.global_position.distance_to(level_at) < 0.01, "")
+	build._toggle_gravity()
+	_check("car held still", car.global_position.distance_to(car_at) < 0.01,
+			"moved %.2f m" % car.global_position.distance_to(car_at))
+	for object in building.get_objects():
+		if not object in keep:
+			building.remove_object(object)
+
+
+func _edit_at(object: BuiltObject, at: Vector3) -> Dictionary:
+	return {"xz": Vector2(AREA.x + at.x, AREA.z + at.z), "yaw": 0.0, "tilt": 0.0,
+			"size": object.size, "lift": 0.0}
 
 
 ## A built object standing on the ground of the test area.

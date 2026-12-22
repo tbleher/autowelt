@@ -241,7 +241,12 @@ Built as described in step 1, with these differences and additions:
 - **Handles** stay at least 34 pixels away from the object on the screen. A finger on the object
   moves it; only a finger right on a handle uses the handle.
 - **Placing:** fixed objects stand on the lowest ground below them, movable ones on the highest, so
-  they settle without starting inside the ground. When the change would put an object where it may not
+  they settle without starting inside the ground. Both stand on top of any object below any part of
+  them (the user's wish: "Stößt an etwas" for a plank whose end lay on a block felt wrong); parts
+  touching side by side stay beside each other, and a part that fits under a bridge stays under it.
+- **Gravity while building** ("Schwerkraft", on by default): physics runs in build mode, so movable
+  objects settle and a seesaw tips as soon as it is let go; the object being edited is held still, and
+  so is the car. Switched off, everything stays where it is put until driving. When the change would put an object where it may not
   stand, it turns red with the reason at the top, and goes back to its last good place on release.
 - **Mass** is limited to 40 t, because very different masses touching each other make physics jitter.
 - **Seesaw:** with the wheels pressing on objects, a foam plank lying across a half cylinder tips when

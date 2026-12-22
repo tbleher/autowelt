@@ -42,7 +42,9 @@ const MAX_MASS := 40000.0
 const CCD_BELOW := 1.0
 const ROUND_STEPS := 24
 ## Collision layers: the ground's; collides with ground, trees, traffic and the ball.
-const LAYER := 1
+## Also on layer 6, which nothing else uses, so that building can look for objects alone.
+const LAYER := 1 | 32
+const OBJECT_LAYER := 32
 const MASK := 1 | 2 | 4 | 8
 
 const STONE_TEXTURE := "res://world/textures/rock023_alb_ht.png"
@@ -67,6 +69,14 @@ var home_position := Vector3.ZERO
 var home_yaw := 0.0
 var home_tilt := 0.0
 
+## Held still while being edited or placed, even if movable.
+var held := false:
+	set(value):
+		held = value
+		freeze = fixed or held
+		if not freeze:
+			sleeping = false
+
 var _mesh := MeshInstance3D.new()
 var _collision := CollisionShape3D.new()
 
@@ -89,7 +99,7 @@ func rebuild() -> void:
 	mass = clampf(DENSITY[stuff] * get_volume(), 1.0, MAX_MASS)
 	physics_material_override = _get_physics_material(stuff)
 	continuous_cd = minf(minf(size.x, size.y), size.z) < CCD_BELOW
-	freeze = fixed
+	freeze = fixed or held
 
 
 func set_look(look: Look) -> void:
@@ -149,6 +159,11 @@ func get_volume() -> float:
 		Shape.HALF_CYLINDER:
 			return PI / 8.0 * size.x * size.x * size.z
 	return size.x * size.y * size.z
+
+
+## The highest point of what is drawn.
+func get_top() -> float:
+	return (global_transform * _mesh.get_aabb()).end.y
 
 
 ## Half of its height along the world's vertical, at the given rotation.

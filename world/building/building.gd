@@ -22,6 +22,8 @@ const SUNK_TIME := 3.0
 const CHECK_INTERVAL := 0.5
 ## Distance kept from the courses of lap timers, the tunnel and its entrances.
 const COURSE_MARGIN := 3.0
+## Objects this close count as touching, not as reaching into each other.
+const GAP := 0.04
 const TUNNEL_MARGIN := 6.0
 
 ## Room for so many objects, wherever they stand.
@@ -44,6 +46,8 @@ var _level: Level
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	# Its checks also run while building, where physics may run in the paused game.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_level = get_parent() as Level
 	load_bauwerk()
 
@@ -98,6 +102,7 @@ func add_object(object: BuiltObject) -> void:
 func remove_object(object: BuiltObject) -> void:
 	remove_child(object)
 	object.queue_free()
+	wake_all()
 	changed.emit()
 
 
@@ -105,6 +110,7 @@ func remove_object(object: BuiltObject) -> void:
 func reset_all() -> void:
 	for object in get_objects():
 		object.go_home()
+	wake_all()
 	changed.emit()
 
 
@@ -150,7 +156,7 @@ func _water_depth(point: Vector3) -> float:
 ## Fixed ones may reach into the ground and into other fixed objects.
 func _check_overlap(object: BuiltObject, place: Transform3D) -> String:
 	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = _shrunk_shape(object)
+	query.shape = shrunk_shape(object)
 	query.transform = place * object.get_collision().transform
 	query.collision_mask = BuiltObject.MASK
 	query.exclude = [object.get_rid()]
@@ -164,10 +170,50 @@ func _check_overlap(object: BuiltObject, place: Transform3D) -> String:
 	return ""
 
 
-## A little smaller, so that touching is not overlapping.
-func _shrunk_shape(object: BuiltObject) -> Shape3D:
+## Raises a place until the object stands on top of every object it would reach into.
+## The ground is not looked at: the place's height above it comes from the caller.
+func stack_on_objects(object: BuiltObject, place: Transform3D) -> Transform3D:
+	var space := get_world_3d().direct_space_state
+	var offset := object.get_collision().transform
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shrunk_shape(object)
+	query.collision_mask = BuiltObject.OBJECT_LAYER
+	query.exclude = [object.get_rid()]
+	for i in 8:
+		query.transform = place * offset
+		query.motion = Vector3.ZERO
+		var hits := space.intersect_shape(query, 16)
+		if hits.is_empty():
+			break
+		var top := -INF
+		for hit in hits:
+			top = maxf(top, (hit.get("collider") as BuiltObject).get_top())
+		# From just above them, come down onto them. If something higher is in the way
+		# there, such as a bridge, the next round goes on top of that too.
+		var bottom := place.origin.y - object.get_half_height(place.basis)
+		var above := place
+		above.origin.y += top - bottom + GAP * 3.0
+		var drop := above.origin.y - place.origin.y
+		query.transform = above * offset
+		query.motion = Vector3.DOWN * drop
+		var safe := space.cast_motion(query)[0]
+		place = above
+		# The shrunk shape stops a gap higher than the object's real bottom.
+		place.origin.y += GAP - drop * safe
+	return place
+
+
+## Lets movable objects move again after something changed below or beside them.
+func wake_all() -> void:
+	for object in get_objects():
+		if not object.freeze:
+			object.sleeping = false
+
+
+## A little smaller (by GAP on every side), so that touching is not overlapping.
+func shrunk_shape(object: BuiltObject) -> Shape3D:
 	var shape: Shape3D = object.get_collision().shape
-	var gap := 0.04
+	var gap := GAP
 	if shape is BoxShape3D:
 		var box := BoxShape3D.new()
 		box.size = (shape.size - Vector3.ONE * gap * 2.0).max(Vector3.ONE * 0.05)
@@ -183,9 +229,12 @@ func _shrunk_shape(object: BuiltObject) -> Shape3D:
 		return cylinder
 	var convex := ConvexPolygonShape3D.new()
 	var points := PackedVector3Array()
+	# Towards the middle of the box, which lies inside every one of these shapes, by the gap
+	# along each axis, so that the bottom rises by exactly the gap.
+	var half := object.size / 2.0
+	var scale := (Vector3.ONE - Vector3.ONE * gap / half).max(Vector3.ONE * 0.1)
 	for point: Vector3 in shape.points:
-		# Towards the middle of the box, which lies inside every one of these shapes.
-		points.append(point - point.normalized() * minf(gap * 1.5, point.length()))
+		points.append(point * scale)
 	convex.points = points
 	return convex
 

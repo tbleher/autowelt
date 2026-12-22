@@ -386,16 +386,21 @@ changed, update it in the same commit.
   the test area for tests). The concept and the next steps are in `docs/building_box.md`.
 - `BuiltObject` is a `RigidBody3D` built in code from its shape, size, material and colour, with one
   collision shape. "Fest" objects are frozen static bodies. They are on layer 1 like the ground, so
-  wheels, camera and ball treat them as ground. Mass is density times volume, at most 40 t: very
+  wheels, camera and ball treat them as ground, and on layer 6, so that building can find objects alone. Mass is density times volume, at most 40 t: very
   different masses touching each other make physics jitter.
 - `BuildMode` (part of the HUD; key B, "Bauen" in the menu and on the touch screen) pauses the game
-  and uses a camera of its own. Raycasts and shape queries still work while paused, and objects added
-  then stay put until the game runs again. The mouse is turned into touches while building, so one
+  and uses a camera of its own. Raycasts and shape queries still work while paused. With "Schwerkraft"
+  (on by default) it switches physics on again (`PhysicsServer3D.set_active`) while the scripts stay
+  paused, so movable objects settle as they would, a seesaw tips; the car is frozen meanwhile, and the
+  object being edited is `held`. Jolt finds a moved body at its new place only after the next frame;
+  a body whose transform is set before it enters the tree at once. The mouse is turned into touches while building, so one
   set of gestures serves both. Handles are drawn in 2D and picked by their distance on the screen.
   Where a hill or a drop hides the view's middle, its camera looks down more steeply instead of
   coming closer, and the middle never lags below the ground: both filled the screen with the part.
 - Fixed objects stand on the lowest ground below them and may reach into it; movable ones stand on
-  the highest, so they never start inside something. `Building.check_place` refuses overlaps with
+  the highest, so they never start inside something. Both stand on top of every object they would
+  reach into (`Building.stack_on_objects`: the shape, 4 cm smaller on every side, comes down onto them),
+  so parts beside each other stay beside, and a part that fits under a bridge stays under it. `Building.check_place` refuses overlaps with
   movable bodies, the timed courses, the tunnel, places outside the map, and movable objects in water.
   Edges snap to 0.25 m when an object is turned by a multiple of 90°.
 - Godot's wheels never push down on what they stand on. `Car._press_on_objects` presses a quarter of
@@ -468,7 +473,8 @@ changed, update it in the same commit.
   Snow is painted by height and slope; the rest there uses the autoshader.
 
 ### Physics layers
-- 1 ground, 2 trees, 3 traffic, 4 ball, 5 tree crowns (only for the ball). The camera ignores trees, or it would jump at every trunk.
+- 1 ground, 2 trees, 3 traffic, 4 ball, 5 tree crowns (only for the ball), 6 built objects (only for
+  building's own queries; they are on 1 as well). The camera ignores trees, or it would jump at every trunk.
 
 ### Performance
 - The reference machine has an Intel UHD 630. The goal is about 60 fps (16 ms)
@@ -526,7 +532,8 @@ exits per vehicle and gate. `name=value` sets a `WheelGrip` setting, to compare 
 (it must stay dirty and get through), a dirty car through the water from the pool, and washes one
 standing under it.
 `tools/building_test.gd` checks where things may stand in the hills, then in the test area builds with
-the build mode by touches (place each shape, move, resize, turn, undo, remove, save, load), drives every
+the build mode by touches (place each shape, move, resize, turn, undo, remove, save, load), stacks
+parts, lets a seesaw settle while building, drives every
 vehicle over a wedge, drops a heavy block on the car, pushes light and heavy blocks and tips a plank.
 It saves in `user://bauten_test`, never in the player's Bauwerk.
 

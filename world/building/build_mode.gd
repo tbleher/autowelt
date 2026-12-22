@@ -67,6 +67,11 @@ var _edit := {}
 var _valid_edit := {}
 var _edit_problem := ""
 var _was_emulating := false
+## Whether physics runs while building, so that movable objects settle as they would.
+var _gravity := true
+var _car_frozen := false
+var _car_velocity := Vector3.ZERO
+var _car_spin := Vector3.ZERO
 
 var _touches := {}
 var _drag := Drag.NONE
@@ -85,6 +90,7 @@ var _overlay: Control
 var _message: Label
 var _count: Label
 var _undo_button: Button
+var _gravity_button: Button
 var _shape_row: HBoxContainer
 var _shape_buttons: Array[Button] = []
 var _place_row: HBoxContainer
@@ -149,6 +155,12 @@ func enter() -> void:
 	_focus.y = _ground_height(_focus, car.global_position.y)
 	_camera.make_current()
 	_update_camera(0.0)
+	# The car is held still, as its own scripts do not run while the game is paused.
+	_car_frozen = car.freeze
+	_car_velocity = car.linear_velocity
+	_car_spin = car.angular_velocity
+	car.freeze = true
+	_apply_gravity()
 	_was_emulating = Input.emulate_touch_from_mouse
 	# Mouse and fingers then arrive the same way.
 	Input.emulate_touch_from_mouse = true
@@ -157,6 +169,20 @@ func enter() -> void:
 	_set_state(State.IDLE)
 	show()
 	entered.emit()
+
+
+## Pausing the game stops physics; it is started again while building if wanted.
+func _apply_gravity() -> void:
+	PhysicsServer3D.set_active(_gravity)
+	if _gravity:
+		_building.wake_all()
+	_mark(_gravity_button, _gravity)
+
+
+func _toggle_gravity() -> void:
+	_gravity = not _gravity
+	_apply_gravity()
+	_flash("Teile fallen und kippen wie beim Fahren" if _gravity else "Alles bleibt stehen, bis du losfährst")
 
 
 func leave() -> void:
@@ -171,6 +197,9 @@ func leave() -> void:
 	Input.emulate_touch_from_mouse = _was_emulating
 	if is_instance_valid(_old_camera):
 		_old_camera.make_current()
+	car.freeze = _car_frozen
+	car.linear_velocity = _car_velocity
+	car.angular_velocity = _car_spin
 	get_tree().paused = false
 	left.emit()
 
@@ -514,8 +543,8 @@ func _choose_shape(kind: BuiltObject.Shape) -> void:
 	_preview.color = _last_color
 	_preview.collision_layer = 0
 	_preview.collision_mask = 0
+	_preview.held = true
 	_preview.rebuild()
-	_preview.freeze = true
 	_building.add_child(_preview)
 	_preview.set_meta(&"preview", true)
 	# The low end of a wedge towards the camera.
@@ -544,6 +573,7 @@ func _place_preview() -> void:
 	_preview = null
 	_building.remove_child(object)
 	object.remove_meta(&"preview")
+	object.held = false
 	object.collision_layer = BuiltObject.LAYER
 	object.collision_mask = BuiltObject.MASK
 	_building.remember()
@@ -563,10 +593,13 @@ func _cancel_preview() -> void:
 
 
 func _select(object: BuiltObject) -> void:
-	if _selected and _selected != object:
+	if is_instance_valid(_selected) and _selected != object:
 		_selected.set_look(BuiltObject.Look.NORMAL)
+		_selected.held = false
 	_cancel_preview()
 	_selected = object
+	# Held still while edited, so that it does not move away under the finger.
+	object.held = true
 	_edit = _edit_of(object)
 	_valid_edit = _edit.duplicate()
 	_edit_problem = ""
@@ -577,6 +610,8 @@ func _select(object: BuiltObject) -> void:
 func _deselect() -> void:
 	if is_instance_valid(_selected):
 		_selected.set_look(BuiltObject.Look.NORMAL)
+		_selected.held = false
+		_building.wake_all()
 	_selected = null
 	_edit_problem = ""
 	if _state == State.SELECTED:
@@ -634,14 +669,14 @@ func _apply_edit(object: BuiltObject, edit: Dictionary, new_object: bool) -> boo
 	if object.size != edit.size:
 		object.size = edit.size
 		object.rebuild()
-		if object.has_meta(&"preview"):
-			object.freeze = true
 	var place := _place_for(object, edit)
 	place.origin.y += edit.lift
 	object.home_position = place.origin
 	object.home_yaw = edit.yaw
 	object.home_tilt = edit.tilt
 	object.go_home()
+	if not new_object:
+		_building.wake_all()
 	_edit_problem = _building.check_place(object, place, new_object)
 	if _edit_problem == "":
 		_valid_edit = edit.duplicate()
@@ -667,7 +702,10 @@ func _place_for(object: BuiltObject, edit: Dictionary) -> Transform3D:
 	else:
 		xz = xz.snapped(Vector2.ONE * BuiltObject.STEP)
 	var center := Vector3(xz.x, 0.0, xz.y)
+	# The ground without objects; objects are stood on afterwards.
 	var exclude: Array[RID] = [object.get_rid()]
+	for other in _building.get_objects():
+		exclude.append(other.get_rid())
 	var middle := _ground_height(center, 0.0, exclude)
 	var heights: Array[float] = [middle]
 	var flat_x := Vector3(basis.x.x, 0.0, basis.x.z) * half.x * 0.9
@@ -677,20 +715,10 @@ func _place_for(object: BuiltObject, edit: Dictionary) -> Transform3D:
 		flat_z = Vector3(0.0, 0.0, half.x * 0.6)
 	for corner: Vector3 in [flat_x + flat_z, flat_x - flat_z, -flat_x + flat_z, -flat_x - flat_z]:
 		heights.append(_ground_height(center + corner, middle, exclude))
-	var bottom: float
-	if object.fixed:
-		# On top of another object when its middle stands on one, so that blocks stack exactly.
-		bottom = middle if _stands_on_object(center, exclude) else heights.min()
-	else:
-		bottom = heights.max() + 0.02
+	var bottom: float = heights.min() if object.fixed else heights.max() + 0.02
 	center.y = bottom + object.get_half_height(basis)
-	return Transform3D(basis, center)
-
-
-func _stands_on_object(at: Vector3, exclude: Array[RID]) -> bool:
-	var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 200.0, at + Vector3.DOWN * 400.0, 1)
-	query.exclude = exclude
-	return _space().intersect_ray(query).get("collider") is BuiltObject
+	# On top of every object that it would reach into, wherever that is below it.
+	return _building.stack_on_objects(object, Transform3D(basis, center))
 
 
 func _drag_move(at: Vector2) -> void:
@@ -1092,6 +1120,8 @@ func _build_ui() -> void:
 	top.add_child(_make_button("Alles …", func() -> void:
 		_confirm_row.hide()
 		_more_row.visible = not _more_row.visible))
+	_gravity_button = _make_button("Schwerkraft", _toggle_gravity)
+	top.add_child(_gravity_button)
 	_message = Label.new()
 	_message.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
