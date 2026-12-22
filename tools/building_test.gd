@@ -199,7 +199,9 @@ func _test_build_mode() -> void:
 	var knob := _find_handle(BuildMode.Handle.TURN)
 	var middle := box.global_position
 	var ring: float = build._ring_radius()
-	var turned_to := Vector3(middle.x + ring, knob.at.y, middle.z)
+	# A quarter turn from wherever the knob is: it may sit beside the part's front.
+	var knob_angle := atan2(knob.at.x - middle.x, knob.at.z - middle.z) + PI / 2.0
+	var turned_to := Vector3(middle.x + sin(knob_angle) * ring, knob.at.y, middle.z + cos(knob_angle) * ring)
 	await _drag(_screen(knob.at), _screen(turned_to))
 	_check("ring turns it", is_equal_approx(absf(box.home_yaw), 90.0), "yaw %.1f" % box.home_yaw)
 
@@ -226,6 +228,7 @@ func _test_build_mode() -> void:
 	build._undo()
 	_check("undo brings it back", building.get_objects().size() == count, "")
 
+	await _test_knob_free()
 	await _test_finger_and_mouse()
 	await _test_upright()
 	_test_hill()
@@ -472,6 +475,31 @@ func _test_rescue() -> void:
 
 
 ## A cylinder stands up at one tap, grows upwards from its foot, and lies down again.
+## On a long plank the handle of its far end lay on the turn knob; the knob makes way, and
+## turning through it turns the plank as far as the finger goes.
+func _test_knob_free() -> void:
+	print("-- turn knob beside other handles")
+	var plank := _make(BuiltObject.Shape.BOX, Vector3(2, 0.25, 8), BuiltObject.Stuff.WOOD, true, Vector3(-30, 0, 40))
+	build._focus = plank.global_position
+	build._yaw = 0.0
+	await process_frame
+	await _tap(_screen(plank.global_position))
+	var knob := _find_handle(BuildMode.Handle.TURN)
+	var closest := INF
+	for handle: Dictionary in build._handles():
+		if handle.kind != BuildMode.Handle.TURN:
+			closest = minf(closest, _screen(handle.at).distance_to(_screen(knob.at)))
+	_check("knob free of other handles", closest > BuildMode.HANDLE_RADIUS * 2.0,
+			"%.0f px from the nearest, moved by %.0f°" % [closest, knob.get("offset", 0.0)])
+	var middle := plank.global_position
+	var ring: float = build._ring_radius()
+	var angle := atan2(knob.at.x - middle.x, knob.at.z - middle.z) + PI / 2.0
+	await _drag(_screen(knob.at), _screen(Vector3(middle.x + sin(angle) * ring, knob.at.y, middle.z + cos(angle) * ring)))
+	_check("turning through the moved knob", is_equal_approx(absf(plank.home_yaw), 90.0), "yaw %.1f" % plank.home_yaw)
+	build._deselect()
+	building.remove_object(plank)
+
+
 ## Mobile Firefox sends mouse events for a finger held down. Made into touches, they were a
 ## second finger beside the first, and that "pinch" spun the view. A real pinch still works.
 func _test_finger_and_mouse() -> void:

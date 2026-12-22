@@ -774,8 +774,28 @@ func _handles() -> Array[Dictionary]:
 	left.y = 0.0
 	list.append({"kind": Handle.LIFT, "at": Vector3(place.origin.x, top + gap, place.origin.z)
 			+ left.normalized() * _ring_radius()})
-	list.append({"kind": Handle.TURN, "at": _ring_point(deg_to_rad(_edit.yaw))})
+	var offset := _knob_offset(list)
+	list.append({"kind": Handle.TURN, "offset": offset, "at": _ring_point(deg_to_rad(_edit.yaw + offset))})
 	return list
+
+
+## How far along the ring the turn knob moves away from the part's front, in degrees: there
+## the handle of a long part's far end covered it. Kept while the knob is dragged.
+func _knob_offset(others: Array[Dictionary]) -> float:
+	if _drag == Drag.HANDLE and _drag_handle.get("kind") == Handle.TURN:
+		return _drag_handle.get("offset", 0.0)
+	var taken: Array[Vector2] = []
+	for handle in others:
+		if not _camera.is_position_behind(handle.at):
+			taken.append(_camera.unproject_position(handle.at))
+	for offset: float in [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0, 180.0]:
+		var point := _ring_point(deg_to_rad(_edit.yaw + offset))
+		if _camera.is_position_behind(point):
+			continue
+		var at := _camera.unproject_position(point)
+		if taken.all(func(other: Vector2) -> bool: return at.distance_to(other) > HANDLE_RADIUS * 2.5):
+			return offset
+	return 0.0
 
 
 func _ring_radius() -> float:
@@ -821,7 +841,8 @@ func _drag_handle_to(at: Vector2) -> void:
 			if point == null:
 				return
 			var offset: Vector3 = point - _selected.global_position
-			edit.yaw = wrapf(snappedf(rad_to_deg(atan2(offset.x, offset.z)), TURN_STEP), -180.0, 180.0)
+			var knob: float = handle.get("offset", 0.0)
+			edit.yaw = wrapf(snappedf(rad_to_deg(atan2(offset.x, offset.z)) - knob, TURN_STEP), -180.0, 180.0)
 		Handle.LIFT:
 			var metres := _metres_along(handle.at, Vector3.UP, at)
 			edit.lift = clampf(snappedf(_drag_start.lift + metres, BuiltObject.STEP), 0.0, MAX_LIFT)
