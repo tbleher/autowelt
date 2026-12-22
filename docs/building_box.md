@@ -232,8 +232,10 @@ can try to beat the time (the ghost is not in the code, to keep it short).
 
 Steps 1, 2 and 4 (without the example Bauwerk), with these differences and additions:
 
-- **Tilting** is done with two buttons ("Kippen", 5° steps), not with a handle: one more handle made
-  small objects hard to grab on a phone.
+- **Tilting** is done with two buttons ("Kippen", 5° steps, up to 90°), not with a handle: one more
+  handle made small objects hard to grab on a phone. Cylinders and half cylinders also have
+  "Aufstellen" / "Hinlegen", which stands them upright at one tap (pillars, posts); standing, their
+  length handle is only at the top, and they grow upwards from their foot.
 - **Not yet:** a tap on the map to jump the view; a wood texture (stone uses the rock texture, the
   rest is plain); the example Bauwerk.
 - **Grounds and rescue:** each material counts as a ground (foam and wood as cobblestone, stone and

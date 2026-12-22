@@ -27,7 +27,7 @@ const MIN_PITCH := 15.0
 const MAX_PITCH := 85.0
 const TURN_STEP := 15.0
 const TILT_STEP := 5.0
-const MAX_TILT := 60.0
+const MAX_TILT := 90.0
 const MAX_LIFT := 20.0
 ## Handles stand this far out from the faces.
 const HANDLE_GAP := 0.35
@@ -99,6 +99,7 @@ var _shape_row: HBoxContainer
 var _object_box: VBoxContainer
 var _stuff_buttons: Array[Button] = []
 var _fixed_button: Button
+var _stand_button: Button
 var _reset_one_button: Button
 var _color_row: HBoxContainer
 var _name_button: Button
@@ -722,17 +723,24 @@ func _handles() -> Array[Dictionary]:
 	var gap := maxf(HANDLE_GAP, MIN_HANDLE_PIXELS / _pixels_per_metre(place.origin))
 	var round_shape := kind == BuiltObject.Shape.SPHERE or kind == BuiltObject.Shape.CYLINDER \
 			or kind == BuiltObject.Shape.HALF_CYLINDER
-	# The top changes the height, or the diameter of round shapes.
-	list.append({"kind": Handle.SIZE, "axis": 1, "sign": 1.0,
-			"at": place * Vector3(0.0, half.y + gap, 0.0)})
+	# The top changes the height, or the diameter of round shapes. On a part that stands
+	# upright it points sideways: then on the side away from the ring's knob.
+	var up_sign := 1.0
+	var knob := _ring_point(deg_to_rad(_edit.yaw)) - place.origin
+	if absf(place.basis.y.y) < 0.7 and place.basis.y.dot(knob) > 0.0:
+		up_sign = -1.0
+	list.append({"kind": Handle.SIZE, "axis": 1, "sign": up_sign,
+			"at": place * Vector3(0.0, up_sign * (half.y + gap), 0.0)})
 	if not round_shape:
 		for side in [-1.0, 1.0]:
 			list.append({"kind": Handle.SIZE, "axis": 0, "sign": side,
 					"at": place * Vector3(side * (half.x + gap), 0.0, 0.0)})
 	if kind != BuiltObject.Shape.SPHERE:
 		for side in [-1.0, 1.0]:
-			list.append({"kind": Handle.SIZE, "axis": 2, "sign": side,
-					"at": place * Vector3(0.0, 0.0, side * (half.z + gap))})
+			# Not under a part that stands upright: it would be in the ground.
+			if (place.basis.z * side).normalized().y > -0.7:
+				list.append({"kind": Handle.SIZE, "axis": 2, "sign": side,
+						"at": place * Vector3(0.0, 0.0, side * (half.z + gap))})
 	var top := place.origin.y + _selected.get_half_height(place.basis)
 	# To the left of the top, so that it does not cover the handle there.
 	var left := -_camera.global_basis.x
@@ -875,6 +883,19 @@ func _tilt(step: float) -> void:
 	var edit := _edit.duplicate()
 	edit.tilt = clampf(edit.tilt + step, -MAX_TILT, MAX_TILT)
 	_change(edit)
+	_update_buttons()
+
+
+## Cylinders stand upright or lie down at one tap; tilting goes in small steps.
+func _stand_up() -> void:
+	var edit := _edit.duplicate()
+	edit.tilt = 0.0 if _is_upright() else MAX_TILT
+	_change(edit)
+	_update_buttons()
+
+
+func _is_upright() -> bool:
+	return not _edit.is_empty() and absf(_edit.tilt) >= 45.0
 
 
 func _copy_selected() -> void:
@@ -1084,6 +1105,9 @@ func _update_buttons() -> void:
 		for i in _stuff_buttons.size():
 			_mark(_stuff_buttons[i], _selected.stuff == i)
 		_mark(_fixed_button, _selected.fixed)
+		_stand_button.visible = _selected.shape == BuiltObject.Shape.CYLINDER \
+				or _selected.shape == BuiltObject.Shape.HALF_CYLINDER
+		_stand_button.text = "Hinlegen" if _is_upright() else "Aufstellen"
 
 
 var _flash_tween: Tween
@@ -1318,6 +1342,8 @@ func _build_ui() -> void:
 	tilt_forward.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tilting.add_child(tilt_forward)
 	actions.add_child(_make_gap())
+	_stand_button = _make_button("Aufstellen", _stand_up)
+	actions.add_child(_stand_button)
 	actions.add_child(_make_button("Kopieren", _copy_selected))
 	_reset_one_button = _make_button("Zurückstellen", _reset_selected)
 	actions.add_child(_reset_one_button)

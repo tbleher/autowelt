@@ -154,6 +154,7 @@ func _test_build_mode() -> void:
 	build._undo()
 	_check("undo brings it back", building.get_objects().size() == count, "")
 
+	await _test_upright()
 	await _test_stacking()
 	await _test_gravity()
 
@@ -349,6 +350,41 @@ func _test_rescue() -> void:
 			and Vector2(car.global_position.x, car.global_position.z).distance_to(Vector2(start.origin.x, start.origin.z)) < 1.0,
 			"at %s" % (car.global_position - AREA))
 	building.clear_all()
+
+
+## A cylinder stands up at one tap, grows upwards from its foot, and lies down again.
+func _test_upright() -> void:
+	print("-- upright cylinder")
+	var keep := building.get_objects()
+	build._focus = AREA + Vector3(-20, 0, 40)
+	build._process(0.0)
+	build._choose_shape(BuiltObject.Shape.CYLINDER)
+	var cylinder: BuiltObject = build._selected
+	_check("Aufstellen offered", build._stand_button.visible and build._stand_button.text == "Aufstellen", "")
+	build._stand_up()
+	await process_frame
+	var bottom := cylinder.global_position.y - cylinder.get_half_height(cylinder.global_basis)
+	_check("stands upright on the ground", absf(cylinder.global_basis.z.y) > 0.99 and absf(bottom) < 0.05
+			and build._stand_button.text == "Hinlegen", "axis %s, bottom %.2f" % [cylinder.global_basis.z, bottom])
+	var ends: Array = build._handles().filter(func(h: Dictionary) -> bool:
+		return h.kind == BuildMode.Handle.SIZE and h.axis == 2)
+	_check("one length handle, at the top", ends.size() == 1 and ends[0].at.y > cylinder.global_position.y, "")
+	var length := cylinder.size.z
+	if ends.size() == 1:
+		var handle: Dictionary = ends[0]
+		await _drag(_screen(handle.at), _screen(handle.at + Vector3(0, 2, 0)))
+	bottom = cylinder.global_position.y - cylinder.get_half_height(cylinder.global_basis)
+	_check("grows upwards from its foot", is_equal_approx(cylinder.size.z, length + 2.0) and absf(bottom) < 0.05,
+			"length %.2f, bottom %.2f" % [cylinder.size.z, bottom])
+	build._stand_up()
+	_check("lies down again", absf(cylinder.global_basis.z.y) < 0.01 and build._stand_button.text == "Aufstellen", "")
+	build._deselect()
+	build._choose_shape(BuiltObject.Shape.BOX)
+	_check("no Aufstellen for a cuboid", not build._stand_button.visible, "")
+	build._deselect()
+	for object in building.get_objects():
+		if not object in keep:
+			building.remove_object(object)
 
 
 ## Objects stand on top of objects they would reach into, but not on neighbours or under a bridge.
