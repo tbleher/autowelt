@@ -496,8 +496,9 @@ func _flat(v: Vector3) -> Vector3:
 
 
 func _play(animation: String, speed: float) -> void:
+	# Models with fewer animations, such as the sheep, stand still instead.
 	if not _player.has_animation(animation):
-		return
+		animation = "Idle"
 	_player.speed_scale = speed
 	if _player.current_animation != animation:
 		_player.play(animation, 0.25)

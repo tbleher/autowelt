@@ -343,6 +343,10 @@ changed, update it in the same commit.
   (no free bear matched the style). Only the surface is changed, so the wolf's animations fit;
   change the numbers there, not the model. They do not graze (`AnimalSpec.grazes`) and charge only when a car is very close. A kind
   that charges needs an `Attack_Headbutt` animation, or it gallops on the spot afterwards.
+- The sheep (five, in the empty north-east corner of the hills) come from another Quaternius pack
+  that has only "Idle" and "Jump": `tools/make_sheep.gd` adds walk, gallop and grazing by turning
+  the bones; their hooves hang on IK bones of their own, which the tool moves with the legs. An
+  animation a model lacks falls back to "Idle". They are silent for now: no free bleating was found yet.
 - Animals further than 130 m from the car are paused; beyond 45 m they move only every
   third physics step. They were more than half of the physics time.
 
