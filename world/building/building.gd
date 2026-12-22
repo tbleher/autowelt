@@ -362,7 +362,9 @@ func load_bauwerk() -> void:
 func list_bauwerke() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	var folder := get_folder()
-	for file in DirAccess.get_files_at(folder):
+	# Nothing saved in this level yet; get_files_at would report an error.
+	var files := DirAccess.get_files_at(folder) if DirAccess.dir_exists_absolute(folder) else PackedStringArray()
+	for file in files:
 		var id := file.get_basename()
 		if file.get_extension() != "json" or not _is_id(id) or id == bauwerk_id:
 			continue

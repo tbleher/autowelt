@@ -160,6 +160,14 @@ func _avoid_obstacles(wanted: Vector3) -> Vector3:
 	var query := PhysicsRayQueryParameters3D.create(_focus, wanted, obstacle_mask)
 	query.exclude = [target.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	# Movable built objects do not push the camera: they are small, get pushed around, and a
+	# block lying on the car took the camera inside it. Looks through at most a few of them.
+	for i in 4:
+		var object := hit.get("collider") as BuiltObject
+		if not object or object.fixed:
+			break
+		query.exclude += [object.get_rid()]
+		hit = get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return wanted
 	# Keep a small gap so the near plane does not cut into the surface.

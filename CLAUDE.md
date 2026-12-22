@@ -425,6 +425,8 @@ changed, update it in the same commit.
   on a hill tips. Objects count as cobblestone or asphalt (no dirt); movable ones get no tyre
   marks, and the rescue trail does not remember places on them. A rescue skips places where something
   has been built since (`RescueTrail.is_free`), and puts the car on top of what stands on the start.
+  The follow camera keeps out of fixed objects like out of the ground, but looks through movable ones:
+  a foam block lying on the car's rear pulled it inside the car.
 - Saved as `user://bauten/<level>/<id>.json` with `current.txt` naming the one in the world: after each
   change, and while driving whenever pushed objects have come to rest. Undo keeps 20 whole copies,
   and starts anew with another Bauwerk. Objects that fall out of the world or sink go back to where

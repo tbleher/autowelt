@@ -339,6 +339,28 @@ func _test_driving() -> void:
 	_check("R gets it out", away.length() > 2.5, "%.1f m from the block" % away.length())
 	building.remove_object(stone)
 
+	# A movable block between car and camera (or lying on the car) leaves the camera where it is;
+	# a fixed one keeps it out, as the ground does.
+	await _start(Vector3(0, 0, 0))
+	var camera := game.get_node("FollowCamera") as Node3D
+	for i in 60:
+		await physics_frame
+	var normal := camera.global_position.distance_to(car.global_position)
+	var between: Vector3 = (camera.get("_focus") as Vector3).lerp(camera.global_position, 0.5)
+	for movable in [true, false]:
+		var block := _make(BuiltObject.Shape.BOX, Vector3(1, 1, 1), BuiltObject.Stuff.FOAM, not movable, between)
+		# Held in the air on the line of sight, wherever placing put it.
+		block.freeze = true
+		block.global_position = between
+		for i in 10:
+			await physics_frame
+		var now := camera.global_position.distance_to(car.global_position)
+		if movable:
+			_check("camera looks through movable blocks", now > normal - 0.5, "%.1f m, normally %.1f" % [now, normal])
+		else:
+			_check("fixed blocks keep the camera out", now < normal - 1.0, "%.1f m, normally %.1f" % [now, normal])
+		building.remove_object(block)
+
 	# A foam cube of 50 kg flies away; a stone block of 40 t stops the car.
 	var foam := _make(BuiltObject.Shape.BOX, Vector3(1, 1, 1), BuiltObject.Stuff.FOAM, false, Vector3(0, 0, 25))
 	await _start(Vector3(0, 0, 5))
