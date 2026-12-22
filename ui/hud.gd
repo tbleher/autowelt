@@ -6,6 +6,8 @@ const TITLE_TIME := 2.5
 const SPLIT_TIME := 3.0
 ## Space between the minimap and the text beside it.
 const HELP_GAP := 20.0
+## Half the width that speed and vehicle name need in the bottom middle.
+const SPEED_HALF_WIDTH := 110.0
 const AHEAD_COLOR := Color(0.45, 1.0, 0.45)
 const BEHIND_COLOR := Color(1.0, 0.45, 0.4)
 
@@ -23,6 +25,8 @@ var _hidden_for_building: Array[CanvasItem] = []
 
 @onready var _speed: Label = $Speed
 @onready var _vehicle: Label = $Vehicle
+## Where speed and vehicle name stand above the bottom edge: top and bottom offsets.
+var _speed_heights := {}
 @onready var _title: Label = $Title
 @onready var _laps: Label = $Laps
 @onready var _split: Label = $Split
@@ -67,14 +71,9 @@ func _show_help() -> void:
 ## The pedals take the bottom right corner: show the speed in the middle.
 func _make_room_for_touch_controls() -> void:
 	for label: Label in [_speed, _vehicle]:
-		var top := label.offset_top
-		var bottom := label.offset_bottom
-		label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.offset_left = -150.0
-		label.offset_right = 150.0
-		label.offset_top = top
-		label.offset_bottom = bottom
+		_speed_heights[label] = Vector2(label.offset_top, label.offset_bottom)
+	_touch.resized.connect(_place_speed)
+	_place_speed()
 	# The buttons take the top right corner: lap times go below them.
 	var below := _touch.get_buttons_bottom() + 8.0 - _laps.offset_top
 	for label: Label in [_laps, _split]:
@@ -84,6 +83,31 @@ func _make_room_for_touch_controls() -> void:
 	# Keyboard help is of no use on a phone, but helps when testing on a desktop.
 	if DisplayServer.is_touchscreen_available():
 		_help.hide()
+
+
+## Between the stick and the pedals, or, where the screen is too narrow for that (a phone held
+## upright), below the minimap.
+func _place_speed() -> void:
+	var narrow := _touch.size.x / 2.0 + SPEED_HALF_WIDTH > _touch.get_pedals_left()
+	var below_map := _minimap.offset_bottom + 4.0
+	for label: Label in [_speed, _vehicle]:
+		var height: Vector2 = _speed_heights[label]
+		if narrow:
+			label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			label.offset_left = _minimap.offset_left
+			label.offset_right = _minimap.offset_left + 300.0
+			# The vehicle's name above the speed, as at the bottom.
+			var top: float = below_map + height.x - _speed_heights[_vehicle].x
+			label.offset_top = top
+			label.offset_bottom = top + height.y - height.x
+		else:
+			label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label.offset_left = -150.0
+			label.offset_right = 150.0
+			label.offset_top = height.x
+			label.offset_bottom = height.y
 
 
 ## Only the build mode's own buttons are shown while building.

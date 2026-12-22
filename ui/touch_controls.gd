@@ -132,6 +132,11 @@ func get_buttons_bottom() -> float:
 	return margin * s * 0.6 + rows * (46.0 + 10.0) * s
 
 
+## Left edge of the pedals (the brake), so that the HUD can keep clear of them.
+func get_pedals_left() -> float:
+	return _rects[1].position.x if _rects.size() > 1 else size.x
+
+
 ## Left edge of these buttons.
 func get_buttons_left() -> float:
 	return _rects[PEDALS].position.x if _rects.size() > PEDALS else size.x

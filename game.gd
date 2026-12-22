@@ -28,6 +28,13 @@ signal level_changed(level: Level)
 	"res://world/test_world.tscn": "Testgelände",
 }
 
+## On touch screens the interface is never smaller than this many points (CSS pixels on the
+## web) per unit of its 1152 x 648 layout: about what a phone held sideways gets. Upright, the
+## layout would otherwise be fitted to the narrow width, and the handles were 2 mm across.
+@export_range(0.3, 1.5, 0.05, "suffix:pt/unit") var min_ui_points := 0.6
+
+## Whether a finger is the main way to point: decides whether the interface may grow.
+var _finger_screen := false
 var _busy := false
 var _resolution := AdaptiveResolution.new()
 
@@ -40,12 +47,33 @@ func _ready() -> void:
 	if OS.has_feature("lite"):
 		levels = lite_levels
 	add_child(_resolution)
+	# Not DisplayServer.is_touchscreen_available(): it is also true while the mouse is turned
+	# into touches (touch controls, build mode), even on a desktop.
+	if OS.has_feature("web"):
+		var window: JavaScriptObject = JavaScriptBridge.get_interface("window")
+		_finger_screen = window.matchMedia("(pointer: coarse)").matches == true
+	else:
+		_finger_screen = OS.has_feature("mobile")
+	get_tree().root.size_changed.connect(_fit_ui)
+	_fit_ui()
 	_enter_world()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("next_level") and not levels.is_empty():
 		change_level(wrapi(get_level_index() + 1, 0, levels.size()))
+
+
+## Makes the interface bigger on small touch screens, by the screen's pixel ratio.
+func _fit_ui() -> void:
+	var window := get_tree().root
+	if not _finger_screen:
+		return
+	var layout := Vector2(ProjectSettings.get_setting("display/window/size/viewport_width"),
+			ProjectSettings.get_setting("display/window/size/viewport_height"))
+	var fitted := minf(window.size.x / layout.x, window.size.y / layout.y)
+	var points := fitted / maxf(DisplayServer.screen_get_scale(), 1.0)
+	window.content_scale_factor = maxf(1.0, min_ui_points / points)
 
 
 ## Index of the current level in the list, or -1.

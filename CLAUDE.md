@@ -149,6 +149,15 @@ changed, update it in the same commit.
 ### Touch controls (`ui/touch_controls.gd`)
 - Shown in web builds and on touchscreens (`mode`). A mouse works them too
   (`emulate_touch_from_mouse`), so they can be tested in a desktop browser.
+- Small touch screens get a bigger interface: `Game._fit_ui` raises the window's `content_scale_factor`
+  so that one unit of the 1152 x 648 layout is at least `min_ui_points` (0.6) CSS pixels, by the
+  screen's pixel ratio. That changes nothing on tablets or phones held sideways; a phone held upright
+  (Pixel 8: 414 x 757) gets 1.67, which made the build handles usable. Whether a finger is the main
+  pointer comes from the browser (`pointer: coarse`): `is_touchscreen_available()` is also true while
+  the mouse is turned into touches. `JavaScriptBridge.eval` fails silently in the web build; use
+  `get_interface`. On narrow layouts the HUD puts the speed below the minimap, and build mode its
+  message on a line of its own; its bars at the bottom wrap (`tools/building_test.gd` checks that
+  every button is on screen).
 - They send `InputEventAction` events through `Input.parse_input_event`, so
   nothing else knows about touch. Merely setting the action state would not
   reach the `_unhandled_input` handlers. Steering is analog.

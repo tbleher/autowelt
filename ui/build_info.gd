@@ -42,6 +42,8 @@ static func get_report(game: Game, car: Car, frame_times: PackedFloat32Array,
 	lines.append("Auflösung: %d x %d, 3D-Bild mit %d %%" % [viewport.size.x, viewport.size.y,
 			roundi(viewport.scaling_3d_scale * 100.0)])
 	lines.append("Touchscreen: " + ("ja" if DisplayServer.is_touchscreen_available() else "nein"))
+	if viewport.content_scale_factor != 1.0:
+		lines.append("Bedienelemente vergrößert: %.2f-fach" % viewport.content_scale_factor)
 	if game and game.get_level_index() >= 0:
 		lines.append("Strecke: " + game.get_level_name(game.get_level_index()))
 	if car:

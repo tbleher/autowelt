@@ -19,6 +19,8 @@ enum Icon { MENU, TURN_LEFT, TURN_RIGHT }
 const ACTION := &"build"
 ## Moving the finger further than this turns a tap into a drag.
 const TAP_DISTANCE := 14.0
+## Below this width (in units of the layout) the top row moves its message to a line below.
+const NARROW_WIDTH := 1000.0
 ## Two fingers are never closer than this; a second touch nearer to the first is not a pinch.
 const PINCH_MIN_DISTANCE := 40.0
 ## How long after a real finger touches made from mouse events are ignored.
@@ -101,13 +103,19 @@ var _message: Label
 var _count: Label
 var _undo_button: Button
 var _gravity_button: Button
-var _shape_row: HBoxContainer
+var _shape_row: HFlowContainer
+var _top: HBoxContainer
+## Holds message and part count below the top row on a narrow screen, where they did not fit
+## beside the buttons.
+var _message_line: HBoxContainer
+## Keeps the last buttons of the top row on the right while the message is below it.
+var _top_spacer: Control
 var _object_box: VBoxContainer
 var _stuff_buttons: Array[Button] = []
 var _fixed_button: Button
 var _stand_button: Button
 var _reset_one_button: Button
-var _color_row: HBoxContainer
+var _color_row: HFlowContainer
 var _name_button: Button
 ## Lists this level's Bauwerke and what can be done with them and with all objects.
 var _panel: PanelContainer
@@ -122,6 +130,8 @@ func _ready() -> void:
 	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_camera)
 	_build_ui()
+	_root.resized.connect(_fit_width)
+	_fit_width()
 	hide()
 
 
@@ -1280,6 +1290,7 @@ func _build_ui() -> void:
 	_root.add_child(_overlay)
 
 	var top := HBoxContainer.new()
+	_top = top
 	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	top.offset_left = margin
 	top.offset_right = -margin
@@ -1308,6 +1319,19 @@ func _build_ui() -> void:
 	_message.add_theme_constant_override("outline_size", 6)
 	_message.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	top.add_child(_message)
+	_top_spacer = Control.new()
+	_top_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_top_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top_spacer.hide()
+	top.add_child(_top_spacer)
+	_message_line = HBoxContainer.new()
+	_message_line.add_theme_constant_override("separation", 10)
+	_message_line.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_message_line.offset_left = margin
+	_message_line.offset_right = -margin
+	_message_line.offset_top = margin + button_height + 6.0
+	_message_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_message_line)
 	_count = Label.new()
 	_count.add_theme_constant_override("outline_size", 6)
 	_count.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
@@ -1343,8 +1367,7 @@ func _build_ui() -> void:
 	bottom.add_theme_constant_override("separation", 10)
 	_root.add_child(bottom)
 
-	_shape_row = _make_row(bottom)
-	_shape_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_shape_row = _make_flow(bottom)
 	for i in BuiltObject.SHAPE_NAMES.size():
 		var button := _make_button("", _choose_shape.bind(i))
 		button.custom_minimum_size = Vector2(118.0, button_height * 1.7)
@@ -1367,8 +1390,7 @@ func _build_ui() -> void:
 	_object_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_object_box.add_theme_constant_override("separation", 10)
 	bottom.add_child(_object_box)
-	_color_row = _make_row(_object_box)
-	_color_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_color_row = _make_flow(_object_box)
 	for i in BuiltObject.COLORS.size():
 		var swatch := _make_button("", _set_color.bind(i))
 		swatch.custom_minimum_size = Vector2(button_height, button_height)
@@ -1376,8 +1398,7 @@ func _build_ui() -> void:
 		swatch.add_theme_stylebox_override("hover", _make_box(BuiltObject.COLORS[i].lightened(0.2)))
 		swatch.add_theme_stylebox_override("pressed", _make_box(BuiltObject.COLORS[i].darkened(0.2)))
 		_color_row.add_child(swatch)
-	var properties := _make_row(_object_box)
-	properties.alignment = BoxContainer.ALIGNMENT_CENTER
+	var properties := _make_flow(_object_box)
 	# The materials together, as one choice, apart from the rest.
 	var materials := _make_group(properties)
 	for i in BuiltObject.STUFF_NAMES.size():
@@ -1388,8 +1409,7 @@ func _build_ui() -> void:
 	properties.add_child(_make_button("Farbe", func() -> void: _color_row.visible = not _color_row.visible))
 	_fixed_button = _make_button("Fest", _toggle_fixed)
 	properties.add_child(_fixed_button)
-	var actions := _make_row(_object_box)
-	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	var actions := _make_flow(_object_box)
 	var tilting := _make_group(actions)
 	var tilt_back := _make_button("Kippen", _tilt.bind(-TILT_STEP))
 	tilt_back.icon = _make_icon(Icon.TURN_LEFT)
@@ -1417,7 +1437,39 @@ func _make_row(parent: Control) -> HBoxContainer:
 
 
 ## Buttons that belong together: close to each other on a darker background.
-func _make_group(row: HBoxContainer) -> HBoxContainer:
+## A centred row of the bars at the bottom, which goes on in a second line where it does not fit.
+func _make_flow(parent: Control) -> HFlowContainer:
+	var row := HFlowContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 10)
+	parent.add_child(row)
+	return row
+
+
+## Narrow screens (a phone held upright): the message gets a line of its own, the name button
+## gets narrower, and the shape buttons share the width.
+func _fit_width() -> void:
+	var width := _root.size.x
+	var narrow := width < NARROW_WIDTH
+	var holder: Control = _message_line if narrow else _top
+	if _message.get_parent() != holder:
+		for label: Label in [_message, _count]:
+			label.get_parent().remove_child(label)
+			holder.add_child(label)
+		if not narrow:
+			_top.move_child(_message, _top_spacer.get_index())
+			_top.move_child(_count, _top_spacer.get_index() + 1)
+	_top_spacer.visible = narrow
+	_name_button.custom_minimum_size.x = 190.0 if narrow else 220.0
+	var count := _shape_row.get_child_count()
+	var each := (width - margin * 2.0 - 8.0 * (count - 1)) / count
+	for button: Control in _shape_row.get_children():
+		button.custom_minimum_size.x = clampf(floorf(each), 84.0, 118.0)
+
+
+func _make_group(row: Container) -> HBoxContainer:
 	var panel := PanelContainer.new()
 	var back := _make_box(Color(0.03, 0.04, 0.06, 0.8))
 	back.set_content_margin_all(GROUP_MARGIN)

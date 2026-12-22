@@ -229,6 +229,7 @@ func _test_build_mode() -> void:
 	_check("undo brings it back", building.get_objects().size() == count, "")
 
 	await _test_knob_free()
+	await _test_narrow_screen()
 	await _test_finger_and_mouse()
 	await _test_upright()
 	_test_hill()
@@ -498,6 +499,41 @@ func _test_knob_free() -> void:
 	_check("turning through the moved knob", is_equal_approx(absf(plank.home_yaw), 90.0), "yaw %.1f" % plank.home_yaw)
 	build._deselect()
 	building.remove_object(plank)
+
+
+## A phone held upright: the interface is made bigger (Game._fit_ui), so the layout is narrow.
+## Every button must still be on the screen, whether a part is selected or not.
+func _test_narrow_screen() -> void:
+	print("-- narrow screen")
+	var window := root
+	var factor := window.content_scale_factor
+	var window_size := window.size
+	# Half the pixels of a Pixel 8 in Firefox, with the factor Game._fit_ui gives it.
+	window.size = Vector2i(540, 987)
+	window.content_scale_factor = 1.66
+	var box := _make(BuiltObject.Shape.BOX, Vector3(2, 1, 2), BuiltObject.Stuff.WOOD, true, Vector3(-30, 0, 40))
+	for selected in [false, true]:
+		if selected:
+			await _tap(_screen(box.global_position))
+		await process_frame
+		await process_frame
+		var screen := Rect2(Vector2.ZERO, build._root.size).grow(0.5)
+		var outside := PackedStringArray()
+		for button: Button in build._root.find_children("*", "Button", true, false):
+			if button.is_visible_in_tree() and not screen.encloses(button.get_global_rect()):
+				outside.append(button.text if button.text else "shape")
+		_check("all buttons on a narrow screen" + (" (selected)" if selected else ""), outside.is_empty(),
+				", ".join(outside))
+	_check("message below the top row", build._message.get_parent() == build._message_line, "")
+	build._deselect()
+	building.remove_object(box)
+	window.content_scale_factor = factor
+	window.size = Vector2i(1152, 648)
+	await process_frame
+	await process_frame
+	_check("message back beside the buttons", build._message.get_parent() == build._top, "")
+	window.size = window_size
+	await process_frame
 
 
 ## Mobile Firefox sends mouse events for a finger held down. Made into touches, they were a
