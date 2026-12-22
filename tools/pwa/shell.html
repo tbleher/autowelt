@@ -249,6 +249,21 @@ const loading = (function () {
 		<script>
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+// No service worker when testing on this computer: it served the files of the export
+// before, until every tab was closed. ?sw=1 keeps it, for testing offline use.
+if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+		&& new URLSearchParams(location.search).get('sw') !== '1') {
+	GODOT_CONFIG['serviceWorker'] = '';
+	if ('serviceWorker' in navigator) {
+		navigator.serviceWorker.getRegistrations().then((registrations) => {
+			for (const registration of registrations) registration.unregister();
+		});
+		if (window.caches) {
+			caches.keys().then((keys) => keys.filter((key) => key.startsWith('Autowelt-sw-cache-'))
+				.forEach((key) => caches.delete(key)));
+		}
+	}
+}
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {

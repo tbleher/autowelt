@@ -643,7 +643,10 @@ so commit before deploying. Its `web_head.html` goes into the web page:
 - It compares its version with the server's `index.html` and can load a new one
   (button in the menu). It replaces the files in the service worker's cache itself:
   Godot's own update functions missed updates or hung.
-- To test offline use in headless Chrome, put the profile on a real disk: on
+- On localhost the loading page registers no service worker and removes one that is there:
+  it served the files of the previous export until every tab was closed. `index.html?sw=1`
+  keeps it, for testing offline use.
+- To test offline use in headless Chrome (with `?sw=1`), put the profile on a real disk: on
   tmpfs (`/tmp`) the big files do not get into the cache.
 
 The browser has no system fonts, only the game's own: characters it lacks (arrows such as
