@@ -226,6 +226,7 @@ func _test_build_mode() -> void:
 	build._undo()
 	_check("undo brings it back", building.get_objects().size() == count, "")
 
+	await _test_finger_and_mouse()
 	await _test_upright()
 	_test_hill()
 	await _test_stacking()
@@ -471,6 +472,79 @@ func _test_rescue() -> void:
 
 
 ## A cylinder stands up at one tap, grows upwards from its foot, and lies down again.
+## Mobile Firefox sends mouse events for a finger held down. Made into touches, they were a
+## second finger beside the first, and that "pinch" spun the view. A real pinch still works.
+func _test_finger_and_mouse() -> void:
+	print("-- finger and mouse")
+	build._deselect()
+	await process_frame
+	var at: Vector2 = build._root.size / 2.0
+	var view := [build._yaw, build._pitch, build._distance]
+	var focus: Vector3 = build._focus
+	_send_touch(1, at, true)
+	await process_frame
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.button_mask = MOUSE_BUTTON_MASK_LEFT
+	mouse.pressed = true
+	mouse.position = at + Vector2(1, 1)
+	Input.parse_input_event(mouse)
+	for i in 30:
+		var jitter := Vector2(2.0 * sin(i * 1.7), 2.0 * cos(i * 2.3))
+		var drag := InputEventScreenDrag.new()
+		drag.index = 1
+		drag.position = at + jitter
+		drag.relative = Vector2(1, -1) * (1 if i % 2 else -1)
+		Input.parse_input_event(drag)
+		var motion := InputEventMouseMotion.new()
+		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		motion.position = at + jitter + Vector2(1, 1)
+		motion.relative = drag.relative
+		Input.parse_input_event(motion)
+		await process_frame
+	mouse = mouse.duplicate()
+	mouse.pressed = false
+	mouse.button_mask = 0
+	Input.parse_input_event(mouse)
+	_send_touch(1, at, false)
+	await process_frame
+	var traces := root.get_children().filter(func(n: Node) -> bool: return n is DrivingLog.InputTrace)
+	var trace := "\n".join((traces[0] as DrivingLog.InputTrace).lines) if traces.size() == 1 else ""
+	_check("error reports see the finger and the mouse", "touch 1 down" in trace
+			and "mouse button 1 down" in trace and "touch 0 down" in trace and ", device -1" in trace,
+			"%d traces" % traces.size())
+	var turned := absf(build._yaw - view[0]) + absf(build._pitch - view[1]) + absf(build._distance - view[2])
+	_check("a held finger with mouse events leaves the view", turned < 0.5
+			and build._focus.distance_to(focus) < 1.0, "view changed by %.1f, moved %.1f m"
+			% [turned, build._focus.distance_to(focus)])
+
+	# Two real fingers apart: moving one outwards zooms in.
+	for i in 40:
+		await process_frame
+	_send_touch(0, at - Vector2(100, 0), true)
+	_send_touch(1, at + Vector2(100, 0), true)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 1
+	drag.position = at + Vector2(300, 0)
+	drag.relative = Vector2(200, 0)
+	Input.parse_input_event(drag)
+	await process_frame
+	var zoomed: float = build._distance
+	_send_touch(1, drag.position, false)
+	_send_touch(0, at - Vector2(100, 0), false)
+	await process_frame
+	_check("a pinch with two fingers zooms", zoomed < view[2] * 0.6, "distance %.1f -> %.1f" % [view[2], zoomed])
+	build._distance = view[2]
+
+
+func _send_touch(index: int, at: Vector2, pressed: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.position = at
+	event.pressed = pressed
+	Input.parse_input_event(event)
+
+
 ## The hill: a slice of a circle, at most a half cylinder; old half cylinders load as hills.
 func _test_hill() -> void:
 	print("-- hill")

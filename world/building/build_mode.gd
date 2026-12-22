@@ -19,6 +19,10 @@ enum Icon { MENU, TURN_LEFT, TURN_RIGHT }
 const ACTION := &"build"
 ## Moving the finger further than this turns a tap into a drag.
 const TAP_DISTANCE := 14.0
+## Two fingers are never closer than this; a second touch nearer to the first is not a pinch.
+const PINCH_MIN_DISTANCE := 40.0
+## How long after a real finger touches made from mouse events are ignored.
+const MOUSE_AFTER_FINGER_MS := 1000
 const HANDLE_RADIUS := 17.0
 const PICK_RADIUS := 34.0
 const MIN_DISTANCE := 5.0
@@ -78,6 +82,8 @@ var _car_velocity := Vector3.ZERO
 var _car_spin := Vector3.ZERO
 
 var _touches := {}
+## When a real finger last touched or moved, in ms.
+var _finger_ticks := -MOUSE_AFTER_FINGER_MS
 var _drag := Drag.NONE
 var _drag_from := Vector2.ZERO
 var _drag_handle := {}
@@ -217,6 +223,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _input(event: InputEvent) -> void:
 	if not active:
 		return
+	if _is_mouse_beside_finger(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventScreenTouch:
 		_on_touch(event)
 	elif event is InputEventScreenDrag:
@@ -282,12 +291,31 @@ func _turn_view(relative: Vector2) -> void:
 
 # --- Fingers and the left mouse button ---
 
+## Mobile Firefox also sends mouse events for a finger that stays down. Made into touches,
+## they were a second finger right beside the first, and that "pinch" spun the view wildly.
+## Touches that Godot makes from the mouse have the emulation device; real fingers do not.
+func _is_mouse_beside_finger(event: InputEvent) -> bool:
+	var touch := event is InputEventScreenTouch or event is InputEventScreenDrag
+	var mouse := event is InputEventMouseButton or event is InputEventMouseMotion
+	if touch and event.device != InputEvent.DEVICE_ID_EMULATION:
+		_finger_ticks = Time.get_ticks_msec()
+		return false
+	if not (mouse or touch):
+		return false
+	# Mouse events that Godot makes from fingers are not looked at here anyway.
+	if mouse and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return false
+	return Time.get_ticks_msec() - _finger_ticks < MOUSE_AFTER_FINGER_MS
+
 func _on_touch(event: InputEventScreenTouch) -> void:
 	if event.pressed:
 		if _over_ui(event.position):
 			return
-		_touches[event.index] = event.position
 		get_viewport().set_input_as_handled()
+		if _touches.size() == 1 and not _touches.has(event.index) \
+				and _touches.values()[0].distance_to(event.position) < PINCH_MIN_DISTANCE:
+			return
+		_touches[event.index] = event.position
 		if _touches.size() == 2:
 			_start_pinch()
 		elif _touches.size() == 1:

@@ -17,11 +17,19 @@ var _events: PackedStringArray = []
 var _wait := 0.0
 var _last_ticks := 0
 var _longest_frame := 0
+var _input_trace := InputTrace.new()
 
 
 func _ready() -> void:
 	# The menu above runs always; nothing is driven while the game is paused.
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	# Last in the tree, it sees input before anything can take it, also while paused.
+	get_tree().root.add_child.call_deferred(_input_trace)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_input_trace) and _input_trace.is_inside_tree():
+		_input_trace.queue_free()
 
 
 func setup(game: Game, car: Car) -> void:
@@ -101,5 +109,58 @@ func get_events() -> String:
 	return "\n".join(_events) + "\n"
 
 
+## The last touches and mouse events, as the browser or system sent them.
+func get_input() -> String:
+	var size := get_viewport().get_visible_rect().size
+	return "window %dx%d, emulate touch from mouse %s\n" % [size.x, size.y, Input.emulate_touch_from_mouse] \
+			+ "\n".join(_input_trace.lines) + "\n"
+
+
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
+
+
+## Records pointer input: a finger or mouse that misbehaves on one browser shows here as it
+## arrived. Moves are kept at most every 50 ms per finger, so 400 lines are several seconds.
+class InputTrace extends Node:
+	const KEPT := 400
+	const MOVE_EVERY_MS := 50
+
+	var lines: PackedStringArray = []
+	var _last_move := {}
+
+	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+
+	func _input(event: InputEvent) -> void:
+		var text := ""
+		var at := Vector2.ZERO
+		if event is InputEventScreenTouch:
+			text = "touch %d %s" % [event.index, "down" if event.pressed else "up"]
+			at = event.position
+		elif event is InputEventScreenDrag:
+			if not _due("drag %d" % event.index):
+				return
+			text = "drag %d" % event.index
+			at = event.position
+		elif event is InputEventMouseButton:
+			text = "mouse button %d %s" % [event.button_index, "down" if event.pressed else "up"]
+			at = event.position
+		elif event is InputEventMouseMotion:
+			if not _due("mouse"):
+				return
+			text = "mouse move, buttons %d" % event.button_mask
+			at = event.position
+		else:
+			return
+		if lines.size() >= KEPT:
+			lines.remove_at(0)
+		lines.append("%.3f s: %s at %d,%d, device %d%s" % [Time.get_ticks_msec() / 1000.0, text,
+				at.x, at.y, event.device, ", paused" if get_tree().paused else ""])
+
+	func _due(key: String) -> bool:
+		var now := Time.get_ticks_msec()
+		if now - int(_last_move.get(key, -MOVE_EVERY_MS)) < MOVE_EVERY_MS:
+			return false
+		_last_move[key] = now
+		return true

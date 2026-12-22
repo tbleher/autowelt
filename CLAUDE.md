@@ -196,7 +196,8 @@ changed, update it in the same commit.
 - "Fehler melden" in the menu sends the player's text, `BuildInfo`'s report, a screenshot
   (taken each time the menu opens, about 30 ms) and the last 30 s of driving (`DrivingLog`,
   10 samples a second, always running) to the server, which mails them. Only on "Senden".
-- The mail is readable text: `driving.csv`, `events.txt` (both English, for developers),
+- The mail is readable text: `driving.csv`, `events.txt`, `input.txt` (the last 400 touch and
+  mouse events as they arrived, recorded before anything handles them; all English, for developers),
   `screenshot.jpg`, and `bauwerke.json` when something is built (see Building). To reproduce an error, put a car at a sample's place and velocity.
 - On the web the text is written in an HTML field (`askText` in `web_head.html`): Godot's own
   text fields get no proper phone keyboard. The desktop uses a `TextEdit`.
@@ -394,7 +395,10 @@ changed, update it in the same commit.
   and uses a camera of its own. Raycasts and shape queries still work while paused. With "Schwerkraft"
   (on by default) it switches physics on again (`PhysicsServer3D.set_active`) while the scripts stay
   paused, so movable objects settle as they would, a seesaw tips; the car is frozen meanwhile, and the
-  object being edited is `held`. Jolt finds a moved body at its new place only after the next frame;
+  object being edited is `held`. Mobile Firefox also sends mouse events for a finger held down;
+  made into touches they were a second finger beside the first, and that pinch spun the view. Touches
+  made from the mouse (device -1) are therefore ignored while a finger is down and for 1 s after,
+  and a second touch within 40 px of the first starts no pinch. Jolt finds a moved body at its new place only after the next frame;
   a body whose transform is set before it enters the tree at once. The mouse is turned into touches while building, so one
   set of gestures serves both. Handles are drawn in 2D and picked by their distance on the screen.
   A chosen shape stands at once in the middle of the view (or the nearest free place) and is selected:

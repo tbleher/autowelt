@@ -50,6 +50,8 @@ func send(message: String, info: String, driving: DrivingLog) -> void:
 	var files: Array[Dictionary] = [
 		{"name": "driving.csv", "text": _clean(driving.get_csv())},
 		{"name": "events.txt", "text": _clean(driving.get_events())},
+		# Which touches and mouse events arrived, for errors that happen on one browser only.
+		{"name": "input.txt", "text": _clean(driving.get_input())},
 	]
 	# What the player has built, to rebuild it when an error has to do with it
 	# (tools/load_bauwerke.gd puts it into the own game).
