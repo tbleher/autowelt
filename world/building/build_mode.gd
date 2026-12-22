@@ -160,6 +160,7 @@ func enter() -> void:
 		return
 	_building = _find_building()
 	active = true
+	_orbiting = false
 	get_tree().paused = true
 	_old_camera = get_viewport().get_camera_3d()
 	if _old_camera:
@@ -237,6 +238,11 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventScreenTouch:
+		# The browser may lose the release of the right button (an error report: every mouse
+		# move had it down, even while driving), and then the view turned with every edit.
+		# Whoever presses the left button or a finger is not turning the view.
+		if event.pressed:
+			_orbiting = false
 		_on_touch(event)
 	elif event is InputEventScreenDrag:
 		_on_touch_drag(event)

@@ -622,6 +622,45 @@ func _test_finger_and_mouse() -> void:
 	_check("a pinch with two fingers zooms", zoomed < view[2] * 0.6, "distance %.1f -> %.1f" % [view[2], zoomed])
 	build._distance = view[2]
 
+	# Firefox lost the release of the right button: every later mouse move had it down. Dragging
+	# with the left button (made into a touch) must not turn the view as well.
+	# Long after the last real finger (game time runs faster than the clock here).
+	build._finger_ticks = -100000
+	var right := InputEventMouseButton.new()
+	right.button_index = MOUSE_BUTTON_RIGHT
+	right.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	right.pressed = true
+	right.position = at
+	Input.parse_input_event(right)
+	await process_frame
+	var orbited: bool = build._orbiting
+	var yaw: float = build._yaw
+	var touch := InputEventScreenTouch.new()
+	touch.device = InputEvent.DEVICE_ID_EMULATION
+	touch.position = at
+	touch.pressed = true
+	Input.parse_input_event(touch)
+	for i in 20:
+		var motion := InputEventMouseMotion.new()
+		motion.button_mask = MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_LEFT
+		motion.position = at + Vector2(i * 5, 0)
+		motion.relative = Vector2(5, 0)
+		Input.parse_input_event(motion)
+		var drag_left := InputEventScreenDrag.new()
+		drag_left.device = InputEvent.DEVICE_ID_EMULATION
+		drag_left.position = motion.position
+		drag_left.relative = motion.relative
+		Input.parse_input_event(drag_left)
+		await process_frame
+	touch = touch.duplicate()
+	touch.pressed = false
+	touch.position = at + Vector2(100, 0)
+	Input.parse_input_event(touch)
+	await process_frame
+	_check("left button ends a stuck right button", orbited and is_equal_approx(build._yaw, yaw),
+			"orbiting %s, view turned %.1f°" % [orbited, build._yaw - yaw])
+	build._orbiting = false
+
 
 func _send_touch(index: int, at: Vector2, pressed: bool) -> void:
 	var event := InputEventScreenTouch.new()

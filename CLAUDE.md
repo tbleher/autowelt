@@ -407,7 +407,9 @@ changed, update it in the same commit.
   object being edited is `held`. Mobile Firefox also sends mouse events for a finger held down;
   made into touches they were a second finger beside the first, and that pinch spun the view. Touches
   made from the mouse (device -1) are therefore ignored while a finger is down and for 1 s after,
-  and a second touch within 40 px of the first starts no pinch. Jolt finds a moved body at its new place only after the next frame;
+  and a second touch within 40 px of the first starts no pinch. Firefox on the desktop once lost the release
+  of the right button (turning the view), so the view turned with every edit: pressing the left
+  button or a finger always ends turning. Jolt finds a moved body at its new place only after the next frame;
   a body whose transform is set before it enters the tree at once. The mouse is turned into touches while building, so one
   set of gestures serves both. Handles are drawn in 2D and picked by their distance on the screen.
   A chosen shape stands at once in the middle of the view (or the nearest free place) and is selected:
