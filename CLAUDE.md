@@ -392,6 +392,8 @@ changed, update it in the same commit.
   and uses a camera of its own. Raycasts and shape queries still work while paused, and objects added
   then stay put until the game runs again. The mouse is turned into touches while building, so one
   set of gestures serves both. Handles are drawn in 2D and picked by their distance on the screen.
+  Where a hill or a drop hides the view's middle, its camera looks down more steeply instead of
+  coming closer, and the middle never lags below the ground: both filled the screen with the part.
 - Fixed objects stand on the lowest ground below them and may reach into it; movable ones stand on
   the highest, so they never start inside something. `Building.check_place` refuses overlaps with
   movable bodies, the timed courses, the tunnel, places outside the map, and movable objects in water.

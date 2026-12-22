@@ -53,6 +53,8 @@ var _old_camera: Camera3D
 var _focus := Vector3.ZERO
 var _yaw := 0.0
 var _pitch := 45.0
+## The pitch the camera really has: steeper than _pitch where a hill is in the way.
+var _shown_pitch := 45.0
 var _distance := 25.0
 
 var _state := State.IDLE
@@ -419,18 +421,40 @@ func _update_camera(delta: float) -> void:
 		_focus.x = clampf(_focus.x, area.position.x, area.end.x)
 		_focus.z = clampf(_focus.z, area.position.y, area.end.y)
 	var ground := _ground_height(_focus, _focus.y)
-	_focus.y = ground if delta <= 0.0 else lerpf(_focus.y, ground, 1.0 - exp(-6.0 * delta))
-	var turn := Basis(Vector3.UP, deg_to_rad(_yaw)) * Basis(Vector3.RIGHT, deg_to_rad(-_pitch))
-	var wanted := _focus + turn * Vector3(0.0, 0.0, _distance)
-	# Stay above the ground and in front of hills.
-	var query := PhysicsRayQueryParameters3D.create(_focus + Vector3.UP * 0.5, wanted, 1)
-	if is_instance_valid(car):
-		query.exclude = [car.get_rid()]
-	var hit := _space().intersect_ray(query)
+	# Follow the ground smoothly, but never stay below it: from inside a hill the ray
+	# below would hit the hill at once and pull the camera right up to the focus.
+	_focus.y = ground if delta <= 0.0 else maxf(lerpf(_focus.y, ground, 1.0 - exp(-6.0 * delta)), ground)
+	# When a hill or a drop hides the focus, look down more steeply over it; pulling the
+	# camera in towards the focus filled the screen with whatever stood there.
+	var needed := _pitch
+	var hit := _camera_blocked(needed)
+	while not hit.is_empty() and needed < MAX_PITCH:
+		needed = minf(needed + 5.0, MAX_PITCH)
+		hit = _camera_blocked(needed)
+	if delta <= 0.0 or needed >= _shown_pitch:
+		_shown_pitch = needed
+	else:
+		_shown_pitch = lerpf(_shown_pitch, needed, 1.0 - exp(-3.0 * delta))
+		hit = _camera_blocked(_shown_pitch)
+	var wanted := _camera_place(_shown_pitch)
+	# Only if even that is blocked, come closer.
 	if not hit.is_empty():
 		wanted = hit.position + (_focus - wanted).normalized() * 0.5
 	wanted.y = maxf(wanted.y, _ground_height(wanted, wanted.y) + 1.0)
 	_camera.global_transform = Transform3D(Basis(), wanted).looking_at(_focus, Vector3.UP)
+
+
+func _camera_place(pitch: float) -> Vector3:
+	var turn := Basis(Vector3.UP, deg_to_rad(_yaw)) * Basis(Vector3.RIGHT, deg_to_rad(-pitch))
+	return _focus + turn * Vector3(0.0, 0.0, _distance)
+
+
+## What stands between the focus and the camera at this pitch; empty if nothing.
+func _camera_blocked(pitch: float) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(_focus + Vector3.UP * 0.5, _camera_place(pitch), 1)
+	if is_instance_valid(car):
+		query.exclude = [car.get_rid()]
+	return _space().intersect_ray(query)
 
 
 ## Height of the ground (terrain or built objects) below a point.
