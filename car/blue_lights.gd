@@ -21,6 +21,11 @@ var _time := 0.0
 var _sides: Array[Dictionary] = []
 
 
+## Whether the model has blue lamps at all.
+func has_lamps() -> bool:
+	return not _sides.is_empty()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("blue_lights"):
 		active = not active

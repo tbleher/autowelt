@@ -8,6 +8,9 @@ const VERT_AIR_GAP := 0.15
 
 ## Mass the brakes and the inertia in the scene are set up for.
 const REFERENCE_MASS := 1200.0
+## One button for both: off, blue lights, blue lights and siren, off again (touch
+## controls). Added here, so that project.godot need not change.
+const EMERGENCY_ACTION := &"emergency"
 
 signal vehicle_changed(spec: CarSpec)
 ## The car was put back or set upright; the reason is for error reports.
@@ -83,6 +86,7 @@ var _driven_wheels := 2
 @onready var _rest_length: float = $WheelFrontLeft.wheel_rest_length
 @onready var _model: CarModel = $Model
 @onready var _siren: Siren = $Siren
+@onready var _blue_lights: BlueLights = $Model/BlueLights
 @onready var _ground: WheelGround = $WheelGround
 @onready var _tire_marks: TireMarks = $TireMarks
 @onready var _landing_marks: LandingMarks = $LandingMarks
@@ -90,13 +94,17 @@ var _driven_wheels := 2
 
 
 func _ready() -> void:
+	if not InputMap.has_action(EMERGENCY_ACTION):
+		InputMap.add_action(EMERGENCY_ACTION)
 	_trail.clear(global_transform)
 	_trail.is_free = _is_free_of_objects
 	select_vehicle(selected)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("next_car"):
+	if event.is_action_pressed(EMERGENCY_ACTION):
+		_next_emergency_state()
+	elif event.is_action_pressed("next_car"):
 		select_vehicle(wrapi(selected + 1, 0, vehicles.size()))
 	elif event.is_action_pressed("previous_car"):
 		select_vehicle(wrapi(selected - 1, 0, vehicles.size()))
@@ -181,6 +189,30 @@ func get_forward_speed() -> float:
 
 func get_speed_kmh() -> float:
 	return absf(get_forward_speed()) * 3.6
+
+
+## -1 for a vehicle without blue lights; 0 off, 1 blue lights, 2 blue lights and siren.
+func get_emergency_state() -> int:
+	if not _blue_lights.has_lamps():
+		return -1
+	if _siren.active:
+		return 2
+	return 1 if _blue_lights.active else 0
+
+
+func _next_emergency_state() -> void:
+	match get_emergency_state():
+		0:
+			_blue_lights.active = true
+		1:
+			if _siren.stream:
+				_siren.active = true
+			else:
+				_blue_lights.active = false
+		2:
+			# The siren follows the lights.
+			_siren.active = false
+			_blue_lights.active = false
 
 
 ## With blue lights and siren, other traffic has to make way.

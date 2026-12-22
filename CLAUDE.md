@@ -93,7 +93,9 @@ changed, update it in the same commit.
   cleans in about 8 s. Not saved between visits.
 - `CarModel` fits the Kenney model and collision boxes and moves the wheel
   meshes onto the physics wheels.
-- The siren only sounds together with the blue lights. Siren loops are generated
+- The siren only sounds together with the blue lights. On the touch screen both share one button
+  (action `emergency`, added by `Car` at runtime): off, blue lights, blue lights and siren, off;
+  greyed out for vehicles without blue lamps. Keys L and H stay separate. Siren loops are generated
   by `tools/make_sirens.py`.
 - Recoloured models live in their own folder with their own
   `Textures/colormap.png` (`blue/`, `silver/`).

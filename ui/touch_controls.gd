@@ -26,8 +26,7 @@ const PADS := [
 	["accelerate", "Gas", true],
 	["brake_reverse", "Bremse", true],
 	["handbrake", "Hand-\nbremse", true],
-	["blue_lights", "Blaulicht", false],
-	["siren", "Sirene", false],
+	["emergency", "Blaulicht", false],
 	["reset_car", "Befreien", false],
 	["next_car", "Fahrzeug", false],
 	["change_view", "Kamera", false],
@@ -35,12 +34,21 @@ const PADS := [
 	["build", "Bauen", false],
 	["restart_run", "Nochmal", false],
 ]
+## Blue lights and siren in one: greyed out for vehicles without them.
+const EMERGENCY := 3
 ## Only there in levels where players can build.
-const BUILD := 9
+const BUILD := 8
 ## The last one is in the middle of the screen and only there when it is offered.
-const RESTART := 10
+const RESTART := 9
 ## Pedals, which come first.
 const PEDALS := 3
+
+## What the vehicle's blue lights do (`Car.get_emergency_state()`); set by the HUD.
+var emergency_state := -1:
+	set(value):
+		if value != emergency_state:
+			emergency_state = value
+			queue_redraw()
 
 ## Whether the button for a new attempt is shown; set by the HUD.
 var restart_offered := false:
@@ -179,7 +187,8 @@ func _on_touch_up(index: int) -> void:
 
 
 func _hits(i: int, pos: Vector2) -> bool:
-	if (i == RESTART and not restart_offered) or (i == BUILD and not build_offered):
+	if (i == RESTART and not restart_offered) or (i == BUILD and not build_offered) \
+			or (i == EMERGENCY and emergency_state < 0):
 		return false
 	var rect := _rects[i]
 	if PADS[i][2]:
@@ -242,20 +251,33 @@ func _draw() -> void:
 			continue
 		var rect := _rects[i]
 		var color := fill_pressed if _pad_touch[i] >= 0 else fill
+		var label_text: String = PADS[i][1]
+		var text_color := text
+		var outline_color := outline
+		var line_color := line
+		if i == EMERGENCY:
+			if emergency_state < 0:
+				text_color = Color(text, text.a * 0.35)
+				outline_color = Color(outline, outline.a * 0.2)
+				line_color = Color(line, line.a * 0.35)
+			elif emergency_state > 0 and _pad_touch[i] < 0:
+				color = Color(0.15, 0.4, 1.0, minf(opacity * 2.2, 0.85))
+			if emergency_state == 2:
+				label_text = "Sirene"
 		if PADS[i][2]:
 			draw_circle(rect.get_center(), rect.size.x / 2.0, color)
-			draw_circle(rect.get_center(), rect.size.x / 2.0, line, false, 2.0)
+			draw_circle(rect.get_center(), rect.size.x / 2.0, line_color, false, 2.0)
 		else:
 			draw_rect(rect, color)
-			draw_rect(rect, line, false, 2.0)
-		var lines: PackedStringArray = PADS[i][1].split("\n")
+			draw_rect(rect, line_color, false, 2.0)
+		var lines: PackedStringArray = label_text.split("\n")
 		var height := font.get_height(font_size)
 		var y := rect.get_center().y - height * lines.size() / 2.0 + font.get_ascent(font_size)
 		for label in lines:
 			draw_string_outline(font, Vector2(rect.position.x, y), label, HORIZONTAL_ALIGNMENT_CENTER,
-					rect.size.x, font_size, 4, outline)
+					rect.size.x, font_size, 4, outline_color)
 			draw_string(font, Vector2(rect.position.x, y), label, HORIZONTAL_ALIGNMENT_CENTER,
-					rect.size.x, font_size, text)
+					rect.size.x, font_size, text_color)
 			y += height
 	# Stick: a bar for the steering range and a knob.
 	var r := stick_radius * controls_scale

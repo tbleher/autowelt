@@ -181,6 +181,7 @@ func _process(_delta: float) -> void:
 	if car:
 		_speed.text = "%d km/h" % roundi(car.get_speed_kmh())
 		_vehicle.text = car.spec.display_name
+		_touch.emergency_state = car.get_emergency_state()
 	_lap_timer = _choose_lap_timer()
 	var offered := _lap_timer != null and _lap_timer.can_restart()
 	_touch.restart_offered = offered
