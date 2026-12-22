@@ -12,6 +12,9 @@ signal left
 enum State { IDLE, SELECTED }
 enum Drag { NONE, PENDING, PAN, MOVE, HANDLE, PINCH }
 enum Handle { SIZE, LIFT, TURN }
+## Small pictures on buttons. The web build has only the game's own font, which lacks
+## arrow characters such as ▾ and ↶: they showed as boxes in browsers.
+enum Icon { MENU, TURN_LEFT, TURN_RIGHT }
 
 const ACTION := &"build"
 ## Moving the finger further than this turns a tap into a drag.
@@ -1101,7 +1104,7 @@ func _update_labels() -> void:
 	var count := _building.get_objects().size()
 	_count.text = "%d / %d Teile" % [count, _building.max_objects]
 	_undo_button.disabled = not _building.can_undo()
-	_name_button.text = _building.bauwerk_name + " ▾"
+	_name_button.text = _building.bauwerk_name
 	var text := _flash_text
 	var bad := (text != "" and _flash_bad) or (text == "" and _edit_problem != "")
 	if text == "":
@@ -1209,6 +1212,8 @@ func _build_ui() -> void:
 		else:
 			_show_panel())
 	_name_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_name_button.icon = _make_icon(Icon.MENU)
+	_name_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_name_button.custom_minimum_size.x = 220.0
 	top.add_child(_name_button)
 	_gravity_button = _make_button("Schwerkraft", _toggle_gravity)
@@ -1299,8 +1304,13 @@ func _build_ui() -> void:
 	properties.add_child(_fixed_button)
 	var actions := _make_row(_object_box)
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	actions.add_child(_make_button("↶ Kippen", _tilt.bind(-TILT_STEP)))
-	actions.add_child(_make_button("Kippen ↷", _tilt.bind(TILT_STEP)))
+	var tilt_back := _make_button("Kippen", _tilt.bind(-TILT_STEP))
+	tilt_back.icon = _make_icon(Icon.TURN_LEFT)
+	actions.add_child(tilt_back)
+	var tilt_forward := _make_button("Kippen", _tilt.bind(TILT_STEP))
+	tilt_forward.icon = _make_icon(Icon.TURN_RIGHT)
+	tilt_forward.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	actions.add_child(tilt_forward)
 	actions.add_child(_make_button("Kopieren", _copy_selected))
 	_reset_one_button = _make_button("Zurückstellen", _reset_selected)
 	actions.add_child(_reset_one_button)
@@ -1323,6 +1333,37 @@ func _make_button(text: String, action: Callable) -> Button:
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(action)
 	return button
+
+
+## Draws an icon about as high as the text, white, with smooth edges (4 x 4 samples per pixel).
+func _make_icon(kind: Icon) -> ImageTexture:
+	var side := int(font_size * 1.2)
+	var image := Image.create_empty(side, side, false, Image.FORMAT_RGBA8)
+	for y in side:
+		for x in side:
+			var hits := 0
+			for sample in 16:
+				var p := Vector2(x + (sample % 4 + 0.5) / 4.0, y + (sample / 4 + 0.5) / 4.0) / side
+				if kind == Icon.TURN_RIGHT:
+					p.x = 1.0 - p.x
+				if _icon_covers(kind, p):
+					hits += 1
+			image.set_pixel(x, y, Color(1, 1, 1, hits / 16.0))
+	return ImageTexture.create_from_image(image)
+
+
+## Whether a point (0..1 across the icon, y down) is part of it. TURN_RIGHT is mirrored.
+static func _icon_covers(kind: Icon, p: Vector2) -> bool:
+	if kind == Icon.MENU:
+		return Geometry2D.point_is_inside_triangle(p, Vector2(0.2, 0.35), Vector2(0.8, 0.35), Vector2(0.5, 0.7))
+	# A bow over the top, with the arrow's head at its left end, pointing down.
+	var middle := Vector2(0.58, 0.62)
+	var radius := 0.3
+	var bow := absf(p.distance_to(middle) - radius) < 0.075 and p.y <= middle.y
+	var tip := middle + Vector2(-radius, 0.0)
+	var head := Geometry2D.point_is_inside_triangle(p, tip + Vector2(-0.19, -0.02), tip + Vector2(0.19, -0.02),
+			tip + Vector2(0.0, 0.26))
+	return bow or head
 
 
 ## A chosen button is shown blue.
