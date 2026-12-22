@@ -71,22 +71,26 @@ find their own way to lie when they fall.
 | Wedge (ramp) | Keil | length, width, height |
 | Sphere | Kugel | diameter |
 | Cylinder | Zylinder | diameter, length |
-| Half cylinder | Halbzylinder | diameter, length |
+| Hill (hump) | Hügel | length, width, height |
 
 - The wedge is the important one for jumps. A tilted cuboid also makes a ramp, but its lower
   edge then sticks out above the ground and cars catch on it: in a test, cars got stuck on the end
   of a plank only 30 cm thick. A wedge lies flat on the ground.
 - Sizes in steps of 0.25 m, from 0.25 m to about 30 m. Heights matter most: the wheels are about
   35 cm high, so 0.5 m steps were too coarse for ramps and kerbs, and four steps to the metre make
-  blocks add up evenly (0.75 m on 0.25 m is 1 m). Small, fast objects get continuous collision
+  blocks add up evenly (0.75 m on 0.25 m is 1 m).
+- The hill was a half cylinder at first, meant for seesaws; but the wedge serves those as well, and
+  its vertical sides made a wall for cars. Its top is now a slice of a circle, with the ridge along
+  its length, at most half as high as it is wide, which is the old half cylinder. Low and wide (1 : 8),
+  every vehicle drives over it smoothly. Saved half cylinders load as hills, turned to stand as before. Small, fast objects get continuous collision
   detection, so that they do not pass through others.
 - Each shape is one simple collision shape (box, sphere, cylinder, convex hull for the wedge and
-  half cylinder), so physics stays cheap and stable.
+  the hill), so physics stays cheap and stable.
 
 Later, as tools rather than shapes:
 
 - **Hinge ("Gelenk"):** tap two objects, and they are joined at that point. A seesaw needs it: a
-  plank on a half cylinder rocks for a moment and then slides off sideways. The same tool gives
+  plank on a high hill rocks for a moment and then slides off sideways. The same tool gives
   drawbridges and swinging doors.
 - **Boost pad ("Turbo"), start, gates and finish** for own courses (see below).
 
@@ -233,7 +237,7 @@ can try to beat the time (the ghost is not in the code, to keep it short).
 Steps 1, 2 and 4 (without the example Bauwerk), with these differences and additions:
 
 - **Tilting** is done with two buttons ("Kippen", 5° steps, up to 90°), not with a handle: one more
-  handle made small objects hard to grab on a phone. Cylinders and half cylinders also have
+  handle made small objects hard to grab on a phone. Cylinders also have
   "Aufstellen" / "Hinlegen", which stands them upright at one tap (pillars, posts); standing, their
   length handle is only at the top, and they grow upwards from their foot.
 - **Not yet:** a tap on the map to jump the view; a wood texture (stone uses the rock texture, the
@@ -261,7 +265,7 @@ Steps 1, 2 and 4 (without the example Bauwerk), with these differences and addit
 - **Refused places:** when a change would put an object where it may not stand, it turns red with the
   reason at the top, and goes back to its last good place on release.
 - **Mass** is limited to 40 t, because very different masses touching each other make physics jitter.
-- **Seesaw:** with the wheels pressing on objects, a foam plank lying across a half cylinder tips when
+- **Seesaw:** with the wheels pressing on objects, a foam plank lying across a high hill tips when
   the car passes its middle, and stayed on it in the test. A hinge is still needed for anything that
   turns further (step 3).
 - **Measured** on the UHD 630: 60 objects in view cost no measurable GPU time, on the desktop and in

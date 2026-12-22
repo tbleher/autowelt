@@ -155,6 +155,7 @@ func _test_build_mode() -> void:
 	_check("undo brings it back", building.get_objects().size() == count, "")
 
 	await _test_upright()
+	_test_hill()
 	await _test_stacking()
 	await _test_gravity()
 
@@ -194,6 +195,29 @@ func _test_driving() -> void:
 		_check("%s over the wedge" % car.spec.display_name, reached and highest > 1.5
 				and car.global_basis.y.y > 0.8, "highest %.1f m, up %.2f" % [highest, car.global_basis.y.y])
 	building.remove_object(wedge)
+
+	# A low hill, 1 : 8, is driven over at medium speed without a jump or a bump that tips.
+	var hill := _make(BuiltObject.Shape.HILL, Vector3(5, 0.75, 6), BuiltObject.Stuff.WOOD, true, Vector3(0, 0, 30))
+	for vehicle in car.vehicles.size():
+		car.select_vehicle(vehicle)
+		await _start(Vector3(0, 0, 8))
+		var level := car.global_position.y
+		var highest := -INF
+		var reached := false
+		var lowest_up := 1.0
+		for i in 600:
+			await physics_frame
+			_steer_to(AREA + Vector3(0, 0, 70), 35.0)
+			highest = maxf(highest, car.global_position.y)
+			lowest_up = minf(lowest_up, car.global_basis.y.y)
+			if car.global_position.z > AREA.z + 45.0:
+				reached = true
+				break
+		_release()
+		_check("%s over the hill" % car.spec.display_name, reached and highest > level + 0.5
+				and highest < level + 1.5 and lowest_up > 0.8,
+				"%.1f m up, least up %.2f" % [highest - level, lowest_up])
+	building.remove_object(hill)
 	car.select_vehicle(0)
 
 	# 8 m³ of stone, 20 t, falls on the car from 4 m.
@@ -251,7 +275,7 @@ func _test_driving() -> void:
 	building.remove_object(heavy)
 
 	# A seesaw without a hinge: a foam plank across a half cylinder.
-	_make(BuiltObject.Shape.HALF_CYLINDER, Vector3(1, 0.5, 4), BuiltObject.Stuff.WOOD, true, Vector3(0, 0, 30), 90.0)
+	_make(BuiltObject.Shape.HILL, Vector3(4, 0.5, 1), BuiltObject.Stuff.WOOD, true, Vector3(0, 0, 30))
 	var plank := _make(BuiltObject.Shape.BOX, Vector3(3, 0.25, 9), BuiltObject.Stuff.FOAM, false, Vector3(0, 0.55, 30))
 	plank.global_basis = Basis(Vector3.RIGHT, deg_to_rad(-6.5))
 	for i in 60:
@@ -353,6 +377,36 @@ func _test_rescue() -> void:
 
 
 ## A cylinder stands up at one tap, grows upwards from its foot, and lies down again.
+## The hill: a slice of a circle, at most a half cylinder; old half cylinders load as hills.
+func _test_hill() -> void:
+	print("-- hill")
+	var size := BuiltObject.clamp_size(BuiltObject.Shape.HILL, Vector3(3, 5, 4))
+	_check("hill at most half as high as deep", size == Vector3(3, 2, 4), str(size))
+	size = BuiltObject.clamp_size(BuiltObject.Shape.HILL, Vector3(3, 0.5, 8))
+	_check("low hill keeps its height", size == Vector3(3, 0.5, 8), str(size))
+	var hill := BuiltObject.new()
+	hill.shape = BuiltObject.Shape.HILL
+	hill.size = Vector3(2, 1, 2)
+	hill.rebuild()
+	_check("highest hill is a half cylinder", is_equal_approx(hill.get_volume(), PI / 8.0 * 2.0 * 2.0 * 2.0)
+			and is_equal_approx(hill._mesh.mesh.get_aabb().end.y, 0.5), "volume %.3f, top %.2f"
+			% [hill.get_volume(), hill._mesh.mesh.get_aabb().end.y])
+	hill.size = Vector3(2, 0.5, 4)
+	hill.rebuild()
+	# Circle of radius 4.25 m; the slice: r² / 2 * (2a - sin 2a), a = asin(2 / 4.25).
+	var a := asin(2.0 / 4.25)
+	_check("volume of a low hill", absf(hill.get_volume() - 4.25 * 4.25 / 2.0 * (2.0 * a - sin(2.0 * a)) * 2.0) < 0.001,
+			"%.3f" % hill.get_volume())
+	hill.free()
+	var old := BuiltObject.from_data({"shape": "half_cylinder", "size": [1.0, 0.5, 4.0], "material": "wood",
+			"color": 0, "fixed": true, "home": [1.0, 0.25, 2.0, 0.0, 0.0]})
+	_check("old half cylinder loads as a hill across", old != null and old.shape == BuiltObject.Shape.HILL
+			and old.size == Vector3(4, 0.5, 1) and absf(old.basis.x.z) > 0.99 if old else false,
+			"%s %s" % [old.size, old.basis.x] if old else "null")
+	if old:
+		old.free()
+
+
 func _test_upright() -> void:
 	print("-- upright cylinder")
 	var keep := building.get_objects()
@@ -436,7 +490,7 @@ func _test_gravity() -> void:
 	print("-- gravity while building")
 	var car_at := car.global_position
 	var keep := building.get_objects()
-	_make(BuiltObject.Shape.HALF_CYLINDER, Vector3(1, 0.5, 2), BuiltObject.Stuff.STONE, true, Vector3(0, 0, 60))
+	_make(BuiltObject.Shape.HILL, Vector3(2, 0.5, 1), BuiltObject.Stuff.STONE, true, Vector3(0, 0, 60), 90.0)
 	var plank := _make(BuiltObject.Shape.BOX, Vector3(6, 0.25, 1.5), BuiltObject.Stuff.WOOD, false, Vector3(0, 0, 70))
 	await physics_frame
 	build._apply_edit(plank, _edit_at(plank, Vector3(1.0, 0, 60)))

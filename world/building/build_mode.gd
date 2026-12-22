@@ -40,7 +40,7 @@ const BAD_COLOR := Color(1.0, 0.45, 0.4)
 const GROUP_MARGIN := 3.0
 ## How each shape starts.
 const START_SIZES: Array[Vector3] = [Vector3(2, 1, 2), Vector3(4, 1.5, 6), Vector3(1.5, 1.5, 1.5),
-		Vector3(1, 1, 4), Vector3(2, 1, 4)]
+		Vector3(1, 1, 4), Vector3(4, 0.5, 5)]
 
 @export var car: Car
 ## Height of the buttons.
@@ -721,8 +721,7 @@ func _handles() -> Array[Dictionary]:
 	var kind := _selected.shape
 	# Far enough out on the screen, so that small objects can still be grabbed between them.
 	var gap := maxf(HANDLE_GAP, MIN_HANDLE_PIXELS / _pixels_per_metre(place.origin))
-	var round_shape := kind == BuiltObject.Shape.SPHERE or kind == BuiltObject.Shape.CYLINDER \
-			or kind == BuiltObject.Shape.HALF_CYLINDER
+	var round_shape := kind == BuiltObject.Shape.SPHERE or kind == BuiltObject.Shape.CYLINDER
 	# The top changes the height, or the diameter of round shapes. On a part that stands
 	# upright it points sideways: then on the side away from the ring's knob.
 	var up_sign := 1.0
@@ -806,10 +805,8 @@ func _drag_handle_to(at: Vector2) -> void:
 			var metres := _metres_along(handle.at, direction, at)
 			var start_size: Vector3 = _drag_start.size
 			var wanted := start_size
-			if axis == 1 and _selected.shape == BuiltObject.Shape.HALF_CYLINDER:
-				wanted.x = (start_size.y + metres) * 2.0
-			elif axis == 1 and _selected.shape != BuiltObject.Shape.BOX \
-					and _selected.shape != BuiltObject.Shape.WEDGE:
+			if axis == 1 and (_selected.shape == BuiltObject.Shape.SPHERE
+					or _selected.shape == BuiltObject.Shape.CYLINDER):
 				wanted.x = start_size.y + metres
 			else:
 				wanted[axis] = start_size[axis] + metres
@@ -1105,8 +1102,7 @@ func _update_buttons() -> void:
 		for i in _stuff_buttons.size():
 			_mark(_stuff_buttons[i], _selected.stuff == i)
 		_mark(_fixed_button, _selected.fixed)
-		_stand_button.visible = _selected.shape == BuiltObject.Shape.CYLINDER \
-				or _selected.shape == BuiltObject.Shape.HALF_CYLINDER
+		_stand_button.visible = _selected.shape == BuiltObject.Shape.CYLINDER
 		_stand_button.text = "Hinlegen" if _is_upright() else "Aufstellen"
 
 
@@ -1492,13 +1488,18 @@ class ShapePicture extends Control:
 				draw_set_transform(b, 0.0, Vector2(0.45, 1.0))
 				draw_circle(Vector2.ZERO, h, light, true, -1.0, true)
 				draw_set_transform(Vector2.ZERO)
-			BuiltObject.Shape.HALF_CYLINDER:
-				var h := r * 0.9
-				var base := c + Vector2(-r * 0.2, r * 0.45)
+			BuiltObject.Shape.HILL:
+				# A low slice of a circle, seen from the side, with depth.
+				var half_width := r * 1.05
+				var height := r * 0.6
+				var radius := (half_width * half_width + height * height) / (2.0 * height)
+				var reach := asin(half_width / radius)
+				var base := c + Vector2(-r * 0.2, r * 0.4)
 				var points := PackedVector2Array()
 				for i in 17:
-					var angle := PI + PI * i / 16.0
-					points.append(base + Vector2(cos(angle) * h, sin(angle) * h))
+					var angle := lerpf(-reach, reach, i / 16.0)
+					# Up is negative on the screen.
+					points.append(base + Vector2(sin(angle), -cos(angle)) * radius + Vector2(0.0, radius - height))
 				var back := PackedVector2Array()
 				for p in points:
 					back.append(p + depth)

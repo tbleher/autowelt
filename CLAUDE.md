@@ -409,7 +409,7 @@ changed, update it in the same commit.
   Edges snap to 0.25 m when an object is turned by a multiple of 90°.
 - Godot's wheels never push down on what they stand on. `Car._press_on_objects` presses a quarter of
   the weight per wheel onto movable objects, and wakes them first (a force alone does not), so a plank
-  on a half cylinder tips. Objects count as cobblestone or asphalt (no dirt); movable ones get no tyre
+  on a hill tips. Objects count as cobblestone or asphalt (no dirt); movable ones get no tyre
   marks, and the rescue trail does not remember places on them. A rescue skips places where something
   has been built since (`RescueTrail.is_free`), and puts the car on top of what stands on the start.
 - Saved as `user://bauten/<level>/<id>.json` with `current.txt` naming the one in the world: after each

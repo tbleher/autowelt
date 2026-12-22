@@ -5,16 +5,16 @@ extends RigidBody3D
 ## frozen static bodies; the others move like any physics body.
 ## Its origin is the middle of its box; `size` is width (X), height (Y) and length (Z).
 
-enum Shape { BOX, WEDGE, SPHERE, CYLINDER, HALF_CYLINDER }
+enum Shape { BOX, WEDGE, SPHERE, CYLINDER, HILL }
 enum Stuff { FOAM, WOOD, STONE, RUBBER }
 ## How it is shown in build mode.
 enum Look { NORMAL, SELECTED, BAD }
 
 ## Shown to the player.
-const SHAPE_NAMES: Array[String] = ["Quader", "Keil", "Kugel", "Zylinder", "Halbzylinder"]
+const SHAPE_NAMES: Array[String] = ["Quader", "Keil", "Kugel", "Zylinder", "Hügel"]
 const STUFF_NAMES: Array[String] = ["Schaumstoff", "Holz", "Stein", "Gummi"]
 ## Names in the saved files; never change them.
-const SHAPE_KEYS: Array[String] = ["box", "wedge", "sphere", "cylinder", "half_cylinder"]
+const SHAPE_KEYS: Array[String] = ["box", "wedge", "sphere", "cylinder", "hill"]
 const STUFF_KEYS: Array[String] = ["foam", "wood", "stone", "rubber"]
 
 ## kg/m³. Rubber is a hollow ball; solid rubber would be over a tonne per m³.
@@ -155,8 +155,9 @@ func get_volume() -> float:
 			return PI / 6.0 * pow(size.x, 3.0)
 		Shape.CYLINDER:
 			return PI / 4.0 * size.x * size.x * size.z
-		Shape.HALF_CYLINDER:
-			return PI / 8.0 * size.x * size.x * size.z
+		Shape.HILL:
+			var arc := _get_arc()
+			return arc.radius * arc.radius / 2.0 * (2.0 * arc.angle - sin(2.0 * arc.angle)) * size.x
 	return size.x * size.y * size.z
 
 
@@ -182,10 +183,10 @@ static func clamp_size(kind: Shape, wanted: Vector3) -> Vector3:
 			s = Vector3.ONE * s.x
 		Shape.CYLINDER:
 			s.y = s.x
-		Shape.HALF_CYLINDER:
-			# The height is half the diameter, so the diameter goes in steps of 0.5 m.
-			s.x = maxf(roundf(s.x / (STEP * 2.0)) * STEP * 2.0, STEP * 2.0)
-			s.y = s.x / 2.0
+		Shape.HILL:
+			# A slice of a circle: at most half as high as it is deep, which is a half cylinder.
+			s.z = maxf(s.z, STEP * 2.0)
+			s.y = minf(s.y, floorf(s.z / 2.0 / STEP) * STEP)
 	return s
 
 
@@ -209,6 +210,10 @@ func to_data() -> Dictionary:
 static func from_data(data: Dictionary) -> BuiltObject:
 	var object := BuiltObject.new()
 	object.shape = maxi(SHAPE_KEYS.find(str(data.get("shape", ""))), 0) as Shape
+	# Before the hill, its highest form was a half cylinder lying along Z.
+	var half_cylinder := str(data.get("shape", "")) == "half_cylinder"
+	if half_cylinder:
+		object.shape = Shape.HILL
 	object.stuff = maxi(STUFF_KEYS.find(str(data.get("material", ""))), 0) as Stuff
 	var s: Array = data.get("size", [])
 	if s.size() == 3:
@@ -222,12 +227,18 @@ static func from_data(data: Dictionary) -> BuiltObject:
 	object.home_position = Vector3(float(home[0]), float(home[1]), float(home[2]))
 	object.home_yaw = float(home[3])
 	object.home_tilt = float(home[4])
+	if half_cylinder:
+		# Its axis becomes the ridge, which runs along X: turned a quarter, it stands as
+		# before. (A tilt would now turn it about the other axis; none was used.)
+		object.size = Vector3(object.size.z, object.size.y, object.size.x)
+		object.home_yaw = wrapf(object.home_yaw + 90.0, -180.0, 180.0)
 	object.rebuild()
 	object.transform = object.get_home()
 	var now: Array = data.get("now", [])
 	if now.size() == 7 and not object.fixed:
 		var q := Quaternion(float(now[3]), float(now[4]), float(now[5]), float(now[6])).normalized()
-		object.transform = Transform3D(Basis(q), Vector3(float(now[0]), float(now[1]), float(now[2])))
+		var basis := Basis(q) * (Basis(Vector3.UP, PI / 2.0) if half_cylinder else Basis())
+		object.transform = Transform3D(basis, Vector3(float(now[0]), float(now[1]), float(now[2])))
 	return object
 
 
@@ -287,8 +298,10 @@ func _make_mesh_and_shape() -> Array:
 			var sphere := SphereShape3D.new()
 			sphere.radius = half.x
 			return [mesh, sphere]
-		Shape.CYLINDER, Shape.HALF_CYLINDER:
-			return _make_round(shape == Shape.HALF_CYLINDER)
+		Shape.CYLINDER:
+			return _make_cylinder()
+		Shape.HILL:
+			return _make_hill()
 	var box_mesh := BoxMesh.new()
 	box_mesh.size = size
 	var box := BoxShape3D.new()
@@ -296,54 +309,99 @@ func _make_mesh_and_shape() -> Array:
 	return [box_mesh, box]
 
 
-## A cylinder lying along Z, or its upper half with the flat side down.
-func _make_round(half_only: bool) -> Array:
+## A cylinder lying along Z.
+func _make_cylinder() -> Array:
 	var radius := size.x / 2.0
 	var half_length := size.z / 2.0
-	# The middle of the box: the axis of a half cylinder lies at its bottom.
-	var axis_y := -size.y / 2.0 if half_only else 0.0
-	var steps := ROUND_STEPS / 2 if half_only else ROUND_STEPS
-	var arc := PI if half_only else TAU
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rim: Array[Vector2] = []
-	for i in steps + 1:
-		var angle := arc * i / steps
-		rim.append(Vector2(cos(angle), sin(angle)))
-	var hull := PackedVector3Array()
-	for i in steps:
-		var a := rim[i]
-		var b := rim[i + 1]
-		var pa := Vector3(a.x * radius, axis_y + a.y * radius, 0.0)
-		var pb := Vector3(b.x * radius, axis_y + b.y * radius, 0.0)
-		var na := Vector3(a.x, a.y, 0.0)
-		var nb := Vector3(b.x, b.y, 0.0)
-		var front := Vector3(0, 0, half_length)
-		# Round surface with smooth normals.
-		# Clockwise seen from outside, which Godot draws as the front.
-		for v: Array in [[pa - front, na], [pb + front, nb], [pb - front, nb],
-				[pa - front, na], [pa + front, na], [pb + front, nb]]:
-			tool.set_normal(v[1])
-			tool.add_vertex(v[0])
-		# Ends.
-		var middle := Vector3(0.0, axis_y, 0.0)
-		_triangle(tool, middle + front, pa + front, pb + front)
-		_triangle(tool, middle - front, pb - front, pa - front)
-		hull.append(pa - front)
-		hull.append(pa + front)
-	var last := Vector3(rim[steps].x * radius, axis_y + rim[steps].y * radius, 0.0)
-	hull.append(last - Vector3(0, 0, half_length))
-	hull.append(last + Vector3(0, 0, half_length))
-	if half_only:
-		_quad(tool, Vector3(-radius, axis_y, -half_length), Vector3(radius, axis_y, -half_length),
-				Vector3(radius, axis_y, half_length), Vector3(-radius, axis_y, half_length))
-		return [tool.commit(), _convex(hull)]
+	var front := Vector3(0, 0, half_length)
+	for i in ROUND_STEPS:
+		var a := Vector2.from_angle(TAU * i / ROUND_STEPS)
+		var b := Vector2.from_angle(TAU * (i + 1) / ROUND_STEPS)
+		var pa := Vector3(a.x, a.y, 0.0) * radius
+		var pb := Vector3(b.x, b.y, 0.0) * radius
+		_smooth_quad(tool, [pa - front, pb - front, pb + front, pa + front],
+				[Vector3(a.x, a.y, 0.0), Vector3(b.x, b.y, 0.0), Vector3(b.x, b.y, 0.0), Vector3(a.x, a.y, 0.0)])
+		_face(tool, [front, pa + front, pb + front], Vector3.BACK)
+		_face(tool, [-front, pa - front, pb - front], Vector3.FORWARD)
 	var cylinder := CylinderShape3D.new()
 	cylinder.radius = radius
 	cylinder.height = size.z
 	# The shape stands along Y; this one lies along Z.
 	_collision.basis = Basis(Vector3.RIGHT, PI / 2.0)
 	return [tool.commit(), cylinder]
+
+
+## The circle that the top of a hill is part of: its radius, the height of its middle
+## above the middle of the box, and the angle from the top to each end.
+func _get_arc() -> Dictionary:
+	var depth := size.z / 2.0
+	var height := minf(size.y, depth)
+	var radius := (depth * depth + height * height) / (2.0 * height)
+	return {"radius": radius, "middle": size.y / 2.0 - radius, "angle": asin(clampf(depth / radius, 0.0, 1.0))}
+
+
+## A hump: its profile along Z is a slice of a circle, flat side down; the ridge runs
+## along X. At its greatest height, half its depth, it is a half cylinder.
+func _make_hill() -> Array:
+	var arc := _get_arc()
+	var side := Vector3(size.x / 2.0, 0.0, 0.0)
+	var bottom := -size.y / 2.0
+	var steps := ROUND_STEPS / 2
+	var profile: Array[Vector3] = []
+	var normals: Array[Vector3] = []
+	for i in steps + 1:
+		var angle: float = lerpf(-arc.angle, arc.angle, float(i) / steps)
+		normals.append(Vector3(0.0, cos(angle), sin(angle)))
+		profile.append(Vector3(0.0, arc.middle + arc.radius * cos(angle), arc.radius * sin(angle)))
+	# The ends lie exactly on the ground.
+	profile[0].y = bottom
+	profile[steps].y = bottom
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hull := PackedVector3Array()
+	for i in steps:
+		_smooth_quad(tool, [profile[i] - side, profile[i + 1] - side, profile[i + 1] + side, profile[i] + side],
+				[normals[i], normals[i + 1], normals[i + 1], normals[i]])
+	for i in steps + 1:
+		hull.append(profile[i] - side)
+		hull.append(profile[i] + side)
+	for end: float in [1.0, -1.0]:
+		var ring: Array[Vector3] = []
+		for point in profile:
+			ring.append(point + side * end)
+		_face(tool, ring, Vector3.RIGHT * end)
+	var front := Vector3(0.0, bottom, size.z / 2.0)
+	var back := Vector3(0.0, bottom, -size.z / 2.0)
+	_face(tool, [front - side, front + side, back + side, back - side], Vector3.DOWN)
+	return [tool.commit(), _convex(hull)]
+
+
+## A flat polygon, drawn as a fan, facing `outwards`.
+static func _face(tool: SurfaceTool, points: Array, outwards: Vector3) -> void:
+	for i in range(1, points.size() - 1):
+		var a: Vector3 = points[0]
+		var b: Vector3 = points[i]
+		var c: Vector3 = points[i + 1]
+		if (b - a).cross(c - a).dot(outwards) < 0.0:
+			var swap := b
+			b = c
+			c = swap
+		_triangle(tool, a, b, c)
+
+
+## A quad of a round surface with a normal per corner; its front is where the normals point.
+static func _smooth_quad(tool: SurfaceTool, points: Array, normals: Array) -> void:
+	var order := [0, 1, 2, 0, 2, 3]
+	var outwards: Vector3 = normals[0] + normals[1] + normals[2] + normals[3]
+	var a: Vector3 = points[0]
+	if (points[1] - a).cross(points[2] - a).dot(outwards) > 0.0:
+		# Counter-clockwise seen from outside; Godot draws clockwise ones as the front.
+		order = [0, 2, 1, 0, 3, 2]
+	for i in order:
+		tool.set_normal(normals[i])
+		tool.add_vertex(points[i])
 
 
 static func _convex(points: PackedVector3Array) -> ConvexPolygonShape3D:
