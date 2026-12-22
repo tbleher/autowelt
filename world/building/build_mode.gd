@@ -36,6 +36,8 @@ const MIN_HANDLE_PIXELS := 34.0
 const HANDLE_COLOR := Color(1.0, 0.85, 0.2)
 const RING_COLOR := Color(1.0, 1.0, 1.0, 0.7)
 const BAD_COLOR := Color(1.0, 0.45, 0.4)
+## Room around buttons that belong together.
+const GROUP_MARGIN := 3.0
 ## How each shape starts.
 const START_SIZES: Array[Vector3] = [Vector3(2, 1, 2), Vector3(4, 1.5, 6), Vector3(1.5, 1.5, 1.5),
 		Vector3(1, 1, 4), Vector3(2, 1, 4)]
@@ -1295,22 +1297,27 @@ func _build_ui() -> void:
 		_color_row.add_child(swatch)
 	var properties := _make_row(_object_box)
 	properties.alignment = BoxContainer.ALIGNMENT_CENTER
+	# The materials together, as one choice, apart from the rest.
+	var materials := _make_group(properties)
 	for i in BuiltObject.STUFF_NAMES.size():
 		var button := _make_button(BuiltObject.STUFF_NAMES[i], _set_stuff.bind(i))
 		_stuff_buttons.append(button)
-		properties.add_child(button)
+		materials.add_child(button)
+	properties.add_child(_make_gap())
 	properties.add_child(_make_button("Farbe", func() -> void: _color_row.visible = not _color_row.visible))
 	_fixed_button = _make_button("Fest", _toggle_fixed)
 	properties.add_child(_fixed_button)
 	var actions := _make_row(_object_box)
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	var tilting := _make_group(actions)
 	var tilt_back := _make_button("Kippen", _tilt.bind(-TILT_STEP))
 	tilt_back.icon = _make_icon(Icon.TURN_LEFT)
-	actions.add_child(tilt_back)
+	tilting.add_child(tilt_back)
 	var tilt_forward := _make_button("Kippen", _tilt.bind(TILT_STEP))
 	tilt_forward.icon = _make_icon(Icon.TURN_RIGHT)
 	tilt_forward.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	actions.add_child(tilt_forward)
+	tilting.add_child(tilt_forward)
+	actions.add_child(_make_gap())
 	actions.add_child(_make_button("Kopieren", _copy_selected))
 	_reset_one_button = _make_button("Zurückstellen", _reset_selected)
 	actions.add_child(_reset_one_button)
@@ -1324,6 +1331,32 @@ func _make_row(parent: Control) -> HBoxContainer:
 	row.add_theme_constant_override("separation", 8)
 	parent.add_child(row)
 	return row
+
+
+## Buttons that belong together: close to each other on a darker background.
+func _make_group(row: HBoxContainer) -> HBoxContainer:
+	var panel := PanelContainer.new()
+	var back := _make_box(Color(0.03, 0.04, 0.06, 0.8))
+	back.set_content_margin_all(GROUP_MARGIN)
+	back.set_corner_radius_all(11)
+	panel.add_theme_stylebox_override("panel", back)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(panel)
+	var group := HBoxContainer.new()
+	group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	group.add_theme_constant_override("separation", 3)
+	# As high as other buttons together with the background around them.
+	group.child_entered_tree.connect(func(child: Node) -> void:
+		(child as Control).custom_minimum_size.y = button_height - GROUP_MARGIN * 2.0)
+	panel.add_child(group)
+	return group
+
+
+func _make_gap() -> Control:
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 18.0
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return gap
 
 
 func _make_button(text: String, action: Callable) -> Button:
