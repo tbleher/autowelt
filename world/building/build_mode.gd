@@ -1287,6 +1287,10 @@ class ShapePicture extends Control:
 				var h := r * 0.55
 				var a := c + Vector2(-r * 0.9, 0)
 				var b := c + Vector2(r * 0.6, 0)
+				# The far end: its left half shows as the round back of the body.
+				draw_set_transform(a, 0.0, Vector2(0.45, 1.0))
+				draw_circle(Vector2.ZERO, h, mid, true, -1.0, true)
+				draw_set_transform(Vector2.ZERO)
 				draw_colored_polygon(PackedVector2Array([a + Vector2(0, -h), b + Vector2(0, -h), b + Vector2(0, h), a + Vector2(0, h)]), mid)
 				draw_set_transform(b, 0.0, Vector2(0.45, 1.0))
 				draw_circle(Vector2.ZERO, h, light, true, -1.0, true)
