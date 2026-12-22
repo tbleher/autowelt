@@ -644,6 +644,8 @@ so commit before deploying. Its `web_head.html` goes into the web page:
 - To test offline use in headless Chrome, put the profile on a real disk: on
   tmpfs (`/tmp`) the big files do not get into the cache.
 
+The browser has no system fonts, only the game's own: characters it lacks (arrows such as
+▾ ↶ ↷) show as boxes there, while the desktop fills them in. Draw such symbols instead.
 The browser uses the Compatibility renderer (WebGL 2) and has no occlusion
 culling. Its clip space depth goes from -1 to 1, not 0 to 1: shaders that read the
 depth texture must convert it (see `water.gdshader`; without it the lake vanished).
