@@ -17,9 +17,9 @@ guess: small (a day or less), medium (a few days), large (a week or more).
   over the whole map, an old hut. A height map has no caves, but the tunnel shows how to cut one.
 - **Day, night and weather**, medium to large. Night with headlights, fireflies, stars and owls;
   rain with puddles and mud. Lights cost performance in browsers: measure on the iPad.
-  The time of day (light, sky, stars, menu) is done; next: vehicle lights (one spot light without
-  shadows first, measured in the browser), then animals that lie down and sleep at night (no model
-  has such an animation; make one by turning bones, like `tools/make_farm_animals.gd`).
+  The time of day (light, sky, stars, menu) and vehicle lights are done; next: animals that lie
+  down and sleep at night (no model has such an animation; make one by turning bones, like
+  `tools/make_farm_animals.gd`). Still to measure on a phone or tablet: the light cone.
 
 ## Interact: things that react
 

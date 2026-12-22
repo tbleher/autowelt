@@ -99,6 +99,15 @@ changed, update it in the same commit.
   (action `emergency`, added by `Car` at runtime): off, blue lights, blue lights and siren, off;
   greyed out for vehicles without blue lamps. Keys L and H stay separate. Siren loops are generated
   by `tools/make_sirens.py`.
+- `CarLights` (made in code by `CarModel`, a child of the body) finds headlights and tail lights by
+  their palette fields, like `BlueLights`: (3,3) yellow at the front, (5,3) salmon at the back (the
+  police car's red roof lamp has the same field, but stands in the middle). Ambulance and race car
+  lack some and get small lamps at the corners. When `TimeOfDay.brightness` is below 0.6 the lamps
+  glow, a glow shows from the front, and one `SpotLight3D` without shadows lights the road; braking
+  lights the tail lights at any time. The menu's "Fahrzeuglicht" (An, Nur Lampen, Aus; `Settings`)
+  can leave out the cone or everything. Measured at night in the hills: the cone costs about 2 ms
+  GPU on the UHD 630 (Forward+), about 1 ms in the browser's renderer; the lamps alone nothing.
+  The ghost car's copy leaves the lights out, and the dirt is not drawn on them.
 - Recoloured models live in their own folder with their own
   `Textures/colormap.png` (`blue/`, `silver/`).
 - `BlueLights` finds roof lamps by their colour field in the palette texture, so
@@ -523,8 +532,8 @@ changed, update it in the same commit.
   Snow is painted by height and slope; the rest there uses the autoshader.
 
 ### Time of day (`world/time_of_day.gd`)
-- Chosen in the menu (Morgen, Mittag, Abend, Nacht), kept in `user://settings.cfg`; tests and tools
-  always run at noon. `Game.time_of_day` applies it to each level after loading.
+- Chosen in the menu (Morgen, Mittag, Abend, Nacht), kept by `Settings` (`ui/settings.gd`,
+  `user://settings.cfg`), which tests and tools neither read nor change: they always run at noon. `Game.time_of_day` applies it to each level after loading.
 - A level is set up in the editor as it looks at noon: its sun and sky are the noon look, and
   `TimeOfDay.KEYS` gives the other hours (sun height, light colour and strength relative to the
   level's own, sky colours, ambient light, stars), blended in between. So every level, also the
@@ -537,8 +546,8 @@ changed, update it in the same commit.
   and the unshaded dust, spray and landing particles, whose shared materials are tinted once.
 - Browser (Compatibility): a low sun's disc showed as a dark brown blob, so it draws none there
   outside noon, and the darker times get 30 % more ambient light.
-- Night is kept bright enough to drive without headlights. Vehicle lights and sleeping animals
-  are the next steps (`docs/ideas.md`).
+- Night is kept bright enough to drive without headlights (see `CarLights`). Sleeping animals
+  are the next step (`docs/ideas.md`).
 
 ### Physics layers
 - 1 ground, 2 trees, 3 traffic, 4 ball, 5 tree crowns (only for the ball), 6 built objects (only for
@@ -595,6 +604,8 @@ both timers get along.
 styles (careful, keyboard, too fast, gas held, braking in bends) and counts spins, time backwards and
 exits per vehicle and gate. `name=value` sets a `WheelGrip` setting, to compare before changing it.
 
+`tools/lights_test.gd` checks that every vehicle has headlights and tail lights, what each setting of
+"Fahrzeuglicht" shows at night, brake lights by day, and that the ghost car gets no lights.
 `tools/dirt_test.gd` checks that cars get dirty on dirt, keep it per vehicle, are washed in the lake
 and get dirty again in the pigs' muddy wallow.
 `tools/waterfall_test.gd` drives every vehicle behind the water in the hills and the test area

@@ -132,7 +132,7 @@ func _on_vehicle_changed(spec: CarSpec) -> void:
 func _is_light(mesh: Node) -> bool:
 	var node := mesh
 	while node and node != _model:
-		if node is BlueLights:
+		if node is BlueLights or node is CarLights:
 			return true
 		node = node.get_parent()
 	return false

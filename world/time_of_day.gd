@@ -10,7 +10,6 @@ signal changed
 ## The times that can be chosen in the menu: name shown, hour.
 const CHOICES: Array[Array] = [["Morgen", 7.5], ["Mittag", 13.0], ["Abend", 19.0], ["Nacht", 23.0]]
 const NOON := 13.0
-const SETTINGS := "user://settings.cfg"
 ## Unshaded particles would glow at night; their shared materials are dimmed instead.
 const UNSHADED_PARTICLES: Array[String] = [
 	"res://car/dust_particles.tscn",
@@ -73,24 +72,20 @@ var _sky: ProceduralSkyMaterial
 ## The level's own look, which counts as noon.
 var _noon := {}
 static var _stars: Texture2D
+## How bright it is now compared to noon; vehicle lights switch on when it is dark.
+static var brightness := 1.0
 var _compatibility := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 
 
 func _ready() -> void:
-	# Tests and tools (a script running the game) always drive at noon.
-	if get_tree().get_script() == null:
-		var settings := ConfigFile.new()
-		if settings.load(SETTINGS) == OK:
-			hour = settings.get_value("world", "hour", NOON)
+	# Tests and tools always drive at noon (Settings gives them the default).
+	hour = Settings.read("world", "hour", NOON)
 
 
 ## Sets the time and keeps it for the next visit.
 func choose(value: float) -> void:
 	hour = value
-	var settings := ConfigFile.new()
-	settings.load(SETTINGS)
-	settings.set_value("world", "hour", hour)
-	settings.save(SETTINGS)
+	Settings.write("world", "hour", hour)
 
 
 ## Name of the chosen time for the menu and error reports, such as "Nacht".
@@ -185,7 +180,8 @@ func _apply() -> void:
 			var stars: float = look.stars
 			_sky.sky_cover = _get_stars() if stars > 0.0 else _noon.cover
 			_sky.sky_cover_modulate = Color(1, 1, 1, stars) if stars > 0.0 else _noon.cover_modulate
-	_dim_particles(get_brightness())
+	brightness = get_brightness()
+	_dim_particles(brightness)
 	if is_instance_valid(_level):
 		for node in _level.find_children("*", "Node3D", true, false):
 			if node is Tunnel:

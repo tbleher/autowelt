@@ -69,6 +69,9 @@ func show_model(scene: PackedScene, lean: float) -> void:
 		mesh.position = place
 	add_child(_body)
 	_blue_lights.attach(_body)
+	var lights := CarLights.new()
+	_body.add_child(lights)
+	lights.attach(_body)
 	_update_wheels()
 	for mesh in _wheels:
 		mesh.reset_physics_interpolation()
@@ -101,7 +104,14 @@ func get_pose() -> PackedFloat32Array:
 ## A copy of the visible model, without collision or lights: the body first,
 ## then the wheels in the order of get_pose().
 func copy_model() -> Array[Node3D]:
-	var parts: Array[Node3D] = [_body.duplicate() as Node3D]
+	# The ghost shows no lights: they are left out while copying.
+	var lights := _body.get_children().filter(func(child: Node) -> bool: return child is CarLights)
+	for child: Node in lights:
+		_body.remove_child(child)
+	var body := _body.duplicate() as Node3D
+	for child: Node in lights:
+		_body.add_child(child)
+	var parts: Array[Node3D] = [body]
 	for mesh in _wheels:
 		parts.append(mesh.duplicate() as Node3D)
 	return parts
