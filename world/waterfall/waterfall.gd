@@ -10,7 +10,6 @@ extends GroundBody
 ## to fit: after moving it or changing its size, run tools/shape_waterfall.gd with the
 ## editor closed. In a level without terrain, set `back_depth` to build the hill behind.
 
-const GROUP := &"waterfall"
 const GRAVITY := 9.8
 ## Distance from the face to the hill behind in which the ground lies level with the top.
 const BEHIND := 1.5
@@ -98,7 +97,7 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		set_physics_process(false)
 		return
-	add_to_group(GROUP)
+	add_to_group(CarDirt.WASHERS)
 
 
 func _physics_process(_delta: float) -> void:

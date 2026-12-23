@@ -50,6 +50,7 @@ changed, update it in the same commit.
   the ground; set that instead of scaling.
 - `world/tunnel/`: the road tunnel through the ridge east of the ball in the hills.
 - `world/waterfall/`: the waterfall at the lake in the hills; it washes cars.
+- `world/car_wash/`: the drive-through car wash in the town.
 - `world/time_of_day.gd`: morning, noon, evening or night for every level.
 - `world/building/`: what players build (`Building`, `BuiltObject`, `BuildMode`).
 - `world/lake/water.tscn`: reusable water surface; set its `size`, do not scale it. Its colours,
@@ -91,7 +92,7 @@ changed, update it in the same commit.
   handling. Inertia, brakes and suspension force scale with the mass.
 - Body lean is only visual (`CarModel`); real lean would let vehicles tip over.
 - `CarDirt` makes vehicles dirty on soft ground (rate and colour per ground, more when fast or
-  sliding) and washes them in water and under a `Waterfall`. `dirt.gdshader` draws it as `material_overlay` on the model,
+  sliding) and washes them in water, under a `Waterfall` and in a `CarWash`. `dirt.gdshader` draws it as `material_overlay` on the model,
   calculated in the car's space so that it sticks: low parts, the rear and behind the wheels first.
   Not drawn at all while clean; 0.2 ms on the UHD 630 when fully dirty. Each vehicle keeps its dirt;
   the ghost car takes none. Dirt road: noticeable after 30 s, fully dirty after 2 minutes; the lake
@@ -401,7 +402,7 @@ changed, update it in the same commit.
   a sound loop (`tools/make_waterfall_sound.py`). The rock uses the terrain's rock texture,
   which the web build already carries; its normal map draws dark stripes in the browser's
   renderer, so it is left out there.
-- Washing: `CarDirt` asks each waterfall how much of the car stands in the falling water
+- Washing: `CarDirt` asks everything in its group `WASHERS` (waterfalls, the car wash) how much of the car stands in the falling water
   (`shower`, from the car's middle as a circle). Fully dirty becomes clean in 2 s standing
   under it; one drive through at 10 km/h takes off about 70 %. No dirt is added meanwhile.
   The room behind the water stays dry.
@@ -416,6 +417,16 @@ changed, update it in the same commit.
 - The rock's foot stands half a metre in front of its line and the ground's step lies behind
   that, so the terrain never shows through the face.
 - Measured looking at it from 22 m: 0.4 ms GPU on the UHD 630, 0.3 ms in the browser's renderer.
+
+### Car wash (`world/car_wash/`, in the town west of the road leading north)
+- `CarWash` is built in code from its settings, also in the editor, like the waterfall. It stands on flat
+  ground; cars drive through along its Z, either way. It starts by itself when a car comes near.
+- The brushes are not solid. They fit themselves to each vehicle by the car's collision boxes, and the
+  top one goes back up behind the car, out of the following camera's way.
+- Fully dirty becomes clean in 3 s, so also in one drive through at 12 km/h.
+- Its yard joins the road by two `road-driveway-single` pieces; the traffic's routes are unchanged.
+- The web build has no town, so no car wash either; the lake and the waterfall wash cars there.
+- Measured inside it, running: 1.6 ms GPU on the UHD 630 (8.6 ms for the whole picture).
 
 ### Building (`world/building/`)
 - Players build a **Bauwerk** from basic shapes in levels with a `Building` node (the hills, and
@@ -623,6 +634,8 @@ and get dirty again in the pigs' muddy wallow.
 `tools/waterfall_test.gd` drives every vehicle behind the water in the hills and the test area
 (it must stay dirty and get through), a dirty car through the water from the pool, and washes one
 standing under it.
+`tools/car_wash_test.gd` drives every vehicle from the road through the car wash and back to the road, both
+ways: it must get through and come out clean. `-- 1 2 3 4` tests only those vehicles, to run halves at once.
 `tools/building_test.gd` checks where things may stand in the hills, then in the test area builds with
 the build mode by touches (place each shape, move, resize, turn, undo, remove, save, load), stacks
 parts, lets a seesaw settle while building, switches between several Bauwerke, drives the

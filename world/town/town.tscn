@@ -64,6 +64,7 @@
 [ext_resource type="PackedScene" path="res://nature/leafy_tree.tscn" id="61_6dhbi"]
 [ext_resource type="Script" path="res://world/traffic/traffic_route.gd" id="63_gfc5m"]
 [ext_resource type="PackedScene" path="res://car/model/taxi.glb" id="64_yp548"]
+[ext_resource type="Script" path="res://world/car_wash/car_wash.gd" id="car_wash"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_8roxi"]
 sky_top_color = Color(0.25, 0.45, 0.75, 1)
@@ -110,6 +111,14 @@ size = Vector2(33.6, 19.2)
 [sub_resource type="PlaneMesh" id="PlaneMesh_12onn"]
 material = SubResource("StandardMaterial3D_o5jkv")
 size = Vector2(33.6, 19.2)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_carwash"]
+material = SubResource("StandardMaterial3D_o5jkv")
+size = Vector2(21, 46)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_carwash_island"]
+material = SubResource("StandardMaterial3D_0rwne")
+size = Vector2(4.4, 14)
 
 [sub_resource type="Curve3D" id="Curve3D_pubsr"]
 closed = true
@@ -571,8 +580,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 156, 0, -144)
 [node name="RoadStraight90" parent="Solid/Roads" unique_id=2008322210 instance=ExtResource("6_gfc5m")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 168, 0, -144)
 
-[node name="RoadStraight91" parent="Solid/Roads" unique_id=923844489 instance=ExtResource("6_gfc5m")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -120)
+[node name="RoadDrivewayCarWash" parent="Solid/Roads" unique_id=923844489 instance=ExtResource("7_yp548")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, -120)
 
 [node name="RoadStraight92" parent="Solid/Roads" unique_id=209444050 instance=ExtResource("6_gfc5m")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -108)
@@ -580,8 +589,8 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -108)
 [node name="RoadStraight93" parent="Solid/Roads" unique_id=1312481983 instance=ExtResource("6_gfc5m")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -96)
 
-[node name="RoadStraight94" parent="Solid/Roads" unique_id=917392363 instance=ExtResource("6_gfc5m")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -84)
+[node name="RoadDrivewayCarWash2" parent="Solid/Roads" unique_id=917392363 instance=ExtResource("7_yp548")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, -84)
 
 [node name="Houses" type="Node3D" parent="Solid" unique_id=48107948]
 
@@ -797,6 +806,14 @@ mesh = SubResource("PlaneMesh_356hv")
 [node name="Yard3" type="MeshInstance3D" parent="Solid/Gardens" unique_id=734935820]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0.05, 15.6)
 mesh = SubResource("PlaneMesh_12onn")
+
+[node name="YardCarWash" type="MeshInstance3D" parent="Solid/Gardens"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.5, 0.05, -102)
+mesh = SubResource("PlaneMesh_carwash")
+
+[node name="IslandCarWash" type="MeshInstance3D" parent="Solid/Gardens"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.8, 0.08, -102)
+mesh = SubResource("PlaneMesh_carwash_island")
 
 [node name="DrivewayLong" parent="Solid/Gardens" unique_id=1356531407 instance=ExtResource("49_nlt02")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, 64)
@@ -1247,6 +1264,10 @@ script = ExtResource("59_vw5l8")
 [node name="SouthEast" type="Node3D" parent="Solid/Junctions" unique_id=1234616663]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 72)
 script = ExtResource("59_vw5l8")
+
+[node name="CarWash" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0.05, -102)
+script = ExtResource("car_wash")
 
 [node name="Signs" type="Node3D" parent="." unique_id=1058779673]
 
@@ -2288,7 +2309,7 @@ transform = Transform3D(0.35121584, 0, 0.7205238, 0, 0.8015654, 0, -0.7205238, 0
 transform = Transform3D(-0.52307403, 0, -0.624968, 0, 0.81497943, 0, 0.624968, 0, -0.52307403, 75.52396, 0, -39.55742)
 
 [node name="Tree298" parent="Trees" unique_id=776132031 instance=ExtResource("61_6dhbi")]
-transform = Transform3D(0.33572707, 0, -0.7307429, 0, 0.80417526, 0, 0.7307429, 0, 0.33572707, -23.315796, 0, -87.20645)
+transform = Transform3D(0.33572707, 0, -0.7307429, 0, 0.80417526, 0, 0.7307429, 0, 0.33572707, -30.5, 0, -92)
 
 [node name="Tree299" parent="Trees" unique_id=1542330406 instance=ExtResource("61_6dhbi")]
 transform = Transform3D(-0.59102994, 0, -0.7834435, 0, 0.98137665, 0, 0.7834435, 0, -0.59102994, -23.459396, 0, 20.222626)

@@ -1,8 +1,12 @@
 class_name CarDirt
 extends Node
-## Vehicles get dirty on soft ground and in muddy water, and clean again in water or under a Waterfall. The dirt is drawn over
-## the model (dirt.gdshader) and takes on the colour of the ground driven through.
+## Vehicles get dirty on soft ground and in muddy water, and clean again in water, under a
+## Waterfall or in a CarWash. The dirt is drawn over the model (dirt.gdshader) and takes on the colour of the ground driven through.
 ## Each vehicle keeps its own dirt while another one is driven.
+
+## Group of everything that washes cars standing in it. Its nodes have a `wash_rate` (dirt per
+## second) and `shower(place)`, how much of a car with its middle there is washed, 0 to 1.
+const WASHERS := &"car_washers"
 
 ## Dirt per second at 30 km/h with all wheels on that ground; 1 is as dirty as it
 ## gets. Ground that is not listed adds none.
@@ -60,8 +64,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	var speed := _car.linear_velocity.length()
 	var shower := 0.0
-	for fall: Waterfall in get_tree().get_nodes_in_group(Waterfall.GROUP):
-		shower = maxf(shower, fall.wash_rate * fall.shower(_car.global_position))
+	for washer in get_tree().get_nodes_in_group(WASHERS):
+		shower = maxf(shower, washer.wash_rate * washer.shower(_car.global_position))
 	if shower > 0.0:
 		amount -= shower * delta
 		return
