@@ -188,7 +188,7 @@ changed, update it in the same commit.
   from the models below `MeshGround`, or from plain meshes and CSG shapes (test area). **Run it again after changing a level's landscape**, then
   `--import`. Grounds have the same colours in all levels.
 - `Level.map_picture` and `map_area` connect it to the level. Levels without a picture have no
-  map; so far those of the web build and the town have one. A new level also goes into the tool's
+  map; so far those of the web build have one. A new level also goes into the tool's
   `LEVELS`, and into the web preset's exclude filter if the web build lacks the level.
 - Kenney's models share one palette texture, so the tool takes each triangle's own colour from it; dark
   surfaces near the ground become asphalt. Lamps, signs and parked cars are left out (`LEFT_OUT`).
@@ -196,8 +196,8 @@ changed, update it in the same commit.
   or on a wall it keeps its direction.
 - Built objects, ball, tunnel, waterfall, car wash, loop, starts of the downhills and ghost car come from the running level; all but the
   ghost sit on the ring, half outside the map, when they are beyond it.
-- Traffic shows as white dots, found through the group `traffic_cars`: the web build leaves out
-  `world/traffic/`, so the HUD must not name its classes.
+- Traffic shows as white dots, found through the group `traffic_cars`, so that a small
+  build can still leave out `world/traffic/`.
 - It takes no input, so it cannot get in the way of the steering stick.
 - Measured: GPU time too small to see. The script's time matters more in browsers, so the
   picture is drawn as ready triangles, and icons are drawn once and then only moved.
@@ -249,6 +249,10 @@ changed, update it in the same commit.
   (`tools/make_town_parts.py`); its buildings have a scale of 10 m per unit.
 - All town parts share one material name per palette, so roads, pavements and
   buildings count as asphalt. Grass and the square are separate planes.
+- `MeshGround` merges the town's parts per 40 m (`merge_meshes`), which matters in browsers: 500 instead of
+  830 draw calls at the start. Larger areas would be reached by more street lamps than the browser's renderer
+  allows per object (`tools/lights_test.gd` checks it). Equal materials count as one, as each imported model
+  brings its own copy. Traffic light lamps and planes larger than an area are never merged.
 - House and shop palettes are defined in `make_town_parts.py`; one model always
   has the same colours.
 
@@ -430,13 +434,12 @@ changed, update it in the same commit.
   top one goes back up behind the car, out of the following camera's way.
 - Fully dirty becomes clean in 3 s, so also in one drive through at 12 km/h.
 - Its yard joins the road by two `road-driveway-single` pieces; the traffic's routes are unchanged.
-- The web build has no town, so no car wash either; the lake and the waterfall wash cars there.
 - Measured inside it, running: 1.6 ms GPU on the UHD 630 (8.6 ms for the whole picture).
 
 ### Street lamps (`world/town/street_lights.gd`, in the town)
 - `StreetLights` gives every `light-curved.glb` in the level a spot light without shadows and a glowing
   plate, on when `TimeOfDay.brightness` is below 0.6 (night). New lamps need no setup.
-- Made with the browser in mind, where the town is meant to go. The Compatibility renderer lights an object
+- Made with the browser in mind. The Compatibility renderer lights an object
   with 8 lights at most, so most lamps left the meadow (one 700 m plane) dark: there `split_grounds` cuts
   such planes into pieces that at most 5 lamps reach (47 in the town). Energy and reach are lower there too.
 - Cost on the UHD 630 with all 48: 0-0.6 ms in the browser's renderer. Forward+ was measured only while
@@ -697,16 +700,16 @@ keep single trees. A new kind of tree goes into its `KINDS`.
 
 The `Web` preset exports to `build/` (ignored by git), single-threaded so any
 web server works, with extension support for Terrain3D. It is a small build with
-only the hills, the grand prix circuit and the test area: one project for desktop and web, not a fork.
+only the hills, the town, the grand prix circuit and the test area: one project for desktop and web, not a fork.
 Its feature tag `lite` makes `Game` use `lite_levels`, and its exclude filter
-leaves out the other levels' folders (and `world/traffic/`). A new level for the
+leaves out the other levels' folders (and `build/`, whose pictures it once packed). A new level for the
 web goes into both.
 
 Textures are imported for desktop (S3TC/BPTC) and mobile (ETC2/ASTC,
 `import_etc2_astc`), and the web build carries both, so mobile browsers do not
 unpack them into memory. The terrain textures, 53 of 64 MB, are replaced while
 exporting by `addons/lite_export/` (only for `lite`): 512 px, Basis Universal,
-which every browser turns into its GPU's format. Game data: 22 MB (the circuit adds 5 MB;
+which every browser turns into its GPU's format. Game data: 27.5 MB (the circuit adds 5 MB, the town 3 MB;
 1024 px textures would add 18 MB and need four times the video memory). Exporting
 with it prints harmless `p_pass` errors from the particles' unused draw passes. It needs the 4.8 web
 templates in `~/.local/share/godot/export_templates/4.8.stable/`.

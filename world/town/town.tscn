@@ -177,6 +177,8 @@ grounds = Dictionary[String, int]({
 "cobblestone": 8,
 "grass": 1
 })
+merge_meshes = true
+merge_area = 40.0
 
 [node name="Roads" type="Node3D" parent="Solid" unique_id=2095431664]
 

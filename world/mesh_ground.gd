@@ -19,7 +19,8 @@ extends Node3D
 ## Materials that are only drawn, never solid, such as leaves and bushes.
 @export var not_solid: Array[String] = []
 ## Draws all meshes below with one mesh per material and area, which is much
-## faster for levels built from hundreds of small pieces.
+## faster for levels built from hundreds of small pieces. Flat planes larger than an
+## area and the lamps of traffic lights stay as they are.
 @export var merge_meshes := false
 ## Size of the areas merged into one mesh. Smaller areas are culled better.
 @export_range(20, 500, 10, "suffix:m") var merge_area := 100.0
@@ -30,20 +31,29 @@ extends Node3D
 func _ready() -> void:
 	var faces: Dictionary[WheelGround.Ground, PackedVector3Array] = {}
 	var merged := {}  # [area, material] -> SurfaceTool
+	var replaced: Array[MeshInstance3D] = []
+	var same: Dictionary[Material, Material] = {}
+	var known: Dictionary[Array, Material] = {}
 	var to_local_space := global_transform.affine_inverse()
 	for node: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		# Scenes such as trees bring their own collision.
 		if node.mesh == null or _has_own_collision(node):
 			continue
 		var place := to_local_space * node.global_transform
+		var merge := merge_meshes and _can_merge(node)
+		if merge:
+			replaced.append(node)
 		var area := Vector2i(floori(place.origin.x / merge_area), floori(place.origin.z / merge_area))
 		for surface in node.mesh.get_surface_count():
 			var material := node.get_active_material(surface)
-			if merge_meshes:
-				if not merged.has([area, material]):
-					merged[[area, material]] = SurfaceTool.new()
-					merged[[area, material]].begin(Mesh.PRIMITIVE_TRIANGLES)
-				merged[[area, material]].append_from(node.mesh, surface, place)
+			if merge:
+				if material and not same.has(material):
+					same[material] = known.get_or_add(_describe(material), material)
+				var key := [area, same.get(material)]
+				if not merged.has(key):
+					merged[key] = SurfaceTool.new()
+					merged[key].begin(Mesh.PRIMITIVE_TRIANGLES)
+				merged[key].append_from(node.mesh, surface, place)
 			var material_name := material.resource_name if material else ""
 			if not solid or material_name in not_solid:
 				continue
@@ -54,14 +64,28 @@ func _ready() -> void:
 			faces[ground].append_array(points)
 	for ground in faces:
 		_add_body(ground, faces[ground])
-	if merge_meshes:
-		_merge(merged)
+	for node in replaced:
+		node.queue_free()
+	_merge(merged)
+
+
+## All settings of a material. Every imported model brings its own copy of the same one.
+func _describe(material: Material) -> Array:
+	var settings := [material.get_class()]
+	for property in material.get_property_list():
+		if property.usage & PROPERTY_USAGE_STORAGE and property.name not in ["resource_path", "resource_scene_unique_id"]:
+			settings.append(material.get(property.name))
+	return settings
+
+
+func _can_merge(node: MeshInstance3D) -> bool:
+	if node.get_parent() is TrafficLight:
+		return false
+	var plane := node.mesh as PlaneMesh
+	return plane == null or maxf(plane.size.x, plane.size.y) <= merge_area
 
 
 func _merge(merged: Dictionary) -> void:
-	for node: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		if node.mesh != null and not _has_own_collision(node):
-			node.queue_free()
 	for key: Array in merged:
 		var tool: SurfaceTool = merged[key]
 		tool.set_material(key[1])

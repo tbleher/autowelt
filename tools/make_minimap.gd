@@ -75,15 +75,20 @@ func _run() -> void:
 			push_error("Unknown level %s; known: %s" % [level_name, LEVELS.keys()])
 			quit(1)
 			return
-		change_scene_to_file(LEVELS[level_name])
+		var level := (load(LEVELS[level_name]) as PackedScene).instantiate() as Level
+		# The single models are needed, to leave some out.
+		for ground in level.find_children("*", "Node3D", true, false):
+			if ground is MeshGround:
+				ground.merge_meshes = false
+		root.add_child(level)
 		await create_timer(0.5).timeout
-		var level := current_scene as Level
 		_area = level.map_area
 		if not _area.has_area():
 			push_error(level_name + " has no map_area")
 			quit(1)
 			return
 		_draw_level(level)
+		level.free()
 		var path := FOLDER.path_join(level_name + ".png")
 		_image.save_png(path)
 		print("Saved %s, %d x %d, %.2f px/m" % [path, _image.get_width(), _image.get_height(), _scale])

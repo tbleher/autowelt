@@ -32,7 +32,7 @@ const DARK := Color(0.08, 0.1, 0.12)
 const CAR_COLOR := Color(1.0, 0.85, 0.15)
 const GHOST_COLOR := Color(0.35, 0.65, 1.0)
 const TRAFFIC_COLOR := Color(1.0, 1.0, 1.0)
-## The same as TrafficCar.GROUP. Not taken from there, because the web build has no traffic.
+## The same as TrafficCar.GROUP, but without needing the traffic, so that a build may leave it out.
 const TRAFFIC_GROUP := &"traffic_cars"
 const WATER := Color(0.2, 0.5, 0.85)
 const NORTH_COLOR := Color(0.85, 0.15, 0.12)

@@ -45,7 +45,7 @@ After that, start the game with F5 in the editor or with `godot --path .`.
 
 The Hügelland, the race track, the town, the big city, Tokyo, the grand prix circuit
 and the test area with its grid, ramps and a looping follow each other with N. The
-web build has only the Hügelland, the circuit and the test area. The looping needs a run-up: drive
+web build has only the Hügelland, the Kleinstadt, the circuit and the test area. The looping needs a run-up: drive
 straight at it at full throttle (about 100 km/h). Its size can be changed on
 the `Loop` node in `world/test_world.tscn`.
 

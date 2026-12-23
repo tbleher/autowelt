@@ -107,6 +107,15 @@ func _test_street_lights(game: Game) -> void:
 		if piece.get_parent() == grass:
 			area += part.x * part.y
 		most = maxi(most, lights._count_lights(piece, Rect2(-part / 2.0, part)))
+	var town := game.get_node("World/Solid") as MeshGround
+	var crowded := 0
+	for part: MeshInstance3D in town.find_children("*", "MeshInstance3D", false, false):
+		var box := part.global_transform * part.get_aabb()
+		var near := lights._lights.filter(func(light: SpotLight3D) -> bool:
+			var at := light.global_position
+			return at.distance_to(at.clamp(box.position, box.end)) < light.spot_range).size()
+		crowded = maxi(crowded, near)
+	_check("few lamps reach each merged part of the town", crowded > 0 and crowded <= 7, "at most %d" % crowded)
 	_check("grounds cut for the browser", is_equal_approx(area, size.x * size.y)
 			and most <= StreetLights.LIGHTS_PER_GROUND, "%d pieces, at most %d lights" % [pieces.size(), most])
 
