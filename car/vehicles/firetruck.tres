@@ -8,6 +8,7 @@
 script = ExtResource("1")
 display_name = "Feuerwehr"
 model = ExtResource("2")
+paint_fields = Array[Vector2i]([Vector2i(13, 1)])
 mass = 3600.0
 engine_force = 13000.0
 top_speed_kmh = 105.0

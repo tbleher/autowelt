@@ -7,6 +7,9 @@ extends Resource
 ## Shown in the game, so in German.
 @export var display_name := "Auto"
 @export var model: PackedScene
+## The paint in the model's palette texture (16 x 4 fields), the main one first, which opponents
+## in a race have in another colour. Not part of the handling: best laps stay valid when it changes.
+@export var paint_fields: Array[Vector2i] = [Vector2i(7, 1)]
 
 @export_group("Engine")
 @export_range(400, 8000, 50, "suffix:kg") var mass := 1200.0

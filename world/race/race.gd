@@ -16,6 +16,8 @@ const STRENGTHS: Array[Array] = [["Leicht", 0.76, 0.66], ["Mittel", 0.88, 0.78],
 const GROUP := &"races"
 ## The minimap shows this group as dots.
 const DOT_GROUP := &"traffic_cars"
+## A car has its paint's colour there.
+const DOT_COLOR := &"dot_color"
 ## Seconds the lights take, and how long green stays.
 const RED_TIME := 2.5
 const YELLOW_TIME := 1.0
@@ -28,6 +30,10 @@ const MAX_STEP := 10.0
 @export var lap_timer: LapTimer
 @export_range(1, 20, 1) var laps := 3
 @export_range(1, 7, 1) var opponents := 3
+## The opponents' colours, by preference. Those like the player's own are left out.
+@export var colors: Array[Color] = [
+	Color(0.13, 0.4, 0.9), Color(1.0, 0.76, 0.1), Color(0.15, 0.62, 0.25), Color(0.82, 0.13, 0.11),
+	Color(0.55, 0.25, 0.75), Color(0.92, 0.92, 0.95), Color(0.1, 0.72, 0.75), Color(0.95, 0.4, 0.65)]
 @export_group("Grid")
 ## From the finish line to the first car, and from one car to the next.
 @export_range(2, 30, 0.5, "suffix:m") var first_distance := 8.0
@@ -100,9 +106,10 @@ func start(with_strength: int) -> void:
 	_add_racer(player)
 	var fastest: float = STRENGTHS[strength][1]
 	var slowest: float = STRENGTHS[strength][2]
+	var paints := _choose_colors(player)
 	for i in opponents:
 		var share := float(i) / maxi(opponents - 1, 1)
-		_add_racer(_make_opponent(player, i), lerpf(fastest, slowest, share))
+		_add_racer(_make_opponent(player, i, paints[i % paints.size()]), lerpf(fastest, slowest, share))
 	var cars: Array[Car] = []
 	for racer in racers:
 		cars.append(racer.car)
@@ -203,7 +210,14 @@ func _add_racer(car: Car, pace := 0.0) -> void:
 	racers.append(racer)
 
 
-func _make_opponent(player: Car, number: int) -> Car:
+## The player keeps the vehicle's own colour; nobody else gets one like it.
+func _choose_colors(player: Car) -> Array[Color]:
+	var own := (player.get_node("Model") as CarModel).get_paint()
+	return colors.filter(func(color: Color) -> bool:
+		return Vector3(color.r - own.r, color.g - own.g, color.b - own.b).length() > 0.45)
+
+
+func _make_opponent(player: Car, number: int, color: Color) -> Car:
 	var car := (load(player.scene_file_path) as PackedScene).instantiate() as Car
 	car.name = "Opponent%d" % (number + 1)
 	car.remove_from_group(&"player")
@@ -213,6 +227,8 @@ func _make_opponent(player: Car, number: int) -> Car:
 	# Traffic, not ground: the camera must not avoid it, nor rescues stand on it.
 	car.collision_layer = 4
 	add_child(car)
+	(car.get_node("Model") as CarModel).paint(color)
+	car.set_meta(DOT_COLOR, color)
 	# The keys for siren, lights and vehicles are the player's.
 	for node: Node in [car] + car.find_children("*", "", true, false):
 		node.set_process_unhandled_input(false)

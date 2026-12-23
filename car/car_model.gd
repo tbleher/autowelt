@@ -77,6 +77,82 @@ func show_model(scene: PackedScene, lean: float) -> void:
 		mesh.reset_physics_interpolation()
 
 
+## The average colour of the vehicle's paint.
+func get_paint() -> Color:
+	var image := _get_palette()
+	return _average(image, _field_area(image, _car.spec.paint_fields[0])) if image else Color.WHITE
+
+
+## The same as the car looks now, repainted or not.
+func get_shown_paint() -> Color:
+	var mesh := _body.find_child("body", true, false) as MeshInstance3D
+	var image := (mesh.get_active_material(0) as BaseMaterial3D).albedo_texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	return _average(image, _field_area(image, _car.spec.paint_fields[0]))
+
+
+## Gives the paint another colour, keeping its shades. The palette is copied for this car
+## alone, so it costs one small texture and nothing more per frame.
+func paint(color: Color) -> void:
+	var image := _get_palette()
+	if image == null:
+		return
+	for field in _car.spec.paint_fields:
+		var area := _field_area(image, field)
+		var usual := _average(image, area).get_luminance()
+		for y in range(area.position.y, area.end.y):
+			for x in range(area.position.x, area.end.x):
+				var shade := image.get_pixel(x, y).get_luminance() / maxf(usual, 0.01)
+				image.set_pixel(x, y, Color(color.r * shade, color.g * shade, color.b * shade).clamp())
+	image.generate_mipmaps()
+	var texture := ImageTexture.create_from_image(image)
+	var painted: Dictionary[Material, Material] = {}
+	for mesh: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null:
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var material := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
+			if material == null or material.albedo_texture == null:
+				continue
+			if not painted.has(material):
+				painted[material] = material.duplicate()
+				(painted[material] as BaseMaterial3D).albedo_texture = texture
+			mesh.set_surface_override_material(surface, painted[material])
+
+
+## A copy of the model's palette texture that can be changed, or null.
+func _get_palette() -> Image:
+	var mesh := _body.find_child("body", true, false) as MeshInstance3D
+	var material := mesh.mesh.surface_get_material(0) as BaseMaterial3D if mesh else null
+	var image := material.albedo_texture.get_image() if material and material.albedo_texture else null
+	if image == null:
+		return null
+	image = image.duplicate() as Image
+	if image.is_compressed():
+		image.decompress()
+	image.clear_mipmaps()
+	image.convert(Image.FORMAT_RGBA8)
+	return image
+
+
+func _field_area(image: Image, field: Vector2i) -> Rect2i:
+	var fields := Vector2i(BlueLights.PALETTE_FIELDS)
+	return Rect2i(field * image.get_size() / fields, image.get_size() / fields)
+
+
+func _average(image: Image, area: Rect2i) -> Color:
+	var sum := Vector3.ZERO
+	var count := 0
+	for y in range(area.position.y, area.end.y, 4):
+		for x in range(area.position.x, area.end.x, 4):
+			var pixel := image.get_pixel(x, y)
+			sum += Vector3(pixel.r, pixel.g, pixel.b)
+			count += 1
+	sum /= count
+	return Color(sum.x, sum.y, sum.z)
+
+
 ## The meshes copy height, steering and spin from the physics wheels but keep
 ## the axle positions of the model, so that they stay inside the wheel arches.
 func _update_wheels() -> void:

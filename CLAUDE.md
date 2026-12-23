@@ -304,8 +304,9 @@ changed, update it in the same commit.
   measurement).
 
 ### Grand prix circuit (`world/circuit/`)
-- One glTF from vinish.dev (CC BY 4.0), used as it is; its material names say
-  what a surface is, so one `MeshGround` maps them (grass, gravel, dirt; the
+- One glTF from vinish.dev (CC BY 4.0). `tools/fix_circuit_grass.py` lowered its grass where it lay up to
+  2 cm above the asphalt and slowed the cars (above all in the south-west bend); otherwise it is used as
+  it is. Its material names say what a surface is, so one `MeshGround` maps them (grass, gravel, dirt; the
   rest asphalt). Leaves and bushes are listed in its `not_solid`; tree trunks,
   tyre walls and buildings are solid.
 - The race cars on the grid and on the track are skipped in the model's import
@@ -333,7 +334,7 @@ changed, update it in the same commit.
   what it was driven under (the vehicle's `CarSpec`, `WheelGrip`, the gates,
   the level's `MeshGround` settings); if that changes, the record is dropped,
   so old times never become unbeatable. Changes it cannot see, such as to
-  `car.gd`, need `LapTimer.RULES_VERSION` raised.
+  `car.gd`, need `LapTimer.RULES_VERSION` raised; a changed track the timer's `track_version`.
 - `GhostCar` replays the best lap of the same vehicle during the next one: a
   copy of the visible model, without collision or shadow, blue and see-through
   (depth pre-pass, so only the front surface shows), fading out within 8 m of
@@ -352,11 +353,12 @@ changed, update it in the same commit.
 - The gates of the `LapTimer` count the laps, so short cuts do not help; it times nothing during a race.
 - `tools/make_racing_line.gd` makes the line from `tools/routes.json` and the width of the asphalt.
   `RacingLine` must stay `@tool`, or exports contain it without its points and all cars vanish.
-- In one bend of the circuit's model, grass lies 1.6 cm above the asphalt for about 25 m and slows all cars.
-  Left as it is for now: removing it would make the saved lap times unfair.
+- The player keeps the vehicle's own colour. Opponents get other ones (`Race.colors`, without those like the
+  player's): `CarModel.paint` copies the palette texture and recolours the fields in `CarSpec.paint_fields`.
+  One small texture per car, no cost per frame. Their dots on the minimap have the same colours.
 - Cost of three opponents: 0.9 ms physics per car on the desktop, 5-7 ms per frame in Chrome on the UHD 630.
   Not yet measured on a phone or tablet.
-- Next: colours for the opponents, the second track (needs a `LapTimer`) also in the web build.
+- Next: the second track (needs a `LapTimer`) also in the web build.
 
 ### Traffic
 - Cars follow fixed, closed `TrafficRoute` paths (editable in the editor) instead

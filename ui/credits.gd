@@ -15,7 +15,7 @@ const LICENCES: Dictionary[String, String] = {
 ## What, author, source, licence, changes, folder. An entry is left out if its
 ## folder is not part of this build.
 const ENTRIES := [
-	["Grand-Prix-Kurs: „Race Circuit with Pit Lane“", "vinish.dev", "https://vinish.dev/free-3d-models/racing-game-worlds/race-circuit-pit-lane", "CC BY 4.0", "13 Rennwagen weggelassen, Blätter und Büsche durchlässig, unsichtbare Wände am Rand", "res://world/circuit"],
+	["Grand-Prix-Kurs: „Race Circuit with Pit Lane“", "vinish.dev", "https://vinish.dev/free-3d-models/racing-game-worlds/race-circuit-pit-lane", "CC BY 4.0", "Gras auf der Fahrbahn entfernt, 13 Rennwagen weggelassen, Blätter und Büsche durchlässig, unsichtbare Wände am Rand", "res://world/circuit"],
 	["Tokio: 3D-Stadtmodell PLATEAU (Takeshiba, 2023)", "Ministerium für Land, Infrastruktur, Verkehr und Tourismus (MLIT), Japan", "https://www.mlit.go.jp/plateau/", "Public Data License 1.0", "Für dieses Spiel umgewandelt und bearbeitet: Straßen auf das Gelände gelegt, Gelände vereinfacht, Meer abgesenkt, Texturen verkleinert", "res://world/tokyo"],
 	["Fahrzeuge: Car Kit", "Kenney", "https://kenney.nl/assets/car-kit", "CC0 1.0", "Umgefärbt, Blaulicht ergänzt", "res://car"],
 	["Rennstrecke: Racing Kit", "Kenney", "https://kenney.nl/assets/racing-kit", "CC0 1.0", "Größe und Farben angepasst", "res://world/race_track"],

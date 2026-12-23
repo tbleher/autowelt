@@ -108,6 +108,12 @@ func _run_special(race: Race, car: Car, game: Game) -> void:
 	# A new race while one runs.
 	race.start(0)
 	await create_timer(0.2).timeout
+	var paints := race.racers.map(func(r: Race.Racer) -> Color: return (r.car.get_node("Model") as CarModel).get_shown_paint())
+	var closest := INF
+	for i in paints.size():
+		for j in i:
+			closest = minf(closest, Vector3(paints[i].r - paints[j].r, paints[i].g - paints[j].g, paints[i].b - paints[j].b).length())
+	good = _check("all cars differ in colour", closest > 0.3, "%s" % [paints]) and good
 	good = _check("a new race replaces the old one", get_nodes_in_group(Race.DOT_GROUP).size() == 3 and car.held, "") and good
 	# A short cut: put beyond the next checkpoints, the lap must not count.
 	await create_timer(4.0).timeout

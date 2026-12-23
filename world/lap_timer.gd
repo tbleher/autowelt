@@ -49,6 +49,9 @@ const ONE_WAY_GROUP := "one_way_timers"
 @export_range(0, 30, 0.5, "suffix:s") var penalty := 3.0
 ## A one-way run ends this far from the next gate.
 @export_range(20, 500, 5, "suffix:m") var give_up_distance := 120.0
+## Raise this when the track itself changes, which the fingerprint cannot see: the best laps of
+## this timer are then dropped.
+@export_range(1, 100, 1) var track_version := 1
 ## Tells the records of several timers in one level apart. Changing it loses them.
 @export var record_name := ""
 ## The start of a one-way run on the minimap.
@@ -335,7 +338,7 @@ func _path() -> String:
 func fingerprint() -> int:
 	var parts: Array = [RULES_VERSION]
 	for property in _car.spec.get_property_list():
-		if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+		if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and property.name != "paint_fields":
 			var value: Variant = _car.spec.get(property.name)
 			parts.append(value.resource_path if value is Resource else value)
 	var grip := _car.get_node("WheelGrip") as WheelGrip
@@ -345,6 +348,8 @@ func fingerprint() -> int:
 	# Only there, so that records from before stay valid in other levels.
 	if one_way:
 		parts.append_array([penalty, grip.ice_grip, grip.ice_drag, grip.ice_straighten])
+	if track_version > 1:
+		parts.append(track_version)
 	var level := owner if owner else get_parent()
 	for node in level.find_children("*", "Node3D", true, false):
 		if node is MeshGround:

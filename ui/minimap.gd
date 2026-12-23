@@ -205,6 +205,8 @@ func _move_traffic(radius: float) -> void:
 			var at := _to_map(cars[i])
 			dot.visible = at.length() < radius - traffic_size
 			dot.position = size / 2.0 + at
+			# Opponents in a race have the colour of their paint.
+			dot.modulate = cars[i].get_meta(&"dot_color", Color.WHITE)
 
 
 ## The place on the ring in this direction, beside the north marker if that is there.

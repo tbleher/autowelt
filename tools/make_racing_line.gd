@@ -39,7 +39,7 @@ func _run() -> void:
 			while room < MAX_ROOM + EDGE:
 				var at := middle[i] + side * (room + 0.25) * (1.0 if k == 0 else -1.0)
 				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.5, at + Vector3.DOWN * 4.0, 1))
-				if not _is_road(hit, space) or absf(hit.position.y - middle[i].y) > 1.0:
+				if not _is_road(hit) or absf(hit.position.y - middle[i].y) > 1.0:
 					break
 				room += 0.25
 			rooms[k].append(maxf(room - EDGE, 0.0))
@@ -80,12 +80,6 @@ func _run() -> void:
 	quit()
 
 
-## Asphalt, or asphalt just below: in one bend of the circuit's model grass covers the road by 2 cm.
-func _is_road(hit: Dictionary, space: PhysicsDirectSpaceState3D) -> bool:
-	if hit.is_empty() or not hit.collider is GroundBody or hit.normal.y < 0.9:
-		return false
-	if hit.collider.ground == WheelGround.Ground.ASPHALT:
-		return true
-	var from: Vector3 = hit.position + Vector3.UP * 0.5
-	var below := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 0.58, 1, [hit.rid]))
-	return not below.is_empty() and below.collider is GroundBody and below.collider.ground == WheelGround.Ground.ASPHALT
+func _is_road(hit: Dictionary) -> bool:
+	return not hit.is_empty() and hit.collider is GroundBody and hit.normal.y >= 0.9 \
+			and hit.collider.ground == WheelGround.Ground.ASPHALT

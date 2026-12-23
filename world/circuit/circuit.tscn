@@ -101,6 +101,7 @@ shape = SubResource("BoxShape3D_y4tgv")
 
 [node name="LapTimer" type="Node3D" parent="." unique_id=1978157230]
 script = ExtResource("4_hbrqj")
+track_version = 2
 
 [node name="Finish" type="Marker3D" parent="LapTimer" unique_id=1598444943]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -20, 2, -45.25)
