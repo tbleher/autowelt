@@ -21,7 +21,7 @@ extends Control
 ## Icons of places outside the map sit on its ring, half outside, this much smaller.
 @export_range(0.3, 1, 0.05) var edge_scale := 0.8
 
-enum Icon { BALL, TUNNEL, FLAG, LOOP, WATERFALL }
+enum Icon { BALL, TUNNEL, FLAG, LOOP, WATERFALL, CAR_WASH }
 
 const RING_WIDTH := 3.0
 const CIRCLE_STEPS := 64
@@ -121,6 +121,8 @@ func show_level(level: Level, car: Car) -> void:
 			_add_place(node, Icon.LOOP)
 		elif node is Waterfall:
 			_add_place(node, Icon.WATERFALL)
+		elif node is CarWash:
+			_add_place(node, Icon.CAR_WASH)
 		elif node is GhostCar:
 			_ghosts.append(node)
 		elif node is Building:
@@ -324,6 +326,15 @@ func _draw_icon(on: Node2D, icon: Icon, color: Color) -> void:
 			for x: float in [-0.3, 0.0, 0.3]:
 				on.draw_line(Vector2(x, -0.4) * r, Vector2(x * 1.2, 0.35) * r, WATER, 1.5, true)
 			on.draw_line(Vector2(-0.6, 0.5) * r, Vector2(0.6, 0.5) * r, WATER, 1.5, true)
+		Icon.CAR_WASH:
+			# A car from the side below three drops.
+			on.draw_colored_polygon(PackedVector2Array([Vector2(-0.65, 0.45) * r, Vector2(-0.65, 0.12) * r,
+					Vector2(-0.38, 0.1) * r, Vector2(-0.22, -0.18) * r, Vector2(0.25, -0.18) * r,
+					Vector2(0.42, 0.1) * r, Vector2(0.65, 0.15) * r, Vector2(0.65, 0.45) * r]), DARK)
+			for x: float in [-0.35, 0.35]:
+				on.draw_circle(Vector2(x, 0.47) * r, r * 0.17, DARK, true, -1.0, true)
+			for x: float in [-0.4, 0.0, 0.4]:
+				on.draw_line(Vector2(x, -0.68) * r, Vector2(x, -0.36) * r, WATER, 1.6, true)
 		Icon.FLAG:
 			on.draw_line(Vector2(-0.35, 0.7) * r, Vector2(-0.35, -0.7) * r, DARK, 1.6, true)
 			on.draw_colored_polygon(PackedVector2Array([Vector2(-0.3, -0.7) * r,

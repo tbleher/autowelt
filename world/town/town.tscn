@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://world/minimaps/town.png" id="map_picture"]
 [ext_resource type="Script" path="res://world/level.gd" id="1_i40v2"]
 [ext_resource type="Script" path="res://world/mesh_ground.gd" id="2_v0s7v"]
 [ext_resource type="PackedScene" path="res://world/town/parts/roads/road-roundabout.glb" id="3_5es1s"]
@@ -155,6 +156,8 @@ point_count = 8
 [node name="Town" type="Node3D" unique_id=151502805]
 script = ExtResource("1_i40v2")
 display_name = "Kleinstadt"
+map_picture = ExtResource("map_picture")
+map_area = Rect2(-300, -350, 700, 700)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1251124458]
 environment = SubResource("Environment_dex7m")

@@ -1,13 +1,14 @@
 extends SceneTree
 ## Draws the minimap pictures of levels from their own data: the terrain's height and
-## ground types, water, trees, tunnels and waterfalls, and the models below MeshGround nodes. In a
+## ground types, water, trees, tunnels, waterfalls and car washes, and the models below MeshGround nodes. In a
 ## level with neither, all meshes and CSG shapes, with the grid of grid.gdshader.
 ## Run it after changing the landscape, with the editor closed, then --import:
-##   $G --headless --path . -s tools/make_minimap.gd -- hills_world circuit test_world
+##   $G --headless --path . -s tools/make_minimap.gd -- hills_world town circuit test_world
 ## A level needs `map_area`; its picture goes to world/minimaps/ and into `map_picture`.
 
 const LEVELS := {
 	"hills_world": "res://world/hills_world.tscn",
+	"town": "res://world/town/town.tscn",
 	"circuit": "res://world/circuit/circuit.tscn",
 	"test_world": "res://world/test_world.tscn",
 }
@@ -16,6 +17,12 @@ const FOLDER := "res://world/minimaps"
 const SIZE := 1024
 ## Models are drawn larger by this factor and scaled down, for smooth edges.
 const OVERSAMPLING := 2
+## Kenney's models have one material whose texture is a palette: each triangle has its own colour.
+const PALETTE := "colormap"
+## Dark palette surfaces up to this height are roads and driveways.
+const PALETTE_ROAD_HEIGHT := 0.2
+## Too thin or small for the map: lamps and signs would lie across the roads.
+const LEFT_OUT: Array[String] = ["StreetFurniture", "Junctions", "ParkedCars"]
 const GROUND_SINK := 0.05
 ## Beyond the area; the outermost pixels have it too, because they get repeated.
 const OUTSIDE := Color(0.2, 0.24, 0.22)
@@ -48,6 +55,7 @@ const GRID_WIDTH := 0.5
 const GRID_COLOR := Color(0.6, 0.74, 0.48)
 
 var _image: Image
+var _palettes: Dictionary[Texture2D, Image] = {}
 var _area: Rect2
 ## Pixels per metre.
 var _scale: float
@@ -103,6 +111,8 @@ func _draw_level(level: Level) -> void:
 			_draw_tunnel(body)
 		elif body is Waterfall:
 			_draw_waterfall(body)
+		elif body is CarWash:
+			_draw_car_wash(body)
 	if oversampling > 1:
 		_image.resize(pixels.x / oversampling, pixels.y / oversampling, Image.INTERPOLATE_LANCZOS)
 		_scale /= oversampling
@@ -165,7 +175,7 @@ func _draw_models(ground: MeshGround) -> void:
 	heights.fill(-INF)
 	# The game's own merged meshes are the same triangles again, all in one place.
 	for node: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
-		if node.mesh == null:
+		if node.mesh == null or _is_left_out(node, ground):
 			continue
 		for surface in node.mesh.get_surface_count():
 			var material := node.get_active_material(surface) as BaseMaterial3D
@@ -178,8 +188,45 @@ func _draw_models(ground: MeshGround) -> void:
 				# Grass that reaches a few millimetres above the road must not hide it.
 				points = Transform3D(Basis(), Vector3.DOWN * GROUND_SINK) * points
 			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] else PackedInt32Array(range(points.size()))
+			if material and material.resource_name == PALETTE:
+				_draw_palette_model(points, arrays[Mesh.ARRAY_TEX_UV], indices, material, heights)
+				continue
 			for i in range(0, indices.size(), 3):
 				_draw_triangle(points[indices[i]], points[indices[i + 1]], points[indices[i + 2]], color, heights)
+
+
+func _is_left_out(node: Node, ground: MeshGround) -> bool:
+	while node != ground:
+		if node.name in LEFT_OUT:
+			return true
+		node = node.get_parent()
+	return false
+
+
+## Each triangle in its colour from the palette, shaded, so that roofs show their shape.
+func _draw_palette_model(points: PackedVector3Array, uvs: PackedVector2Array, indices: PackedInt32Array,
+		material: BaseMaterial3D, heights: PackedFloat32Array) -> void:
+	var texture := material.albedo_texture
+	if not _palettes.has(texture):
+		var image := texture.get_image()
+		if image.is_compressed():
+			image.decompress()
+		_palettes[texture] = image
+	var palette: Image = _palettes[texture]
+	var light := LIGHT.normalized()
+	for i in range(0, indices.size(), 3):
+		var a := points[indices[i]]
+		var b := points[indices[i + 1]]
+		var c := points[indices[i + 2]]
+		var normal := (c - a).cross(b - a).normalized()
+		if normal.y < 0.01:
+			continue  # walls and undersides
+		var uv := (uvs[indices[i]] + uvs[indices[i + 1]] + uvs[indices[i + 2]]) / 3.0
+		var color := palette.get_pixelv(Vector2i(uv.posmod(1.0) * Vector2(palette.get_size())))
+		if maxf(a.y, maxf(b.y, c.y)) < PALETTE_ROAD_HEIGHT and color.get_luminance() < 0.5:
+			color = GROUND_COLORS[WheelGround.Ground.ASPHALT]
+		color *= clampf(1.0 + (normal.dot(light) - light.y) * SHADING, 0.45, 1.3)
+		_draw_triangle(a, b, c, Color(color, 1.0).clamp(), heights)
 
 
 ## Draws a level made of plain shapes, shaded, so that ramps and pipes show.
@@ -267,7 +314,8 @@ func _material_color(material: BaseMaterial3D, ground: MeshGround) -> Color:
 		return GROUND_COLORS[WheelGround.Ground.ASPHALT]
 	var color := material.albedo_color
 	if material.albedo_texture:
-		var image := material.albedo_texture.get_image()
+		# A copy: without a GPU this is the texture's own image, also used by others.
+		var image := material.albedo_texture.get_image().duplicate() as Image
 		if image.is_compressed():
 			image.decompress()
 		image.clear_mipmaps()
@@ -337,6 +385,18 @@ func _draw_waterfall(fall: Waterfall) -> void:
 			elif at.z < lip and behind:
 				var shade := clampf(1.0 + (Vector3(0, 1, 0).dot(light) - light.y) * SHADING, 0.45, 1.3)
 				_image.set_pixel(x, y, GROUND_COLORS[WheelGround.Ground.ROCK] * shade)
+
+
+## Its roof, white with a coloured edge.
+func _draw_car_wash(wash: CarWash) -> void:
+	var inverse := wash.global_transform.affine_inverse()
+	for y in _image.get_height():
+		for x in _image.get_width():
+			var place := _to_world(Vector2(x + 0.5, y + 0.5))
+			var at := (inverse * Vector3(place.x, wash.global_position.y, place.y)).abs()
+			var edge := minf(wash.width / 2.0 + 0.45 - at.x, wash.length / 2.0 + 0.2 - at.z)
+			if edge > 0.0:
+				_image.set_pixel(x, y, wash.color if edge < 1.0 else CarWash.WHITE)
 
 
 func _to_picture(place: Vector3) -> Vector2:
