@@ -196,6 +196,8 @@ changed, update it in the same commit.
   or on a wall it keeps its direction.
 - Built objects, ball, tunnel, waterfall, car wash, loop, starts of the downhills and ghost car come from the running level; all but the
   ghost sit on the ring, half outside the map, when they are beyond it.
+- Traffic shows as white dots, found through the group `traffic_cars`: the web build leaves out
+  `world/traffic/`, so the HUD must not name its classes.
 - It takes no input, so it cannot get in the way of the steering stick.
 - Measured: GPU time too small to see. The script's time matters more in browsers, so the
   picture is drawn as ready triangles, and icons are drawn once and then only moved.

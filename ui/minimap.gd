@@ -20,6 +20,8 @@ extends Control
 @export_range(4, 20, 0.5, "suffix:px") var icon_size := 9.0
 ## Icons of places outside the map sit on its ring, half outside, this much smaller.
 @export_range(0.3, 1, 0.05) var edge_scale := 0.8
+## Radius of the dots for the other cars on the road.
+@export_range(1, 8, 0.5, "suffix:px") var traffic_size := 3.5
 
 enum Icon { BALL, TUNNEL, FLAG, LOOP, WATERFALL, CAR_WASH }
 
@@ -29,6 +31,9 @@ const NORTH_RADIUS := 10.0
 const DARK := Color(0.08, 0.1, 0.12)
 const CAR_COLOR := Color(1.0, 0.85, 0.15)
 const GHOST_COLOR := Color(0.35, 0.65, 1.0)
+const TRAFFIC_COLOR := Color(1.0, 1.0, 1.0)
+## The same as TrafficCar.GROUP. Not taken from there, because the web build has no traffic.
+const TRAFFIC_GROUP := &"traffic_cars"
 const WATER := Color(0.2, 0.5, 0.85)
 const NORTH_COLOR := Color(0.85, 0.15, 0.12)
 ## A car pointing up or down this steeply, or upside down in the loop, has no
@@ -45,6 +50,8 @@ var _area := Rect2()
 ## once and then moved, because drawing their smooth edges takes the most time.
 var _places: Dictionary[Node3D, Node2D] = {}
 var _car_arrow: Node2D
+## Holds a dot for each car on the road, below everything else.
+var _traffic: Node2D
 var _ghost_arrow: Node2D
 var _north: Node2D
 var _ghosts: Array[GhostCar] = []
@@ -72,6 +79,8 @@ func _ready() -> void:
 		_circle.append(Vector2.from_angle(TAU * i / CIRCLE_STEPS))
 		if i >= 2:
 			_triangles.append_array([0, i - 1, i])
+	_traffic = Node2D.new()
+	add_child(_traffic)
 	_add_part(_draw_ring).position = size / 2.0
 	_ghost_arrow = _add_part(_draw_arrow.bind(GHOST_COLOR))
 	_ghost_arrow.scale = Vector2.ONE * 0.85
@@ -91,8 +100,8 @@ func _add_part(draw_part: Callable) -> Node2D:
 
 func _add_place(place: Node3D, icon: Icon, color := DARK) -> void:
 	_places[place] = _add_part(_draw_icon.bind(icon, color))
-	# Below the arrows and the north marker.
-	move_child(_places[place], 1)
+	# Above the traffic and the ring, below the arrows and the north marker.
+	move_child(_places[place], 2)
 
 
 func _get_radius() -> float:
@@ -169,6 +178,7 @@ func _move_parts() -> void:
 			var outside := at.length() > radius
 			icon.position = size / 2.0 + (_to_ring(at, radius) if outside else at)
 			icon.scale = Vector2.ONE * (edge_scale if outside else 1.0)
+	_move_traffic(radius)
 	_ghost_arrow.visible = false
 	for ghost in _ghosts:  # a level can have several timers, but only one runs
 		if not is_instance_valid(ghost) or not ghost.is_visible_in_tree():
@@ -179,6 +189,22 @@ func _move_parts() -> void:
 		_ghost_arrow.rotation = _heading_of(ghost.get_global_transform_interpolated().basis.z) - _heading
 	_car_arrow.rotation = _car_heading - _heading
 	_north.position = size / 2.0 + Vector2.UP.rotated(-_heading) * (radius - 2.0)
+
+
+## The other cars on the road, only while they are inside the map.
+func _move_traffic(radius: float) -> void:
+	var cars := get_tree().get_nodes_in_group(TRAFFIC_GROUP)
+	while _traffic.get_child_count() < cars.size():
+		var dot := Node2D.new()
+		dot.draw.connect(_draw_dot.bind(dot))
+		_traffic.add_child(dot)
+	for i in _traffic.get_child_count():
+		var dot := _traffic.get_child(i) as Node2D
+		dot.visible = false
+		if i < cars.size():
+			var at := _to_map(cars[i])
+			dot.visible = at.length() < radius - traffic_size
+			dot.position = size / 2.0 + at
 
 
 ## The place on the ring in this direction, beside the north marker if that is there.
@@ -286,6 +312,11 @@ func _draw_arrow(on: Node2D, color: Color) -> void:
 	on.draw_colored_polygon(shape, color)
 	shape.append(shape[0])
 	on.draw_polyline(shape, DARK, 1.5, true)
+
+
+func _draw_dot(on: Node2D) -> void:
+	on.draw_circle(Vector2.ZERO, traffic_size + 1.0, DARK, true, -1.0, true)
+	on.draw_circle(Vector2.ZERO, traffic_size, TRAFFIC_COLOR, true, -1.0, true)
 
 
 func _draw_north(on: Node2D) -> void:
