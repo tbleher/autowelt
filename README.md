@@ -1,6 +1,7 @@
 # Autowelt
 
 Drive a car freely through a 3D landscape. Made with Godot 4.8.
+Play it in the browser: <https://spiele.fam-bleher.de/auto/> (the game is in German).
 
 ## First start
 
@@ -25,13 +26,17 @@ After that, start the game with F5 in the editor or with `godot --path .`.
 | L | Blue lights (police car, ambulance, fire truck) |
 | H | Siren |
 | N | Next level |
-| Esc | Menu: choose a level, credits, device information, version |
 | K | Change camera view (normal, wide, bonnet) |
+| B | Build mode ("Bauen"): build ramps, bridges and seesaws from blocks |
+| G | Ghost car (the best lap) on or off |
+| Enter | Start a timed downhill again ("Nochmal") |
+| Esc | Menu: level, time of day, vehicle lights, building, credits, error report, device information, version |
 
 ## Levels
 
-The Hügelland, the race track, the town, the big city and the test area with its
-grid, ramps and a looping follow each other with N. The looping needs a run-up: drive
+The Hügelland, the race track, the town, the big city, Tokyo, the grand prix circuit
+and the test area with its grid, ramps and a looping follow each other with N. The
+web build has only the Hügelland, the circuit and the test area. The looping needs a run-up: drive
 straight at it at full throttle (about 100 km/h). Its size can be changed on
 the `Loop` node in `world/test_world.tscn`.
 
@@ -86,4 +91,21 @@ The herds in the hills are markers below `Animals` in `world/hills_world.tscn`.
 Move them, change their number, or copy one and choose another species. Size,
 speed, behaviour and voice of each species are in `nature/animals/species/`.
 
-Third-party work is listed in [CREDITS.md](CREDITS.md).
+## Building
+
+B (or "Bauen" in the menu or on the touch screen) pauses the game and opens build mode in
+the Hügelland and the test area. Choose a shape (Quader, Keil, Schanze, Kugel, Zylinder,
+Hügel) and its material, then move, resize and turn it with its handles. Dragging the
+ground moves the view; two fingers, or the mouse wheel and right button, zoom and turn it
+(keys: WASD, Q/E, +/-). Objects are movable unless set to "Fest", so a plank on a block
+becomes a seesaw.
+Each level keeps up to 20 Bauwerke; the button with the Bauwerk's name lists them, and
+"Beispiel" adds the example in the Hügelland. B again goes back to driving.
+
+## Licence
+
+The project's own work (code, scenes, levels, generated sounds and pictures) is dedicated
+to the public domain under [CC0 1.0](LICENSE): use it for anything, no attribution needed.
+Third-party work keeps its own licence; [CREDITS.md](CREDITS.md) lists each part with
+author, source and licence. Some of it requires attribution (CC BY), and a few animal
+sounds are CC BY-SA.

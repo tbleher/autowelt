@@ -17,6 +17,9 @@ changed, update it in the same commit.
   (CC0, CC-BY, MIT; no NonCommercial or NoDerivatives). CC-BY-SA only for separate
   files such as sounds, when nothing freer exists. List each one in
   `CREDITS.md` with author, source, licence and changes.
+- The project's own work is CC0 1.0 (`LICENSE`); everything listed in `CREDITS.md` keeps its own
+  licence. The code is meant to be public: no passwords, mail recipients or other private data in
+  the repository (server secrets stay on the server, see `tools/server/README.md`).
 - A licence label only counts if the uploader made the work. Levels ripped from
   commercial games (often labelled CC-BY on Sketchfab) must not be added.
 - Players and the user tune things in the Inspector: expose values with

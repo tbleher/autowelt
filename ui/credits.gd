@@ -53,7 +53,8 @@ static func get_bbcode() -> String:
 		parts.append("[b]%s[/b]\n%s · [url=%s]Quelle[/url] · %s\n[color=#b8c0c8]Geändert: %s[/color]" % [
 				entry[0], entry[1], entry[2], licence, entry[4]])
 	parts.append("[b]Spiel-Engine: Godot[/b]\nJuan Linietsky, Ariel Manzur und Mitwirkende · "
-			+ "[url=https://godotengine.org]Quelle[/url] · MIT-Lizenz (unten)")
+			+ "[url=https://godotengine.org]Quelle[/url] · MIT-Lizenz (unten)\n"
+			+ "[color=#b8c0c8]Geändert: Ladeseite der Browser-Fassung[/color]")
 	parts.append("[b]Gelände: Terrain3D[/b]\nCory Petkovsek, Roope Palmroos und Mitwirkende · "
 			+ "[url=https://github.com/TokisanGames/Terrain3D]Quelle[/url] · MIT-Lizenz (unten)\n"
 			+ "[color=#b8c0c8]Geändert: kleinere Fassung des Gelände-Shaders[/color]")
