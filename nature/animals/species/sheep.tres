@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
 [ext_resource type="PackedScene" path="res://nature/animals/models/sheep.glb" id="2"]
 [ext_resource type="AudioStream" path="res://nature/animals/sounds/sheep.ogg" id="s0"]
+[ext_resource type="AnimationLibrary" path="res://nature/animals/sleep/sheep.res" id="sleep"]
 
 [resource]
 script = ExtResource("1")
@@ -18,3 +19,4 @@ calls = Array[AudioStream]([ExtResource("s0")])
 voice_volume_db = -2.0
 calm_pause = 14.0
 fright_calls = 0.4
+sleep = ExtResource("sleep")

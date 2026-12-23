@@ -17,14 +17,13 @@ guess: small (a day or less), medium (a few days), large (a week or more).
   over the whole map, an old hut. A height map has no caves, but the tunnel shows how to cut one.
 - **Day, night and weather**, medium to large. Night with headlights, fireflies, stars and owls;
   rain with puddles and mud. Lights cost performance in browsers: measure on the iPad.
-  The time of day (light, sky, stars, menu) and vehicle lights are done; next: animals that lie
-  down and sleep at night (no model has such an animation; make one by turning bones, like
-  `tools/make_farm_animals.gd`). Still to measure on a phone or tablet: the light cone.
+  The time of day (light, sky, stars, menu) and vehicle lights are done, and most animals
+  sleep at night. Still to measure on a phone or tablet: the light cone.
 
 ## Interact: things that react
 
 - **The car gets dirty**, done in December 2026 (`CarDirt`), with a waterfall at the lake in the
-  hills that washes cars driving through it and a room behind it (`Waterfall`). Still open: a car wash.
+  hills that washes cars driving through it and a room behind it (`Waterfall`), and a car wash in the town.
   Originally: small to medium. Mud and dust collect on the body where it drives
   (`WheelGround` knows the ground per wheel); a lake or a car wash cleans it.
 - **Herding sheep**, medium. Drive sheep into a pen like a sheepdog. Animals already flee from

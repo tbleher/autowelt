@@ -6,6 +6,7 @@
 [ext_resource type="AudioStream" path="res://nature/animals/sounds/dog_2.ogg" id="s1"]
 [ext_resource type="AudioStream" path="res://nature/animals/sounds/dog_3.ogg" id="s2"]
 [ext_resource type="AudioStream" path="res://nature/animals/sounds/dog_4.ogg" id="s3"]
+[ext_resource type="AnimationLibrary" path="res://nature/animals/sleep/shiba_inu.res" id="sleep"]
 
 [resource]
 script = ExtResource("1")
@@ -23,3 +24,4 @@ voice_volume_db = -1.0
 calm_pause = 18.0
 excited_pause = 0.5
 fright_calls = 0.5
+sleep = ExtResource("sleep")

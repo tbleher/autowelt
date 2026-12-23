@@ -2,13 +2,14 @@ class_name Animal
 extends Node3D
 ## An animal that grazes, walks around and reacts to the car. It moves itself
 ## over the ground and has no collision shape; if the car touches it, it is pushed
-## aside or tumbles through the air, unhurt, and runs away.
+## aside or tumbles through the air, unhurt, and runs away. At night most kinds lie down
+## and sleep until something comes close (`AnimalSpec.sleep`).
 
 signal startled(animal: Animal)
 
 const GROUP := &"animals"
 
-enum State { GRAZE, WALK, WATCH, FLEE, CHASE, CHARGE, THROWN }
+enum State { GRAZE, WALK, WATCH, FLEE, CHASE, CHARGE, THROWN, LIE_DOWN, SLEEP, GET_UP }
 
 ## Further away than this the animals stand still, to save time.
 const ACTIVE_DISTANCE := 130.0
@@ -28,6 +29,17 @@ const CAR_HALF := Vector2(1.1, 2.3)
 const BODY_RADIUS := 0.45
 ## The car throws an animal into the air above this speed and pushes it below.
 const THROW_SPEED := 4.0
+## Below this TimeOfDay.brightness it is night, as for the vehicles' lights.
+const DARK := 0.6
+## A sleeping animal notices the car at this share of the usual distance, but at least at
+## the shortest one, in metres.
+const SLEEP_ALERTNESS := 0.5
+const WAKE_DISTANCE := 5.0
+## Time an animal stays on its feet after it was woken, in seconds.
+const RESTLESS_TIME := 20.0
+## How much faster it gets up than it lies down: by itself, and in fright.
+const GET_UP_SPEED := 1.3
+const JUMP_UP_SPEED := 3.5
 
 var spec: AnimalSpec
 var terrain: Terrain3D
@@ -60,6 +72,12 @@ var _steps := randi() % FAR_STEPS
 var _saved_time := 0.0
 var _voice: AudioStreamPlayer3D
 var _next_call := 0.0
+## Time until it may lie down again.
+var _restless := 0.0
+## Whether it runs away as soon as it is on its feet.
+var _flee_when_up := false
+## False until the first step, when it is known whether the level begins at night.
+var _settled := false
 
 
 func _ready() -> void:
@@ -97,7 +115,10 @@ func _physics_process(delta: float) -> void:
 	# One that a ball threw into the air far away must still come down.
 	if not _active and state != State.THROWN:
 		_saved_time = 0.0
+		_settle()
 		return
+	if not _settled:
+		_settle()
 	_steps += 1
 	_saved_time += delta
 	if distance > DETAILED_DISTANCE and state != State.THROWN and _steps % FAR_STEPS != 0:
@@ -111,16 +132,23 @@ func _physics_process(delta: float) -> void:
 
 	_time_left -= delta
 	_cooldown = maxf(_cooldown - delta, 0.0)
+	_restless = maxf(_restless - delta, 0.0)
 	_think -= delta
 	if _alarm > 0.0:
 		_alarm -= delta
 		if _alarm <= 0.0 and state != State.FLEE:
-			_start_fleeing(false, _threat)
+			if _is_down():
+				_wake_up(true, false, _threat)
+			else:
+				_start_fleeing(false, _threat)
 	if _think <= 0.0:
 		_think += THINK_TIME
 		_decide()
 		_choose_way()
-	_move(delta)
+	if _is_down():
+		_update_pose(1.0 - exp(-4.0 * delta))
+	else:
+		_move(delta)
 	if state in [State.CHASE, State.CHARGE] and spec.excited_pause > 0.0:
 		_next_call -= delta
 		if _next_call <= 0.0:
@@ -130,7 +158,11 @@ func _physics_process(delta: float) -> void:
 
 
 func is_calm() -> bool:
-	return _active and state in [State.GRAZE, State.WALK, State.WATCH]
+	return _active and is_awake_and_calm()
+
+
+func is_awake_and_calm() -> bool:
+	return state in [State.GRAZE, State.WALK, State.WATCH]
 
 
 func call_out() -> void:
@@ -157,7 +189,8 @@ func _add_voice() -> void:
 
 ## Called by the herd when another animal takes fright.
 func follow_alarm(threat: RigidBody3D) -> void:
-	if spec.reaction == AnimalSpec.Reaction.FLEE and state in [State.GRAZE, State.WALK, State.WATCH] and _alarm <= 0.0:
+	if spec.reaction == AnimalSpec.Reaction.FLEE and _alarm <= 0.0 \
+			and state in [State.GRAZE, State.WALK, State.WATCH, State.LIE_DOWN, State.SLEEP]:
 		_alarm = randf_range(0.1, 0.7)
 		_threat = threat
 
@@ -173,7 +206,10 @@ func get_velocity() -> Vector3:
 ## The point of the animal's body that is nearest to the given one.
 func get_closest_point(to: Vector3) -> Vector3:
 	var local := to_local(to)
-	return to_global(local.clamp(_body.position, _body.end))
+	var end := _body.end
+	if state == State.SLEEP:
+		end.y = lerpf(_body.position.y, end.y, 0.5)
+	return to_global(local.clamp(_body.position, end))
 
 
 ## Called by a ball that hits the animal hard.
@@ -191,7 +227,11 @@ func _decide() -> void:
 
 	# Whatever it was doing, it jumps out of the way of a fast car.
 	var coming := car_speed > 5.0 and _flat(_car.linear_velocity).normalized().dot(-to_car.normalized()) > 0.85
-	if coming and distance < 5.0 + car_speed * 0.7 and state != State.FLEE:
+	coming = coming and distance < 5.0 + car_speed * 0.7
+	if _is_down():
+		_decide_lying(distance, noticed, coming)
+		return
+	if coming and state != State.FLEE:
 		_start_fleeing(false)
 		return
 
@@ -253,11 +293,100 @@ func _decide() -> void:
 	if state == State.WALK and _flat(_goal - global_position).length() < 1.5:
 		_time_left = 0.0
 	if _time_left <= 0.0:
-		if state == State.WALK and _flat(home - global_position).length() < roam_radius * 1.2:
+		var at_home := _flat(home - global_position).length() < roam_radius * 1.2
+		if at_home and _is_bedtime() and _restless <= 0.0 and _has_room_to_lie():
+			_lie_down()
+		elif state == State.WALK and at_home:
 			_start_grazing()
 		else:
 			var angle := randf() * TAU
 			_start_walking(home + Vector3(cos(angle), 0, sin(angle)) * roam_radius * sqrt(randf()))
+
+
+func _is_down() -> bool:
+	return state in [State.LIE_DOWN, State.SLEEP, State.GET_UP]
+
+
+func _is_bedtime() -> bool:
+	return spec.sleep != null and TimeOfDay.brightness < DARK
+
+
+## What it does while it lies or gets up. Only what comes close wakes it.
+func _decide_lying(distance: float, noticed: float, coming: bool) -> void:
+	if state == State.GET_UP:
+		_flee_when_up = _flee_when_up or coming
+		if _time_left <= 0.0:
+			if _flee_when_up:
+				_start_fleeing(false, _threat)
+			else:
+				_start_grazing()
+		return
+	var shy := spec.reaction == AnimalSpec.Reaction.FLEE
+	var ball := _find_coming_ball() if shy else null
+	if ball:
+		_wake_up(true, true, ball)
+	elif coming or distance < maxf(noticed * SLEEP_ALERTNESS, WAKE_DISTANCE):
+		_wake_up(shy or coming, shy, _car)
+	elif not _is_bedtime():
+		# In the morning one after the other.
+		if randf() < 0.04:
+			_wake_up(false, false)
+	elif state == State.LIE_DOWN and _time_left <= 0.0:
+		state = State.SLEEP
+		_play("sleep/Sleep", 1.0)
+
+
+func _lie_down() -> void:
+	_stand(State.LIE_DOWN, "sleep/LieDown", _player.get_animation("sleep/LieDown").length)
+	_speed = 0.0
+
+
+func _wake_up(flee: bool, alarm_others: bool, threat: RigidBody3D = null) -> void:
+	state = State.GET_UP
+	_flee_when_up = flee
+	_threat = threat
+	_restless = RESTLESS_TIME * randf_range(0.7, 1.5)
+	var speed := JUMP_UP_SPEED if threat else GET_UP_SPEED
+	_player.speed_scale = 1.0
+	# From wherever it was, if it was still lying down.
+	_player.play("sleep/LieDown", 0.15, -speed, true)
+	_time_left = _player.current_animation_position / speed
+	if alarm_others:
+		startled.emit(self)
+
+
+## Nobody sees animals far away or before the level begins, so there they lie down and get
+## up at once.
+func _settle() -> void:
+	_settled = true
+	if _is_bedtime() and not _is_down():
+		state = State.SLEEP
+		_speed = 0.0
+		_wanted_speed = 0.0
+		_player.speed_scale = 1.0
+		_player.play("sleep/Sleep", 0.0)
+		_player.seek(randf() * _player.current_animation_length, true)
+		_update_pose(1.0)
+	elif _is_down() and not _is_bedtime():
+		_stop_lying()
+		_start_grazing()
+		_update_pose(1.0)
+
+
+## On its feet at once. Not every animation moves all bones, so without this some would stay
+## where they lay, such as the tail.
+func _stop_lying() -> void:
+	_player.stop()
+	for skeleton: Skeleton3D in find_children("*", "Skeleton3D", true, false):
+		skeleton.reset_bone_poses()
+
+
+## Not on top of another one of the herd.
+func _has_room_to_lie() -> bool:
+	for other in _get_herd():
+		if other != self and _flat(global_position - other.global_position).length() < _body.size.z * 0.8:
+			return false
+	return true
 
 
 func _start_grazing() -> void:
@@ -309,7 +438,7 @@ func _run(new_state: State, time: float) -> void:
 
 ## Turns towards the goal, around trees, water and steep slopes.
 func _choose_way() -> void:
-	if state in [State.GRAZE, State.WATCH]:
+	if state in [State.GRAZE, State.WATCH] or _is_down():
 		return
 	var way := _flat(_goal - global_position)
 	if state == State.FLEE:
@@ -382,8 +511,8 @@ func _step_to(next: Vector3) -> void:
 
 
 func _update_pose(weight: float) -> void:
-	# Lean halfway with the slope.
-	var up := _up.lerp(Vector3.UP, 0.4).normalized()
+	# Lean halfway with the slope, or lie flat on it.
+	var up := _up.lerp(Vector3.UP, 0.0 if state in [State.LIE_DOWN, State.SLEEP] else 0.4).normalized()
 	var forward := Vector3(sin(_heading), 0.0, cos(_heading))
 	var target := Basis.looking_at(forward.slide(up), up, true)
 	basis = Basis(basis.get_rotation_quaternion().slerp(target.get_rotation_quaternion(), weight)) if weight < 1.0 else target
@@ -422,6 +551,8 @@ func _touch_car() -> void:
 
 
 func _tumble(velocity: Vector3, by: RigidBody3D) -> void:
+	if _is_down():
+		_stop_lying()
 	state = State.THROWN
 	_threat = by
 	_velocity = velocity
@@ -522,6 +653,8 @@ func _show_model() -> void:
 	for animation in _player.get_animation_list():
 		if animation not in ["Attack_Headbutt", "Idle_HitReact_Left"]:
 			_player.get_animation(animation).loop_mode = Animation.LOOP_LINEAR
+	if spec.sleep:
+		_player.add_animation_library(&"sleep", spec.sleep)
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		mesh.visibility_range_end = VISIBLE_DISTANCE
 	_body = _measure_body(model)

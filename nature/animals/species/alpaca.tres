@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
 [ext_resource type="PackedScene" path="res://nature/animals/models/alpaca.glb" id="2"]
+[ext_resource type="AnimationLibrary" path="res://nature/animals/sleep/alpaca.res" id="sleep"]
 
 [resource]
 script = ExtResource("1")
@@ -13,3 +14,4 @@ walk_speed = 1.0
 run_speed = 8.5
 walk_stride = 2.4
 run_stride = 12.0
+sleep = ExtResource("sleep")

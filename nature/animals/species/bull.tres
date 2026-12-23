@@ -9,6 +9,7 @@
 [ext_resource type="AudioStream" path="res://nature/animals/sounds/cow_5.ogg" id="s4"]
 [ext_resource type="AudioStream" path="res://nature/animals/sounds/cow_6.ogg" id="s5"]
 [ext_resource type="AudioStream" path="res://nature/animals/sounds/cow_7.ogg" id="s6"]
+[ext_resource type="AnimationLibrary" path="res://nature/animals/sleep/bull.res" id="sleep"]
 
 [resource]
 script = ExtResource("1")
@@ -26,3 +27,4 @@ voice_volume_db = 5.0
 calm_pause = 16.0
 excited_pause = 1.8
 fright_calls = 0.0
+sleep = ExtResource("sleep")

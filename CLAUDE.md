@@ -377,6 +377,15 @@ changed, update it in the same commit.
 - The pigs' wallow is a shallow basin dug into the valley floor (0.5 m deep, below the floor all
   round, so it cannot spill) with a `Water` that is `muddy`: brown, matt, and it dirties cars like
   mud instead of washing them. Cars slow to about 7 km/h in it and get out.
+- At night (`TimeOfDay.brightness` below 0.6) kinds with a `sleep` library in their `AnimalSpec` lie
+  down and sleep; foxes, wolves, deer and stags have none, as they are active then. A sleeper is silent
+  and wakes when the car is at half the usual distance (at least 5 m), a fast car or a ball comes
+  towards it, or a neighbour takes fright; it jumps up, reacts as by day and lies down again after about
+  20 s of peace. Animals far away, and all when a level begins, are simply found asleep.
+- "LieDown" (backwards for getting up) and "Sleep" are made by `tools/make_sleep_animations.gd` from
+  the models, which stay unchanged: belly onto the ground, legs folded, head resting, tail laid down.
+  Run it again after changing a model. Dogs and bears keep the snout lower, or the neck's skin covers
+  the eyes. Not every animation moves all bones, so an animal thrown in its sleep has them reset first.
 - Animals further than 130 m from the car are paused; beyond 45 m they move only every
   third physics step. They were more than half of the physics time.
 
@@ -586,8 +595,7 @@ changed, update it in the same commit.
   and the unshaded dust, spray and landing particles, whose shared materials are tinted once.
 - Browser (Compatibility): a low sun's disc showed as a dark brown blob, so it draws none there
   outside noon, and the darker times get 30 % more ambient light.
-- Night is kept bright enough to drive without headlights (see `CarLights`). Sleeping animals
-  are the next step (`docs/ideas.md`).
+- Night is kept bright enough to drive without headlights (see `CarLights`). Most animals sleep then.
 
 ### Physics layers
 - 1 ground, 2 trees, 3 traffic, 4 ball, 5 tree crowns (only for the ball), 6 built objects (only for
@@ -628,6 +636,9 @@ unless `siren` is added (`-- town car=4 siren`): then the cars must make way.
 `$G --headless --fixed-fps 60 --path . -s tools/ball_test.gd` tests the ball: kicks, trees,
 animals, the lake, hard shots in all directions and coming back (PASS or FAIL). "Alpaca flees"
 fails now and then by chance; run it again.
+
+`$G --headless --fixed-fps 60 --path . -s tools/sleep_test.gd` tests the animals at night: who sleeps, that
+each kind wakes when the car comes close and lies down again, and that all are up in the morning.
 
 `$G --headless --fixed-fps 60 --path . -s tools/tunnel_test.gd` drives every vehicle through
 the tunnel both ways, into its walls and over its entrance, and rolls the ball through.
@@ -709,7 +720,7 @@ Textures are imported for desktop (S3TC/BPTC) and mobile (ETC2/ASTC,
 `import_etc2_astc`), and the web build carries both, so mobile browsers do not
 unpack them into memory. The terrain textures, 53 of 64 MB, are replaced while
 exporting by `addons/lite_export/` (only for `lite`): 512 px, Basis Universal,
-which every browser turns into its GPU's format. Game data: 27.5 MB (the circuit adds 5 MB, the town 3 MB;
+which every browser turns into its GPU's format. Game data: 28 MB (the circuit adds 5 MB, the town 3 MB;
 1024 px textures would add 18 MB and need four times the video memory). Exporting
 with it prints harmless `p_pass` errors from the particles' unused draw passes. It needs the 4.8 web
 templates in `~/.local/share/godot/export_templates/4.8.stable/`.

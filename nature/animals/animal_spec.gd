@@ -24,6 +24,9 @@ enum Reaction {
 ## Whether it grazes between walks. Otherwise it stands and looks around, for less
 ## time, so that it wanders more.
 @export var grazes := true
+## Lying down and sleeping, made by tools/make_sleep_animations.gd. Animals that have it
+## sleep at night. Leave empty for those that are active then, such as foxes.
+@export var sleep: AnimationLibrary
 
 @export_group("Voice")
 ## One is chosen at random for every call. Leave empty for silent animals.
