@@ -23,6 +23,8 @@ func _run() -> void:
 	for animal: Animal in get_nodes_in_group(Animal.GROUP):
 		animals.append(animal)
 	await _wait(1.0)
+	var unicorns: AnimalHerd = current_scene.find_child("Unicorn", true, false)
+	_check("no unicorn by day", unicorns.get_members().is_empty(), "")
 	_check("nobody sleeps by day", _asleep(animals) == 0, "%d asleep" % _asleep(animals))
 
 	# Far from the car they are found asleep, close to it they lie down one by one.
@@ -36,6 +38,8 @@ func _run() -> void:
 			wrong.append(_kind(animal))
 	_check("the right kinds sleep", wrong.is_empty(), "wrong: %s, %d asleep" % [wrong, _asleep(animals)])
 
+	_check("the unicorn comes at night, awake", unicorns.get_members().size() == 1
+			and not unicorns.get_members()[0]._is_down(), "")
 	var kinds := {}
 	for animal in animals:
 		if _kind(animal) not in AWAKE_AT_NIGHT and not kinds.has(_kind(animal)):
@@ -63,7 +67,12 @@ func _run() -> void:
 	_put_car(alpaca.global_position + Vector3(0, 0, 60))
 	await _wait(1.0)
 	time.hour = 7.5
-	await _wait(30.0)
+	# One after the other, by chance.
+	for i in 60:
+		await _wait(1.0)
+		if _asleep(animals) == 0:
+			break
+	_check("the unicorn has gone in the morning", unicorns.get_members().is_empty(), "")
 	_check("all are up in the morning", _asleep(animals) == 0, "%d asleep" % _asleep(animals))
 	print("FAIL sleep" if failed else "PASS sleep")
 	quit()

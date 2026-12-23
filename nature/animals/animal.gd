@@ -359,7 +359,7 @@ func _wake_up(flee: bool, alarm_others: bool, threat: RigidBody3D = null) -> voi
 ## up at once.
 func _settle() -> void:
 	_settled = true
-	if _is_bedtime() and not _is_down():
+	if _is_bedtime() and state != State.SLEEP:
 		state = State.SLEEP
 		_speed = 0.0
 		_wanted_speed = 0.0
@@ -653,6 +653,8 @@ func _show_model() -> void:
 	for animation in _player.get_animation_list():
 		if animation not in ["Attack_Headbutt", "Idle_HitReact_Left"]:
 			_player.get_animation(animation).loop_mode = Animation.LOOP_LINEAR
+	if spec.extra:
+		add_child(spec.extra.instantiate())
 	if spec.sleep:
 		_player.add_animation_library(&"sleep", spec.sleep)
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):

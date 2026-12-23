@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="AnimalSpec" format=3]
+
+[ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://nature/animals/models/unicorn.glb" id="2"]
+[ext_resource type="PackedScene" path="res://nature/animals/unicorn_glow.tscn" id="3"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/horse_a.ogg" id="s0"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/horse_b.ogg" id="s1"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/horse_c.ogg" id="s2"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+model_scale = 1.0
+extra = ExtResource("3")
+reaction = 0
+reaction_distance = 20.0
+walk_speed = 1.0
+run_speed = 9.0
+grazes = false
+walk_stride = 0.7
+run_stride = 4.3
+calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])
+voice_pitch = 1.2
+calm_pause = 35.0
+fright_calls = 0.5

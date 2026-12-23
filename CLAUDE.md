@@ -399,6 +399,11 @@ changed, update it in the same commit.
   mentions it, neither the minimap nor the menu's credits (the model is CC0). `tools/make_purple_cow.py` makes it from `cow.glb` by
   cutting the patches into the mesh (no texture), so animations and sleep stay the cow's; change patches and
   colours there. No logo or brand name, on purpose.
+- A unicorn (Polyfork, CC BY, `tools/make_unicorn.py`) is the second hidden bonus: only at night, in the
+  north-west behind the trees of the dirt road (-312, -372). `AnimalHerd.only_at_night` creates its animals at dusk
+  and removes them in the morning; `AnimalSpec.extra` is a scene an animal carries with it, here the glow and
+  sparks (`unicorn_glow.tscn`). Shy: it flees from fast cars, slow ones get close. It stays awake, so it has no `sleep`.
+  Only the credits name it, as the licence requires.
 - Sheep (five, in the empty north-east corner of the hills) and pigs (four, at their wallow in the
   flat valley north of the middle) come from another Quaternius pack that has only "Idle" and "Jump":
   `tools/make_farm_animals.gd` adds walk, gallop (the pig trots) and grazing by turning the bones;

@@ -15,6 +15,8 @@ enum Reaction {
 
 @export var model: PackedScene
 @export_range(0.05, 2, 0.01) var model_scale := 0.5
+## Something the animal always has with it, such as the unicorn's glow.
+@export var extra: PackedScene
 @export var reaction := Reaction.FLEE
 ## Distance at which the animal reacts to a car at town speed. A faster car or a
 ## siren is noticed from further away, a standing one only close by.

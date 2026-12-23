@@ -9,23 +9,35 @@ extends Marker3D
 ## How far the animals walk away from here.
 @export_range(2, 100, 1, "suffix:m") var roam_radius := 18.0
 
+## They are only there while it is dark, as for the vehicles' lights.
+@export var only_at_night := false
+
 var _members: Array[Animal] = []
 var _next_call := 0.0
+var _terrain: Terrain3D
 
 
 func _ready() -> void:
 	if species == null:
 		push_warning("Herd %s has no species" % name)
 		return
-	var terrain: Terrain3D = null
 	var level := owner if owner else get_parent()
 	for found in level.find_children("*", "Terrain3D", true, false):
-		terrain = found
+		_terrain = found
 	_next_call = species.calm_pause * randf_range(0.2, 1.0)
+	if _is_their_time():
+		_appear()
+
+
+func _is_their_time() -> bool:
+	return not only_at_night or TimeOfDay.brightness < Animal.DARK
+
+
+func _appear() -> void:
 	for i in count:
 		var animal := Animal.new()
 		animal.spec = species
-		animal.terrain = terrain
+		animal.terrain = _terrain
 		animal.home = global_position
 		animal.roam_radius = roam_radius
 		# Evenly around the centre, with some disorder.
@@ -37,9 +49,22 @@ func _ready() -> void:
 		add_child(animal)
 
 
+func _vanish() -> void:
+	for animal in _members:
+		animal.queue_free()
+	_members.clear()
+
+
 ## Lets one animal after the other call, so that a big herd is not louder.
 func _process(delta: float) -> void:
-	if species == null or species.calm_pause <= 0.0 or species.calls.is_empty():
+	if species == null:
+		return
+	if _is_their_time() == _members.is_empty():
+		if _members:
+			_vanish()
+		else:
+			_appear()
+	if species.calm_pause <= 0.0 or species.calls.is_empty():
 		return
 	_next_call -= delta
 	if _next_call <= 0.0:
