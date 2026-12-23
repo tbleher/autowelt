@@ -3,6 +3,15 @@
 Drive a car freely through a 3D landscape. Made with Godot 4.8.
 Play it in the browser: <https://spiele.fam-bleher.de/auto/> (the game is in German).
 
+## Goals of this game
+
+- Have a game that is fun to play for children
+- Explore the 3D capabilities of Godot
+- Explore how good AI can create computer games
+
+This paragraph is the only human-written part in this game. Everything else was
+created by AI (with human prompting, of course).
+
 ## First start
 
 After cloning, **open the project once in the Godot editor** and let it finish
