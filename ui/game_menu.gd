@@ -252,6 +252,18 @@ func _fill_main() -> void:
 		build.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		build.custom_minimum_size.x = 240.0
 		_content.add_child(build)
+	var race := get_tree().get_first_node_in_group(Race.GROUP) as Race
+	if race:
+		_content.add_child(_make_heading("Rennen gegen %d andere, %d Runden, alle mit deinem Fahrzeug" % [race.opponents, race.laps]))
+		var levels := _make_grid(4)
+		for i in Race.STRENGTHS.size():
+			var button := _make_button(Race.STRENGTHS[i][0], _start_race.bind(race, i))
+			button.add_theme_stylebox_override("normal", _make_box(Color(0.12, 0.5, 0.25)))
+			levels.add_child(button)
+		if race.is_active():
+			levels.add_child(_make_button("Beenden", func() -> void:
+				race.stop()
+				close()))
 	if _game:
 		_content.add_child(_make_heading("Strecke wählen"))
 		var grid := _make_grid(3)
@@ -401,6 +413,11 @@ func _choose_time(hour: float) -> void:
 func _choose_lights(mode: int) -> void:
 	CarLights.choose(mode as CarLights.Mode)
 	_show_page(Page.MAIN)
+
+
+func _start_race(race: Race, strength: int) -> void:
+	close()
+	race.start(strength)
 
 
 func _choose_level(index: int) -> void:

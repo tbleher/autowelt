@@ -42,6 +42,7 @@ changed, update it in the same commit.
 - `world/circuit/`: the sixth level, vinish.dev's "Race Circuit with Pit Lane"
   in one model, set up by `tools/make_circuit.gd`.
 - `world/minimaps/`: pictures for the minimap, drawn by `tools/make_minimap.gd`.
+- `world/race/`: races against computer drivers, so far on the grand prix circuit.
 - `world/traffic/`: routes, cars, junctions and traffic lights for any flat level.
 - `world/test_world.tscn`: flat test area without Terrain3D, also the last level;
   everything must also work there. It has a loop and a skate park.
@@ -340,6 +341,23 @@ changed, update it in the same commit.
   the HUD shows the time ahead (green) or behind (red) the best lap.
 - Measured while driving: GPU 11 ms on average (the race track 8 ms).
 
+### Races (`world/race/`, a prototype on the grand prix circuit)
+- `Race` puts three opponents and the player (last) on a grid; started from the menu with a strength
+  (Leicht, Mittel, Schwer). **All drive the player's vehicle**: no handicap hides how different the vehicles
+  are, and a heavy one would push a light one off the track. Changing the vehicle ends the race.
+- Opponents are ordinary `Car`s with a `driver` (`RaceDriver`), which uses the same pedals and steering as
+  the player. Its speeds come from the bends of the `RacingLine` and the `CarSpec`, so it can drive every
+  vehicle; `pace` scales them. No rubber banding. They are on the traffic layer, not the ground's.
+- `Car.held` keeps cars standing until green, so there are no false starts.
+- The gates of the `LapTimer` count the laps, so short cuts do not help; it times nothing during a race.
+- `tools/make_racing_line.gd` makes the line from `tools/routes.json` and the width of the asphalt.
+  `RacingLine` must stay `@tool`, or exports contain it without its points and all cars vanish.
+- In one bend of the circuit's model, grass lies 1.6 cm above the asphalt for about 25 m and slows all cars.
+  Left as it is for now: removing it would make the saved lap times unfair.
+- Cost of three opponents: 0.9 ms physics per car on the desktop, 5-7 ms per frame in Chrome on the UHD 630.
+  Not yet measured on a phone or tablet.
+- Next: colours for the opponents, the second track (needs a `LapTimer`) also in the web build.
+
 ### Traffic
 - Cars follow fixed, closed `TrafficRoute` paths (editable in the editor) instead
   of a road graph with random turns: simpler, and enough for a few cars.
@@ -628,6 +646,10 @@ town 101 s, the city 80 s and Tokyo 138 s (these three at a lower speed,
 because of tight corners) and the grand prix circuit 76 s. Where the level
 has a `LapTimer`, it drives two timed laps (not saved), and the ghost car must
 follow the first lap during the second.
+
+`$G --headless --fixed-fps 60 --path . -s tools/race_test.gd -- car=1 strength=1 pace=0.9` drives a race, with a
+computer driver in the player's car as well (`alone=1`: without opponents, `laps=2`: shorter); `-- special`
+tests a car parked in the way, short cuts, and changing vehicle or level during a race.
 
 `$G --headless --fixed-fps 60 --path . -s tools/traffic_test.gd` watches the traffic
 for crashes, ignored red lights and cars on the pavement. The drive test removes it,

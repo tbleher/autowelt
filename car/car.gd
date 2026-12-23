@@ -46,6 +46,11 @@ signal rescued(reason: String)
 ## The car is only put back to places that are not steeper than this.
 @export_range(5, 45, 1, "suffix:°") var max_rescue_slope := 18.0
 
+## A computer driver (see Race), or null for the player.
+var driver: RaceDriver
+## Kept standing, such as before a race: the engine can be revved, but the car does not move.
+var held := false
+
 ## Handling of the current vehicle.
 var spec: CarSpec
 
@@ -120,7 +125,7 @@ func _physics_process(delta: float) -> void:
 	if global_position.y < fall_height:
 		_place_at(_above_objects(_trail.start))
 		rescued.emit("fell out of the world")
-	elif Input.is_action_just_pressed("reset_car"):
+	elif driver == null and Input.is_action_just_pressed("reset_car"):
 		if _is_tipped_over_on_good_ground():
 			_set_upright()
 			rescued.emit("set upright")
@@ -128,6 +133,8 @@ func _physics_process(delta: float) -> void:
 			_rescue()
 			rescued.emit("by the player")
 
+	if driver:
+		driver.drive(delta)
 	_update_water(delta)
 	_update_suspension()
 	_press_on_objects()
@@ -146,6 +153,7 @@ func enter_world(world: Node3D, start: Transform3D) -> void:
 	# The old water is gone and can no longer tell that the car has left it.
 	water_depth = 0.0
 	water_muddy = false
+	held = false
 	_sunk_time = 0.0
 	_trail.clear(start)
 	_place_at(start)
@@ -223,27 +231,42 @@ func has_right_of_way() -> bool:
 	return _siren.active
 
 
-func _update_steering(delta: float) -> void:
+func get_wheelbase() -> float:
+	return _wheelbase
+
+
+## How far the wheels may turn at the current speed, in radians.
+func get_max_steering() -> float:
 	# Cornering force is speed² / turn radius, and radius is wheelbase / tan(angle).
 	var speed := maxf(absf(get_forward_speed()), 1.0)
 	# With more grip the wheels may turn further. With less they keep their angle
 	# and slide, so that slippery ground can be felt.
 	var cornering := spec.max_cornering * maxf(ground_grip, 1.0)
 	var grip_angle := atan(_wheelbase * cornering * 9.8 / (speed * speed))
-	var max_angle := minf(deg_to_rad(spec.steer_angle_slow), grip_angle)
+	return minf(deg_to_rad(spec.steer_angle_slow), grip_angle)
+
+
+func _update_steering(delta: float) -> void:
 	# Positive steering turns left.
-	var target := Input.get_axis("steer_right", "steer_left") * max_angle
+	var stick := driver.steer if driver else Input.get_axis("steer_right", "steer_left")
+	var target := stick * get_max_steering()
 	steering = move_toward(steering, target, deg_to_rad(spec.steer_speed) * delta)
 
 
 func _update_pedals() -> void:
-	var throttle := Input.get_action_strength("accelerate")
-	var reverse := Input.get_action_strength("brake_reverse")
+	var throttle := driver.throttle if driver else Input.get_action_strength("accelerate")
+	var reverse := driver.brake if driver else Input.get_action_strength("brake_reverse")
 	var speed := get_forward_speed()
 	var force := 0.0
 	var brake_force := 0.0
 	braking = 0.0
 	engine_load = 0.0
+	if held:
+		engine_load = throttle
+		engine_force = 0.0
+		handbrake_on = false
+		brake = spec.brake_strength * mass / REFERENCE_MASS
+		return
 
 	# Each pedal brakes first if the car is still rolling the other way.
 	if throttle > 0.0:
@@ -275,7 +298,7 @@ func _update_pedals() -> void:
 	# Heavier vehicles need stronger brakes for the same effect.
 	var weight := mass / REFERENCE_MASS
 	brake = brake_force * bite * weight
-	handbrake_on = Input.is_action_pressed("handbrake")
+	handbrake_on = driver == null and Input.is_action_pressed("handbrake")
 	if handbrake_on:
 		engine_force = 0.0
 		engine_load = 0.0

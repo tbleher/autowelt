@@ -19,6 +19,9 @@ var _title_tween: Tween
 var _lap_timers: Array[LapTimer] = []
 var _lap_timer: LapTimer
 var _split_tween: Tween
+## The level's race, or null.
+var _race: Race
+var _lights := StartLights.new()
 var _build := BuildMode.new()
 ## What was shown before building, to show it again afterwards.
 var _hidden_for_building: Array[CanvasItem] = []
@@ -47,6 +50,10 @@ func _ready() -> void:
 		game.level_changed.connect(_on_level_changed)
 	_menu.setup(game, car)
 	_menu.update_found.connect(_show_title.bind("Neue Version im Menü", true))
+	add_child(_lights)
+	_lights.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_lights.offset_top = _title.offset_bottom
+	_lights.offset_bottom = _lights.offset_top + 90.0
 	_build.car = car
 	add_child(_build)
 	_menu.build_mode = _build
@@ -138,6 +145,11 @@ func _on_level_changed(level: Level) -> void:
 		if node is LapTimer:
 			_connect_lap_timer(node)
 	_laps.visible = false  # until the next frame
+	_race = get_tree().get_first_node_in_group(Race.GROUP) as Race if level else null
+	if _race:
+		_race.started.connect(_title.hide)
+		_race.finished.connect(func(place: int, time: float) -> void:
+			_show_title("%d. Platz%s  %s" % [place, "!" if place == 1 else "", LapTimer.format(time)], true))
 
 
 func _connect_lap_timer(timer: LapTimer) -> void:
@@ -206,13 +218,25 @@ func _process(_delta: float) -> void:
 		_speed.text = "%d km/h" % roundi(car.get_speed_kmh())
 		_vehicle.text = car.spec.display_name
 		_touch.emergency_state = car.get_emergency_state()
-	_lap_timer = _choose_lap_timer()
-	var offered := _lap_timer != null and _lap_timer.can_restart()
+	var racing := is_instance_valid(_race) and _race.is_active()
+	_lights.light = _race.light if racing else Race.Light.OFF
+	_lap_timer = null if racing else _choose_lap_timer()
+	var offered := racing and _race.can_restart() or _lap_timer != null and _lap_timer.can_restart()
 	_touch.restart_offered = offered
 	_again.visible = offered and not _touch.visible
-	if _lap_timer:
+	if racing:
+		_show_race()
+	elif _lap_timer:
 		_laps.visible = _lap_timer.is_shown()
 		_laps.text = "%s %s\nLetzte %s\nBeste %s" % [
 			"Abfahrt" if _lap_timer.one_way else "Runde",
 			LapTimer.format(_lap_timer.total if _lap_timer.running else INF),
 			LapTimer.format(_lap_timer.last_time), LapTimer.format(_lap_timer.best_time)]
+
+
+func _show_race() -> void:
+	_laps.visible = true
+	_laps.text = "Platz %d von %d\nRunde %d von %d\n%s" % [_race.get_place(), _race.racers.size(),
+			_race.get_lap(), _race.laps, LapTimer.format(_race.get_time())]
+	if _race.has_missed_gate():
+		_show_split("Abgekürzt! Fahr zurück", false)

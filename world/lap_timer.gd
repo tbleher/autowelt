@@ -76,6 +76,7 @@ var best_time: float:
 ## (tests use that, so as not to touch the player's records).
 var save_dir := "user://laps"
 
+var _paused := false
 var _gates: Array[LapGate] = []
 var _next := 0
 var _car: Car
@@ -117,6 +118,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## No lap is timed meanwhile, such as in a race, where another car may push.
+func set_paused(paused: bool) -> void:
+	_paused = paused
+	running = false
+	_last_position = Vector3.INF
+	if _ghost:
+		_ghost.visible = false
+
+
 ## Whether a new attempt is offered: for a while after a one-way run.
 func can_restart() -> bool:
 	return one_way and not running and _since_end < SHOW_SECONDS
@@ -137,7 +147,7 @@ func restart() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _car == null or _gates.is_empty():
+	if _car == null or _gates.is_empty() or _paused:
 		return
 	_since_end += delta
 	if running:
