@@ -1,7 +1,8 @@
 extends SceneTree
 ## Vehicle lights: every vehicle has headlights and tail lights; at night they glow and the
 ## light cone shines, as the menu's setting says; braking lights the tail lights by day;
-## the ghost car's copy has none. Also when the hills cast shadows (TerrainShade).
+## the ghost car's copy has none. Also when the hills cast shadows (TerrainShade)
+## and the town's street lamps are on.
 ## $G --headless --fixed-fps 60 --path . -s tools/lights_test.gd
 
 const NOON := TimeOfDay.NOON
@@ -78,8 +79,36 @@ func _run() -> void:
 	_check("the car keeps its lights", _lights(car) != null)
 	for part in parts:
 		part.free()
+	await _test_street_lights(game)
 	print("FAIL lights" if failed else "PASS lights")
 	quit(1 if failed else 0)
+
+
+## The town's street lamps: on at night only, and for the browser's renderer the grounds are
+## cut into pieces that few enough lamps reach, without leaving anything out.
+func _test_street_lights(game: Game) -> void:
+	await game.change_level(2)
+	var lights := game.find_children("*", "StreetLights", true, false)[0] as StreetLights
+	var lamps := game.find_children("LightCurved*", "Node3D", true, false).size()
+	var spots := lights.find_children("*", "SpotLight3D", true, false).size()
+	_check("every street lamp has a light", lamps > 0 and spots == lamps, "%d lamps, %d lights" % [lamps, spots])
+	for look: Array in [[NOON, false], [19.0, false], [23.0, true]]:
+		game.time_of_day.hour = look[0]
+		await process_frame
+		_check("street lamps at %s" % look[0], lights.visible == look[1])
+	game.time_of_day.hour = NOON
+	var grass := game.find_child("Grass", true, false) as MeshInstance3D
+	var size := (grass.mesh as PlaneMesh).size
+	var pieces := lights.split_grounds()
+	var area := 0.0
+	var most := 0
+	for piece in pieces:
+		var part := (piece.mesh as PlaneMesh).size
+		if piece.get_parent() == grass:
+			area += part.x * part.y
+		most = maxi(most, lights._count_lights(piece, Rect2(-part / 2.0, part)))
+	_check("grounds cut for the browser", is_equal_approx(area, size.x * size.y)
+			and most <= StreetLights.LIGHTS_PER_GROUND, "%d pieces, at most %d lights" % [pieces.size(), most])
 
 
 func _lights(car: Car) -> CarLights:

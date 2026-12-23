@@ -433,6 +433,16 @@ changed, update it in the same commit.
 - The web build has no town, so no car wash either; the lake and the waterfall wash cars there.
 - Measured inside it, running: 1.6 ms GPU on the UHD 630 (8.6 ms for the whole picture).
 
+### Street lamps (`world/town/street_lights.gd`, in the town)
+- `StreetLights` gives every `light-curved.glb` in the level a spot light without shadows and a glowing
+  plate, on when `TimeOfDay.brightness` is below 0.6 (night). New lamps need no setup.
+- Made with the browser in mind, where the town is meant to go. The Compatibility renderer lights an object
+  with 8 lights at most, so most lamps left the meadow (one 700 m plane) dark: there `split_grounds` cuts
+  such planes into pieces that at most 5 lamps reach (47 in the town). Energy and reach are lower there too.
+- Cost on the UHD 630 with all 48: 0-0.6 ms in the browser's renderer. Forward+ was measured only while
+  editors kept the GPU busy: 5-20 % more per frame; measure again with them closed. Not yet
+  measured on a phone or tablet.
+
 ### Building (`world/building/`)
 - Players build a **Bauwerk** from basic shapes in levels with a `Building` node (the hills, and
   the test area for tests). The concept and the next steps are in `docs/building_box.md`.
@@ -633,7 +643,7 @@ exits per vehicle and gate. `name=value` sets a `WheelGrip` setting, to compare 
 
 `tools/lights_test.gd` checks that every vehicle has headlights and tail lights, what each setting of
 "Fahrzeuglicht" shows at night, brake lights by day, that the ghost car gets no lights, and at which
-times the hills cast shadows.
+times the hills cast shadows, and the town's street lamps.
 `tools/dirt_test.gd` checks that cars get dirty on dirt, keep it per vehicle, are washed in the lake
 and get dirty again in the pigs' muddy wallow.
 `tools/waterfall_test.gd` drives every vehicle behind the water in the hills and the test area

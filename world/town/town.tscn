@@ -66,6 +66,7 @@
 [ext_resource type="Script" path="res://world/traffic/traffic_route.gd" id="63_gfc5m"]
 [ext_resource type="PackedScene" path="res://car/model/taxi.glb" id="64_yp548"]
 [ext_resource type="Script" path="res://world/car_wash/car_wash.gd" id="car_wash"]
+[ext_resource type="Script" path="res://world/town/street_lights.gd" id="street_lights"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_8roxi"]
 sky_top_color = Color(0.25, 0.45, 0.75, 1)
@@ -1267,6 +1268,9 @@ script = ExtResource("59_vw5l8")
 [node name="SouthEast" type="Node3D" parent="Solid/Junctions" unique_id=1234616663]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 72)
 script = ExtResource("59_vw5l8")
+
+[node name="StreetLights" type="Node3D" parent="."]
+script = ExtResource("street_lights")
 
 [node name="CarWash" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0.05, -102)
