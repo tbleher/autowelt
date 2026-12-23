@@ -685,8 +685,8 @@ big files (`tools/brotli_files.py`, best level, kept in `build/brotli-cache/` by
 they take 2 minutes) and uploads `tools/pwa/htaccess` as `.htaccess`, which sends them to
 browsers that accept Brotli: 29 instead of 33 MB. Others get gzip from Apache, as before.
 The server's settings are unchanged; Apache's own Brotli module would compress on every request. The site's landing page is
-`tools/web/` (`deploy_web.sh landing`): one tile per game, deliberately no
-service worker, so that each game can be its own PWA in its folder.
+not part of this repository (`~/coding/godot/landing`, uploaded by its `deploy.sh`): one tile
+per game, deliberately no service worker, so that each game can be its own PWA in its folder.
 
 The game is an installable PWA (full screen, landscape; icons and the German
 offline page in `tools/pwa/`; `icon.png` is the same picture). Its service worker caches everything, so an
