@@ -349,6 +349,8 @@ changed, update it in the same commit.
 - Opponents are ordinary `Car`s with a `driver` (`RaceDriver`), which uses the same pedals and steering as
   the player. Its speeds come from the bends of the `RacingLine` and the `CarSpec`, so it can drive every
   vehicle; `pace` scales them. No rubber banding. They are on the traffic layer, not the ground's.
+- The start light is the lamps on the gantry in the model, not something on the screen: `StartLamps` takes them
+  over by their material names; the five columns turn red one by one, then all green. Dark outside races.
 - `Car.held` keeps cars standing until green, so there are no false starts.
 - The gates of the `LapTimer` count the laps, so short cuts do not help; it times nothing during a race.
 - `tools/make_racing_line.gd` makes the line from `tools/routes.json` and the width of the asphalt.

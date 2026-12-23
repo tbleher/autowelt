@@ -92,6 +92,7 @@ func _run() -> void:
 
 func _run_special(race: Race, car: Car, game: Game) -> void:
 	var good := true
+	good = _check("the gantry has five columns of lamps", race._lamps.get_count() == 5, "%d" % race._lamps.get_count()) and good
 	race.start(2)
 	# The player's car stands across the road in a bend: all must find a way past.
 	var at := 60
@@ -116,7 +117,7 @@ func _run_special(race: Race, car: Car, game: Game) -> void:
 	good = _check("all cars differ in colour", closest > 0.3, "%s" % [paints]) and good
 	good = _check("a new race replaces the old one", get_nodes_in_group(Race.DOT_GROUP).size() == 3 and car.held, "") and good
 	# A short cut: put beyond the next checkpoints, the lap must not count.
-	await create_timer(4.0).timeout
+	await create_timer(5.0).timeout
 	car.start_again_at(Transform3D(Basis.looking_at(race.line.direction(250), Vector3.UP, true), race.line.point(250) + Vector3.UP * 0.6))
 	var driver := RaceDriver.new(car, race.line, 0.9)
 	driver.find_place()

@@ -21,7 +21,6 @@ var _lap_timer: LapTimer
 var _split_tween: Tween
 ## The level's race, or null.
 var _race: Race
-var _lights := StartLights.new()
 var _build := BuildMode.new()
 ## What was shown before building, to show it again afterwards.
 var _hidden_for_building: Array[CanvasItem] = []
@@ -50,10 +49,6 @@ func _ready() -> void:
 		game.level_changed.connect(_on_level_changed)
 	_menu.setup(game, car)
 	_menu.update_found.connect(_show_title.bind("Neue Version im Menü", true))
-	add_child(_lights)
-	_lights.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_lights.offset_top = _title.offset_bottom
-	_lights.offset_bottom = _lights.offset_top + 90.0
 	_build.car = car
 	add_child(_build)
 	_menu.build_mode = _build
@@ -219,7 +214,6 @@ func _process(_delta: float) -> void:
 		_vehicle.text = car.spec.display_name
 		_touch.emergency_state = car.get_emergency_state()
 	var racing := is_instance_valid(_race) and _race.is_active()
-	_lights.light = _race.light if racing else Race.Light.OFF
 	_lap_timer = null if racing else _choose_lap_timer()
 	var offered := racing and _race.can_restart() or _lap_timer != null and _lap_timer.can_restart()
 	_touch.restart_offered = offered

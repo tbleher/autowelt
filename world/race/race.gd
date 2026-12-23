@@ -9,7 +9,6 @@ signal started
 signal finished(place: int, time: float)
 
 enum Phase { OFF, GRID, RUNNING }
-enum Light { RED, YELLOW, GREEN, OFF }
 
 ## The levels of opponents: name in the menu, pace of the fastest and of the slowest.
 const STRENGTHS: Array[Array] = [["Leicht", 0.76, 0.66], ["Mittel", 0.88, 0.78], ["Schwer", 1.0, 0.92]]
@@ -18,10 +17,11 @@ const GROUP := &"races"
 const DOT_GROUP := &"traffic_cars"
 ## A car has its paint's colour there.
 const DOT_COLOR := &"dot_color"
-## Seconds the lights take, and how long green stays.
-const RED_TIME := 2.5
-const YELLOW_TIME := 1.0
-const GREEN_TIME := 2.0
+## Seconds from one red column of lamps to the next, from the last one to green, and how
+## long green stays.
+const LAMP_TIME := 0.6
+const HOLD_TIME := 1.0
+const GREEN_TIME := 4.0
 ## A new race is offered so long after the player's finish; then the opponents leave.
 const AGAIN_TIME := 20.0
 const MAX_STEP := 10.0
@@ -34,6 +34,8 @@ const MAX_STEP := 10.0
 @export var colors: Array[Color] = [
 	Color(0.13, 0.4, 0.9), Color(1.0, 0.76, 0.1), Color(0.15, 0.62, 0.25), Color(0.82, 0.13, 0.11),
 	Color(0.55, 0.25, 0.75), Color(0.92, 0.92, 0.95), Color(0.1, 0.72, 0.75), Color(0.95, 0.4, 0.65)]
+## The materials of the start lamps in the level's model.
+@export var lamp_materials: Array[String] = ["Lamp_Red_On", "Lamp_Off"]
 @export_group("Grid")
 ## From the finish line to the first car, and from one car to the next.
 @export_range(2, 30, 0.5, "suffix:m") var first_distance := 8.0
@@ -42,7 +44,6 @@ const MAX_STEP := 10.0
 @export_range(0, 6, 0.1, "suffix:m") var side_distance := 2.3
 
 var phase := Phase.OFF
-var light := Light.OFF
 ## Seconds since the light turned green.
 var time := 0.0
 ## The player's result, or 0 before the finish.
@@ -53,6 +54,7 @@ var strength := 1
 var racers: Array[Racer] = []
 
 var _phase_time := 0.0
+var _lamps := StartLamps.new()
 var _gates: Array[LapGate] = []
 ## Where the gates are on the line.
 var _gate_at: PackedInt32Array = []
@@ -74,10 +76,13 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	# Before the cars, so that they get this step's state.
 	process_physics_priority = -2
+	add_child(_lamps)
 	for child in lap_timer.get_children():
 		if child is LapGate:
 			_gates.append(child)
 			_gate_at.append(line.find_nearest((child as LapGate).global_position))
+	# The level's ground has merged its meshes by then.
+	_lamps.take_over.call_deferred(owner if owner else get_parent(), lamp_materials, -line.direction(_gate_at[0]))
 
 
 func _exit_tree() -> void:
@@ -124,7 +129,6 @@ func start(with_strength: int) -> void:
 			racer.driver.find_place()
 	player.vehicle_changed.connect(_on_vehicle_changed)
 	phase = Phase.GRID
-	light = Light.RED
 	_phase_time = 0.0
 	time = 0.0
 	final_place = 0
@@ -136,7 +140,7 @@ func stop() -> void:
 	if phase == Phase.OFF:
 		return
 	phase = Phase.OFF
-	light = Light.OFF
+	_lamps.show_state(0, false)
 	var player := racers[0].car
 	for racer in racers.slice(1):
 		racer.car.queue_free()
@@ -185,16 +189,16 @@ func _physics_process(delta: float) -> void:
 	if phase == Phase.GRID:
 		for racer in racers:
 			_follow(racer, delta)
-		light = Light.RED if _phase_time < RED_TIME else Light.YELLOW
-		if _phase_time >= RED_TIME + YELLOW_TIME:
+		_lamps.show_state(int(_phase_time / LAMP_TIME), false)
+		if _phase_time >= _lamps.get_count() * LAMP_TIME + HOLD_TIME:
 			phase = Phase.RUNNING
-			light = Light.GREEN
+			_lamps.show_state(_lamps.get_count(), true)
 			for racer in racers:
 				racer.car.held = false
 		return
 	time += delta
-	if light == Light.GREEN and time > GREEN_TIME:
-		light = Light.OFF
+	if time > GREEN_TIME and time - delta <= GREEN_TIME:
+		_lamps.show_state(0, false)
 	for racer in racers:
 		_follow(racer, delta)
 	if final_place > 0 and time - racers[0].finish_time > AGAIN_TIME:

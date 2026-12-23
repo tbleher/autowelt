@@ -94,7 +94,7 @@ func attach(body: Node3D) -> void:
 	for side: float in [-1.0, 1.0]:
 		var middle := _middle(head, side)
 		var flare := Sprite3D.new()
-		flare.texture = _get_flare()
+		flare.texture = get_flare()
 		flare.pixel_size = 0.6 / _flare_texture.get_width()
 		flare.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		flare.modulate = Color(head_color, 0.7)
@@ -192,7 +192,7 @@ static func _lamp_material() -> StandardMaterial3D:
 	return material
 
 
-static func _get_flare() -> Texture2D:
+static func get_flare() -> Texture2D:
 	if not _flare_texture:
 		var gradient := Gradient.new()
 		gradient.set_color(0, Color(1, 1, 1, 0.9))
