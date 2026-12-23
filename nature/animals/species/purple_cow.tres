@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AnimalSpec" format=3]
+
+[ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://nature/animals/models/purple_cow.glb" id="2"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/cow_1.ogg" id="s0"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/cow_2.ogg" id="s1"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/cow_3.ogg" id="s2"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/cow_4.ogg" id="s3"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/cow_5.ogg" id="s4"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/cow_6.ogg" id="s5"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/cow_7.ogg" id="s6"]
+[ext_resource type="AnimationLibrary" path="res://nature/animals/sleep/cow.res" id="sleep"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+model_scale = 0.45
+reaction = 1
+reaction_distance = 18.0
+walk_speed = 1.0
+run_speed = 7.0
+walk_stride = 2.6
+run_stride = 12.0
+calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2"), ExtResource("s3"), ExtResource("s4"), ExtResource("s5"), ExtResource("s6")])
+voice_pitch = 1.0
+voice_volume_db = 5.0
+calm_pause = 15.0
+excited_pause = 0.0
+fright_calls = 0.3
+sleep = ExtResource("sleep")

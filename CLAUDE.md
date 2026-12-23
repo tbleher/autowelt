@@ -394,6 +394,11 @@ changed, update it in the same commit.
   (no free bear matched the style). Only the surface is changed, so the wolf's animations fit;
   change the numbers there, not the model. They do not graze (`AnimalSpec.grazes`) and charge only when a car is very close. A kind
   that charges needs an `Attack_Headbutt` animation, or it gallops on the spot afterwards.
+- A purple and white cow is a hidden bonus: alone on a grassy shelf (322, 410) in the far south-east corner,
+  behind the mountain. The way in is down the back of the summit; R leads out again. Nothing in the game
+  mentions it, neither the minimap nor the menu's credits (the model is CC0). `tools/make_purple_cow.py` makes it from `cow.glb` by
+  cutting the patches into the mesh (no texture), so animations and sleep stay the cow's; change patches and
+  colours there. No logo or brand name, on purpose.
 - Sheep (five, in the empty north-east corner of the hills) and pigs (four, at their wallow in the
   flat valley north of the middle) come from another Quaternius pack that has only "Idle" and "Jump":
   `tools/make_farm_animals.gd` adds walk, gallop (the pig trots) and grazing by turning the bones;

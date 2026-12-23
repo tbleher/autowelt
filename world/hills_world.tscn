@@ -16,6 +16,7 @@
 [ext_resource type="Resource" path="res://nature/animals/species/husky.tres" id="an3"]
 [ext_resource type="Resource" path="res://nature/animals/species/shiba_inu.tres" id="an4"]
 [ext_resource type="Resource" path="res://nature/animals/species/cow.tres" id="an5"]
+[ext_resource type="Resource" path="res://nature/animals/species/purple_cow.tres" id="an5p"]
 [ext_resource type="Resource" path="res://nature/animals/species/bull.tres" id="an6"]
 [ext_resource type="Resource" path="res://nature/animals/species/alpaca.tres" id="an7"]
 [ext_resource type="Resource" path="res://nature/animals/species/deer.tres" id="an8"]
@@ -2285,6 +2286,14 @@ script = ExtResource("an0")
 species = ExtResource("an5")
 count = 6
 roam_radius = 20.0
+
+[node name="PurpleCow" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 322, 0, 410)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an5p")
+count = 1
+roam_radius = 8.0
 
 [node name="Bull" type="Marker3D" parent="Animals"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62, 0, 186)
