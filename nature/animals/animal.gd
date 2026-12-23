@@ -24,9 +24,8 @@ const MAX_SLOPE := 0.6
 const WATER_MARGIN := 0.15
 ## Directions to try when the way is blocked, in degrees.
 const DETOURS: Array[float] = [0, 25, -25, 50, -50, 80, -80, 115, -115, 150, -150]
-## Half width and half length of the car, and the radius of the animal.
+## Half width and half length of the car.
 const CAR_HALF := Vector2(1.1, 2.3)
-const BODY_RADIUS := 0.45
 ## The car throws an animal into the air above this speed and pushes it below.
 const THROW_SPEED := 4.0
 ## Below this TimeOfDay.brightness it is night, as for the vehicles' lights.
@@ -214,6 +213,8 @@ func get_closest_point(to: Vector3) -> Vector3:
 
 ## Called by a ball that hits the animal hard.
 func knock_over(velocity: Vector3, by: RigidBody3D) -> void:
+	if spec.fearless:
+		return
 	_tumble((velocity * 0.4).limit_length(8.0) + Vector3.UP * 3.0, by)
 
 
@@ -231,7 +232,7 @@ func _decide() -> void:
 	if _is_down():
 		_decide_lying(distance, noticed, coming)
 		return
-	if coming and state != State.FLEE:
+	if coming and state != State.FLEE and not spec.fearless:
 		_start_fleeing(false)
 		return
 
@@ -259,6 +260,11 @@ func _decide() -> void:
 			return
 		State.CHARGE:
 			_goal = _car.global_position
+			var beside := _car.to_local(global_position)
+			if spec.charge_beside > 0.0:
+				_side = 1.0 if beside.x > 0.0 else -1.0
+				if beside.z < -1.0:
+					_goal += _car.global_basis.x * _side * spec.charge_beside + _car.global_basis.z * 2.0
 			if _time_left <= 0.0 or distance > noticed * 2.0:
 				_cooldown = 6.0
 				_start_walking(home)
@@ -274,8 +280,8 @@ func _decide() -> void:
 					_run(State.CHASE, randf_range(8.0, 14.0))
 					return
 			AnimalSpec.Reaction.CHARGE:
-				if car_speed < 12.0:
-					_run(State.CHARGE, 8.0)
+				if car_speed < maxf(12.0, spec.run_speed * 1.3):
+					_run(State.CHARGE, spec.charge_time)
 					return
 			AnimalSpec.Reaction.CALM:
 				if distance < 6.0 and car_speed > 0.5:
@@ -477,7 +483,10 @@ func _is_free(heading: float) -> bool:
 		if ground == null or ground.wet or absf(ground.height - height) > MAX_SLOPE * distance:
 			return false
 	var from := global_position + Vector3.UP * 0.8
-	var query := PhysicsRayQueryParameters3D.create(from, from + direction * reach, 2)
+	# Without terrain there are walls and houses in the way, too.
+	var query := PhysicsRayQueryParameters3D.create(from, from + direction * reach, 2 if is_instance_valid(terrain) else 3)
+	if _car:
+		query.exclude = [_car.get_rid()]
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
@@ -522,7 +531,7 @@ func _touch_car() -> void:
 	var local := _car.to_local(global_position)
 	if absf(local.y) > 2.0:
 		return
-	var half := CAR_HALF + Vector2.ONE * BODY_RADIUS
+	var half := CAR_HALF + Vector2.ONE * spec.body_radius
 	if absf(local.x) > half.x or absf(local.z) > half.y:
 		return
 	var car_velocity := _car.linear_velocity
@@ -532,10 +541,12 @@ func _touch_car() -> void:
 		out = Vector3(0, 0, signf(local.z))
 	var outwards := _flat(_car.global_basis * out).normalized()
 	if state == State.CHARGE:
-		_car.apply_central_impulse(-outwards * _car.mass * 1.6)
+		_car.apply_central_impulse(-outwards * _car.mass * spec.charge_push)
 		_cooldown = 8.0
 		_speed = 0.0
 		_stand(State.WATCH, "Attack_Headbutt", 1.5)
+	elif spec.fearless and car_velocity.dot(outwards) > 1.0:
+		_car.apply_central_impulse(-outwards * _car.mass * car_velocity.dot(outwards) * 1.2)
 	elif car_velocity.dot(outwards) > THROW_SPEED:
 		_car.apply_central_impulse(-car_velocity * _car.mass * 0.04)
 		_tumble(car_velocity * 0.8 + outwards * 2.0 + Vector3.UP * minf(2.5 + car_velocity.length() * 0.15, 6.0), _car)
@@ -609,6 +620,8 @@ func _find_ground(place: Vector3) -> Ground:
 		ground.normal = Vector3(a + c - b - d, 2.0 * spacing, a + b - c - d).normalized()
 	else:
 		var query := PhysicsRayQueryParameters3D.create(place + Vector3.UP * 4.0, place + Vector3.DOWN * 20.0, 1)
+		if _car:
+			query.exclude = [_car.get_rid()]
 		var hit := get_world_3d().direct_space_state.intersect_ray(query)
 		if hit.is_empty():
 			return null
@@ -659,6 +672,11 @@ func _show_model() -> void:
 		_player.add_animation_library(&"sleep", spec.sleep)
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		mesh.visibility_range_end = VISIBLE_DISTANCE
+		for i in mesh.mesh.get_surface_count() if spec.fade_near > 0.0 else 0:
+			var material := mesh.mesh.surface_get_material(i) as BaseMaterial3D
+			material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+			material.distance_fade_min_distance = spec.fade_near * 0.6
+			material.distance_fade_max_distance = spec.fade_near
 	_body = _measure_body(model)
 
 

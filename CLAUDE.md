@@ -404,6 +404,11 @@ changed, update it in the same commit.
   and removes them in the morning; `AnimalSpec.extra` is a scene an animal carries with it, here the glow and
   sparks (`unicorn_glow.tscn`). Shy: it flees from fast cars, slow ones get close. It stays awake, so it has no `sleep`.
   Only the credits name it, as the licence requires.
+- A T. rex (Quaternius' dinosaur pack, CC0) lives in the test area, south-west of the start, as a trial for
+  more dinosaurs. It charges cars up to 65 km/h, bites and shoves them, then lets them go for 8 s; a faster car
+  gets away. It comes up beside the car (`charge_beside`), as from behind the camera was inside it, and what is
+  very close to the camera fades (`fade_near`). `AnimalSpec.fearless` keeps cars from frightening or throwing it: they bounce off. Without
+  Terrain3D animals also walk around walls and houses. Its roar is the bear's, played much lower.
 - Sheep (five, in the empty north-east corner of the hills) and pigs (four, at their wallow in the
   flat valley north of the middle) come from another Quaternius pack that has only "Idle" and "Jump":
   `tools/make_farm_animals.gd` adds walk, gallop (the pig trots) and grazing by turning the bones;
@@ -685,6 +690,8 @@ fails now and then by chance; run it again.
 
 `$G --headless --fixed-fps 60 --path . -s tools/sleep_test.gd` tests the animals at night: who sleeps, that
 each kind wakes when the car comes close and lies down again, and that all are up in the morning.
+
+`tools/t_rex_test.gd` tests the T. rex: whom it catches, who gets away, and that cars bounce off.
 
 `$G --headless --fixed-fps 60 --path . -s tools/tunnel_test.gd` drives every vehicle through
 the tunnel both ways, into its walls and over its entrance, and rolls the ball through.

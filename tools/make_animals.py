@@ -1,4 +1,4 @@
-"""Prepares the models of Quaternius' Ultimate Animated Animal Pack (GLB).
+"""Prepares the models of Quaternius' Ultimate Animated Animal Pack and Animated Dinosaur Pack (GLB).
 
 Usage: python3 tools/make_animals.py <folder with the .glb files>
 
@@ -12,6 +12,8 @@ import sys
 
 TARGET = pathlib.Path(__file__).resolve().parent.parent / "nature/animals/models"
 KEEP = {"Walk", "Gallop", "Idle", "Idle_2", "Eating", "Idle_HitReact_Left", "Attack_Headbutt"}
+# What the dinosaurs' animations are called here, after "Armature|TRex_".
+DINOSAURS = {"Walk": "Walk", "Run": "Gallop", "Idle": "Idle", "Attack": "Attack_Headbutt"}
 
 
 def convert(path):
@@ -19,6 +21,9 @@ def convert(path):
     size = struct.unpack_from("<I", data, 12)[0]
     gltf = json.loads(data[20:20 + size])
     old = data[28 + size:]
+    for animation in gltf["animations"]:
+        if animation["name"].startswith("Armature|"):
+            animation["name"] = DINOSAURS.get(animation["name"].rsplit("_", 1)[1])
     gltf["animations"] = [a for a in gltf["animations"] if a["name"] in KEEP]
 
     for material in gltf["materials"]:  # fur does not shine
@@ -58,7 +63,7 @@ def convert(path):
 
     text = json.dumps(gltf, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4)
-    name = path.stem.lower().replace(" ", "_") + ".glb"
+    name = path.stem.lower().replace(" ", "_").replace("-", "_") + ".glb"
     with open(TARGET / name, "wb") as file:
         file.write(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(new)))
         file.write(struct.pack("<I4s", len(text), b"JSON") + text)

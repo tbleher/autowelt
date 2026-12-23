@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AnimalSpec" format=3]
+
+[ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://nature/animals/models/t_rex.glb" id="2"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/bear_1.ogg" id="s0"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/bear_2.ogg" id="s1"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/bear_3.ogg" id="s2"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+model_scale = 0.4
+reaction = 3
+reaction_distance = 40.0
+walk_speed = 3.0
+run_speed = 14.0
+grazes = false
+fearless = true
+body_radius = 2.6
+charge_beside = 5.5
+fade_near = 3.0
+charge_time = 25.0
+charge_push = 5.0
+calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])
+voice_pitch = 0.55
+voice_volume_db = 10.0
+calm_pause = 20.0
+excited_pause = 3.0
+walk_stride = 11.7
+run_stride = 22.0

@@ -24,6 +24,7 @@ const ENTRIES := [
 	["Tiere: Ultimate Animated Animal Pack", "Quaternius", "https://quaternius.com/packs/ultimateanimatedanimals.html", "CC0 1.0", "Unbenutzte Animationen entfernt, Oberflächen matt", "res://nature/animals"],
 	["Eisbär: aus dem Wolf des Ultimate Animated Animal Pack", "Quaternius", "https://quaternius.com/packs/ultimateanimatedanimals.html", "CC0 1.0", "Umgeformt und umgefärbt, neue Ohren und neuer Schwanz, Angriff ergänzt", "res://nature/animals"],
 	["Einhorn: Unicorn", "Polyfork", "https://polyfork.dev/asset/unicorn-base", "CC BY 4.0", "Weiterer Schritt beim Rennen, mattes, leicht leuchtendes Fell", "res://nature/animals"],
+	["T. rex: Animated Dinosaur Pack", "Quaternius", "https://quaternius.com/packs/animateddinosaurs.html", "CC0 1.0", "Unbenutzte Animationen entfernt, Oberflächen matt", "res://nature/animals"],
 	["Schaf und Schwein: LowPoly Animated Animals", "Quaternius", "https://quaternius.itch.io/lowpoly-animated-animals", "CC0 1.0", "Gehen, Galopp oder Trab und Grasen ergänzt, Oberflächen matt", "res://nature/animals"],
 	["Bodentexturen", "ambientCG", "https://ambientcg.com", "CC0 1.0", "Für Terrain3D zusammengefasst, Erde und Eis umgefärbt", "res://world/textures"],
 	["Tunnel: Stein- und Betontexturen von Poly Haven", "Rob Tuytel, Dario Barresi, Charlotte Baglioni", "https://polyhaven.com/a/castle_wall_slates", "CC0 1.0", "Umgewandelt und verkleinert", "res://world/tunnel"],

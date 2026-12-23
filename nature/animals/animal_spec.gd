@@ -30,6 +30,21 @@ enum Reaction {
 ## sleep at night. Leave empty for those that are active then, such as foxes.
 @export var sleep: AnimationLibrary
 
+@export_group("Big and strong")
+## Cars neither frighten nor throw it: they bounce off.
+@export var fearless := false
+## How close its middle gets to the car's side.
+@export_range(0.2, 5, 0.05, "suffix:m") var body_radius := 0.45
+## How long it charges before it gives up.
+@export_range(2, 60, 1, "suffix:s") var charge_time := 8.0
+## Speed that its charge gives the car, away from it.
+@export_range(0, 10, 0.1, "suffix:m/s") var charge_push := 1.6
+## It first comes up beside the car, this far away, and attacks from there, so that it does
+## not run into the camera behind the car. 0 = straight at the car.
+@export_range(0, 12, 0.5, "suffix:m") var charge_beside := 0.0
+## Its surface vanishes this close to the camera, or one would see it from the inside. 0 = never.
+@export_range(0, 6, 0.1, "suffix:m") var fade_near := 0.0
+
 @export_group("Voice")
 ## One is chosen at random for every call. Leave empty for silent animals.
 @export var calls: Array[AudioStream] = []
@@ -46,5 +61,5 @@ enum Reaction {
 @export_group("Animation")
 ## Speed at which the feet do not slide when the animation plays normally,
 ## for the model at its original size.
-@export_range(0.5, 10, 0.1, "suffix:m/s") var walk_stride := 2.6
+@export_range(0.5, 15, 0.1, "suffix:m/s") var walk_stride := 2.6
 @export_range(2, 30, 0.1, "suffix:m/s") var run_stride := 13.0
