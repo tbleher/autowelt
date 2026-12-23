@@ -20,6 +20,7 @@ const KEYS: Dictionary[String, String] = {
 	"K": "Kamera",
 	"N": "Nächste Strecke",
 	"B": "Bauen",
+	"T": "Rennen",
 	"G": "Geisterauto",
 	"Esc": "Menü",
 }

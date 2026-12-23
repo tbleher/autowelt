@@ -343,12 +343,17 @@ changed, update it in the same commit.
 - Measured while driving: GPU 11 ms on average (the race track 8 ms).
 
 ### Races (`world/race/`, a prototype on the grand prix circuit)
-- `Race` puts three opponents and the player (last) on a grid; started from the menu with a strength
-  (Leicht, Mittel, Schwer). **All drive the player's vehicle**: no handicap hides how different the vehicles
+- `Race` puts three opponents and the player (last) on a grid; started from `RaceCard` or the menu with a
+  strength (Leicht, Mittel, Schwer; the last one is kept in `Settings`). **All drive the player's vehicle**: no handicap hides how different the vehicles
   are, and a heavy one would push a light one off the track. Changing the vehicle ends the race.
 - Opponents are ordinary `Car`s with a `driver` (`RaceDriver`), which uses the same pedals and steering as
   the player. Its speeds come from the bends of the `RacingLine` and the `CarSpec`, so it can drive every
   vehicle; `pace` scales them. No rubber banding. They are on the traffic layer, not the ground's.
+- `RaceCard` (`ui/race_card.gd`, part of the HUD) makes races easy to find: on arrival it explains lap times and
+  offers a race, after the finish it shows the place and "Nochmal", and in a race it asks before ending it. The
+  game never pauses for it: it closes by itself when the player drives on. Action `race` (T, d-pad down, "Rennen" on
+  the touch screen in the place of "Bauen", as no level has both) opens and closes it; Enter presses the green
+  button. It handles touches itself, as Godot's buttons only hear the first finger, which may be on the gas.
 - The start light is the lamps on the gantry in the model, not something on the screen: `StartLamps` takes them
   over by their material names; the five columns turn red one by one, then all green. Dark outside races.
 - `Car.held` keeps cars standing until green, so there are no false starts.
@@ -654,6 +659,9 @@ follow the first lap during the second.
 `$G --headless --fixed-fps 60 --path . -s tools/race_test.gd -- car=1 strength=1 pace=0.9` drives a race, with a
 computer driver in the player's car as well (`alone=1`: without opponents, `laps=2`: shorter); `-- special`
 tests a car parked in the way, short cuts, and changing vehicle or level during a race.
+
+`tools/race_card_test.gd` tests the card that offers races, by touches and keys, also on an upright phone;
+`-- pictures=<folder>` without `--headless` saves what it shows.
 
 `$G --headless --fixed-fps 60 --path . -s tools/traffic_test.gd` watches the traffic
 for crashes, ignored red lights and cars on the pavement. The drive test removes it,

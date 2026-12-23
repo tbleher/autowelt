@@ -22,8 +22,8 @@ const DOT_COLOR := &"dot_color"
 const LAMP_TIME := 0.6
 const HOLD_TIME := 1.0
 const GREEN_TIME := 4.0
-## A new race is offered so long after the player's finish; then the opponents leave.
-const AGAIN_TIME := 20.0
+## So long after the player's finish the opponents leave.
+const LEAVE_TIME := 20.0
 const MAX_STEP := 10.0
 
 @export var line: RacingLine
@@ -48,6 +48,7 @@ var phase := Phase.OFF
 var time := 0.0
 ## The player's result, or 0 before the finish.
 var final_place := 0
+## The last one chosen, also on earlier visits.
 var strength := 1
 
 ## All cars of the race; the player's comes first.
@@ -74,6 +75,7 @@ class Racer:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	strength = clampi(int(Settings.read("race", "strength", strength)), 0, STRENGTHS.size() - 1)
 	# Before the cars, so that they get this step's state.
 	process_physics_priority = -2
 	add_child(_lamps)
@@ -89,23 +91,14 @@ func _exit_tree() -> void:
 	stop()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("restart_run") and can_restart():
-		start(strength)
-		get_viewport().set_input_as_handled()
-
-
 func is_active() -> bool:
 	return phase != Phase.OFF
-
-
-func can_restart() -> bool:
-	return is_active() and final_place > 0
 
 
 func start(with_strength: int) -> void:
 	stop()
 	strength = with_strength
+	Settings.write("race", "strength", strength)
 	var player := get_tree().get_first_node_in_group(&"player") as Car
 	lap_timer.set_paused(true)
 	_add_racer(player)
@@ -201,7 +194,7 @@ func _physics_process(delta: float) -> void:
 		_lamps.show_state(0, false)
 	for racer in racers:
 		_follow(racer, delta)
-	if final_place > 0 and time - racers[0].finish_time > AGAIN_TIME:
+	if final_place > 0 and time - racers[0].finish_time > LEAVE_TIME:
 		stop()
 
 

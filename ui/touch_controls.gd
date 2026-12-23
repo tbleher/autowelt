@@ -33,13 +33,16 @@ const PADS := [
 	["menu", "Menü", false],
 	["build", "Bauen", false],
 	["restart_run", "Nochmal", false],
+	["race", "Rennen", false],
 ]
 ## Blue lights and siren in one: greyed out for vehicles without them.
 const EMERGENCY := 3
 ## Only there in levels where players can build.
 const BUILD := 8
-## The last one is in the middle of the screen and only there when it is offered.
+## This one is in the middle of the screen and only there when it is offered.
 const RESTART := 9
+## Only there in levels with a race, in the place of "Bauen": no level has both.
+const RACE := 10
 ## Pedals, which come first.
 const PEDALS := 3
 
@@ -62,6 +65,13 @@ var build_offered := false:
 	set(value):
 		if value != build_offered:
 			build_offered = value
+			queue_redraw()
+
+## What the race button says; empty where there is no race. Set by the HUD.
+var race_label := "":
+	set(value):
+		if value != race_label:
+			race_label = value
 			queue_redraw()
 
 ## Rect of each pad, same order as PADS.
@@ -118,6 +128,7 @@ func _layout() -> void:
 				m * 0.6 + row * (button.y + gap), button.x, button.y))
 	var restart := Vector2(220.0, 64.0) * s
 	_rects.append(Rect2(Vector2((size.x - restart.x) / 2.0, 210.0), restart))
+	_rects.append(_rects[BUILD])
 	# The stick may be grabbed anywhere in the lower left part of the screen.
 	_stick_area = Rect2(0.0, size.y * 0.35, size.x * 0.45, size.y * 0.65)
 	if _stick_touch < 0:
@@ -191,9 +202,19 @@ func _on_touch_up(index: int) -> void:
 		queue_redraw()
 
 
+func _is_offered(i: int) -> bool:
+	match i:
+		RESTART:
+			return restart_offered
+		BUILD:
+			return build_offered
+		RACE:
+			return race_label != ""
+	return true
+
+
 func _hits(i: int, pos: Vector2) -> bool:
-	if (i == RESTART and not restart_offered) or (i == BUILD and not build_offered) \
-			or (i == EMERGENCY and emergency_state < 0):
+	if not _is_offered(i) or (i == EMERGENCY and emergency_state < 0):
 		return false
 	var rect := _rects[i]
 	if PADS[i][2]:
@@ -252,11 +273,11 @@ func _draw() -> void:
 	var text := Color(1.0, 1.0, 1.0, minf(opacity * 2.6, 1.0))
 	var font_size := roundi(18.0 * controls_scale)
 	for i in _rects.size():
-		if (i == RESTART and not restart_offered) or (i == BUILD and not build_offered):
+		if not _is_offered(i):
 			continue
 		var rect := _rects[i]
 		var color := fill_pressed if _pad_touch[i] >= 0 else fill
-		var label_text: String = PADS[i][1]
+		var label_text: String = race_label if i == RACE else PADS[i][1]
 		var text_color := text
 		var outline_color := outline
 		var line_color := line

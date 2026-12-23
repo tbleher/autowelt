@@ -6,6 +6,8 @@ const TITLE_TIME := 2.5
 const SPLIT_TIME := 3.0
 ## Space between the minimap and the text beside it.
 const HELP_GAP := 20.0
+## Top of the race card: below the help text and the buttons.
+const CARD_TOP := 134.0
 ## Half the width that speed and vehicle name need in the bottom middle.
 const SPEED_HALF_WIDTH := 110.0
 const AHEAD_COLOR := Color(0.45, 1.0, 0.45)
@@ -21,6 +23,7 @@ var _lap_timer: LapTimer
 var _split_tween: Tween
 ## The level's race, or null.
 var _race: Race
+var _card := RaceCard.new()
 var _build := BuildMode.new()
 ## What was shown before building, to show it again afterwards.
 var _hidden_for_building: Array[CanvasItem] = []
@@ -42,10 +45,18 @@ var _speed_heights := {}
 func _ready() -> void:
 	_title.hide()
 	_show_help()
+	add_child(_card)
+	_card.show_key = not _touch.visible
+	_card.toggled.connect(func(open: bool) -> void:
+		if open:
+			_title.hide())
+	_place_card(CARD_TOP)
 	if _touch.visible:
 		_make_room_for_touch_controls()
 	if game:
-		game.level_loading.connect(func(_level_name: String) -> void: _show_title("Lädt …", false))
+		game.level_loading.connect(func(_level_name: String) -> void:
+			_card.set_race(null, car)
+			_show_title("Lädt …", false))
 		game.level_changed.connect(_on_level_changed)
 	_menu.setup(game, car)
 	_menu.update_found.connect(_show_title.bind("Neue Version im Menü", true))
@@ -110,6 +121,17 @@ func _place_speed() -> void:
 			label.offset_right = 150.0
 			label.offset_top = height.x
 			label.offset_bottom = height.y
+	# Minimap and buttons leave no room between them there.
+	_place_card(below_map + 100.0 if narrow else CARD_TOP)
+
+
+func _place_card(top: float) -> void:
+	_card.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_card.offset_left = -RaceCard.WIDTH / 2.0
+	_card.offset_right = RaceCard.WIDTH / 2.0
+	_card.offset_top = top
+	_card.offset_bottom = top
 
 
 ## Only the build mode's own buttons are shown while building.
@@ -143,8 +165,7 @@ func _on_level_changed(level: Level) -> void:
 	_race = get_tree().get_first_node_in_group(Race.GROUP) as Race if level else null
 	if _race:
 		_race.started.connect(_title.hide)
-		_race.finished.connect(func(place: int, time: float) -> void:
-			_show_title("%d. Platz%s  %s" % [place, "!" if place == 1 else "", LapTimer.format(time)], true))
+	_card.set_race(_race, car)
 
 
 func _connect_lap_timer(timer: LapTimer) -> void:
@@ -194,6 +215,9 @@ func _on_lap_finished(time: float, record: bool, one_way: bool) -> void:
 
 
 func _show_title(text: String, fade: bool) -> void:
+	# The race card is in the same place, and more important.
+	if _card.is_open():
+		return
 	if _title_tween:
 		_title_tween.kill()
 	_title.text = text
@@ -215,8 +239,9 @@ func _process(_delta: float) -> void:
 		_touch.emergency_state = car.get_emergency_state()
 	var racing := is_instance_valid(_race) and _race.is_active()
 	_lap_timer = null if racing else _choose_lap_timer()
-	var offered := racing and _race.can_restart() or _lap_timer != null and _lap_timer.can_restart()
+	var offered := _lap_timer != null and _lap_timer.can_restart()
 	_touch.restart_offered = offered
+	_touch.race_label = "" if not is_instance_valid(_race) else "Beenden" if _card.is_running() else "Rennen"
 	_again.visible = offered and not _touch.visible
 	if racing:
 		_show_race()
