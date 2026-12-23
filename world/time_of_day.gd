@@ -32,7 +32,7 @@ const KEYS: Array[Dictionary] = [
 	{"hour": 6.0, "sun": -1.0, "light": Color(1.0, 0.55, 0.4), "energy": 0.08,
 		"top": Color(0.1, 0.14, 0.32), "horizon": Color(0.85, 0.52, 0.42),
 		"ground": Color(0.12, 0.12, 0.15), "ambient": 1.3, "stars": 0.25, "bright": 0.45},
-	{"hour": 7.5, "sun": 11.0, "light": Color(1.0, 0.86, 0.68), "energy": 0.8,
+	{"hour": 7.5, "sun": 17.0, "light": Color(1.0, 0.86, 0.68), "energy": 0.8,
 		"top": Color(0.3, 0.5, 0.8), "horizon": Color(0.95, 0.85, 0.7),
 		"ground": Color(0.28, 0.3, 0.3), "ambient": 1.0, "stars": 0.0, "bright": 0.8},
 	{"hour": 9.5, "sun": 30.0, "light": Color(1.0, 0.95, 0.88), "energy": 0.95,
@@ -42,7 +42,7 @@ const KEYS: Array[Dictionary] = [
 	{"hour": 16.5, "sun": 30.0, "light": Color(1.0, 0.95, 0.88), "energy": 0.95,
 		"top": Color(0.25, 0.45, 0.75), "horizon": Color(0.72, 0.78, 0.84),
 		"ground": Color(0.3, 0.35, 0.3), "ambient": 1.0, "stars": 0.0, "bright": 0.95},
-	{"hour": 19.0, "sun": 7.0, "light": Color(1.0, 0.66, 0.42), "energy": 0.7,
+	{"hour": 19.0, "sun": 13.0, "light": Color(1.0, 0.66, 0.42), "energy": 0.7,
 		"top": Color(0.24, 0.36, 0.64), "horizon": Color(1.0, 0.66, 0.46),
 		"ground": Color(0.26, 0.26, 0.27), "ambient": 1.0, "stars": 0.0, "bright": 0.8},
 	{"hour": 20.3, "sun": -1.0, "light": Color(1.0, 0.5, 0.36), "energy": 0.08,
@@ -180,6 +180,8 @@ func _apply() -> void:
 			var stars: float = look.stars
 			_sky.sky_cover = _get_stars() if stars > 0.0 else _noon.cover
 			_sky.sky_cover_modulate = Color(1, 1, 1, stars) if stars > 0.0 else _noon.cover_modulate
+	if is_instance_valid(_level) and is_instance_valid(_sun):
+		TerrainShade.update(_level, rad_to_deg(asin(clampf(_sun.global_basis.z.y, -1.0, 1.0))))
 	brightness = get_brightness()
 	_dim_particles(brightness)
 	if is_instance_valid(_level):

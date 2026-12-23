@@ -544,6 +544,14 @@ changed, update it in the same commit.
   morning, west in the evening; at night the same light is blue moonlight from high in the other sky.
 - It works on copies of the level's environment and sky: the scene's own resources are shared with
   the next visit, which would otherwise begin at the last time chosen.
+- `TerrainShade` (`world/terrain_shade.gd`) lets the hills cast shadows while the light is lower than 35
+  degrees; without it, shadows of trees on a hill lay detached in its valley. It is an unseen copy of the
+  terrain (4 m grid, built in about 50 ms when first needed) of which only the slopes facing away from the
+  sun cast: every shadow of a hill begins at one, and the lit ground filling the shadow maps was the
+  expensive part. UHD 630, Forward+: 1.1-1.8 ms (browser's renderer: 0.8-1.0 ms), Terrain3D's own 4-6 ms, with the
+  same picture. Noon and night do without it: almost nothing would be in shade.
+- The evening sun stands at 13 degrees and the morning sun at 17: at 7 degrees two thirds of the hills'
+  drivable area were in the mountains' shadow, now a bit more than a quarter.
 - Stars are a panorama drawn once at start, shown through the sky's `sky_cover`.
 - What lights itself is dimmed by `get_brightness()`: the tunnel's daylight (`Tunnel.set_daylight`)
   and the unshaded dust, spray and landing particles, whose shared materials are tinted once.
@@ -608,7 +616,8 @@ styles (careful, keyboard, too fast, gas held, braking in bends) and counts spin
 exits per vehicle and gate. `name=value` sets a `WheelGrip` setting, to compare before changing it.
 
 `tools/lights_test.gd` checks that every vehicle has headlights and tail lights, what each setting of
-"Fahrzeuglicht" shows at night, brake lights by day, and that the ghost car gets no lights.
+"Fahrzeuglicht" shows at night, brake lights by day, that the ghost car gets no lights, and at which
+times the hills cast shadows.
 `tools/dirt_test.gd` checks that cars get dirty on dirt, keep it per vehicle, are washed in the lake
 and get dirty again in the pigs' muddy wallow.
 `tools/waterfall_test.gd` drives every vehicle behind the water in the hills and the test area

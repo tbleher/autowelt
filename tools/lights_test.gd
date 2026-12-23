@@ -1,8 +1,10 @@
 extends SceneTree
 ## Vehicle lights: every vehicle has headlights and tail lights; at night they glow and the
 ## light cone shines, as the menu's setting says; braking lights the tail lights by day;
-## the ghost car's copy has none.
+## the ghost car's copy has none. Also when the hills cast shadows (TerrainShade).
 ## $G --headless --fixed-fps 60 --path . -s tools/lights_test.gd
+
+const NOON := TimeOfDay.NOON
 
 var failed := false
 
@@ -51,6 +53,14 @@ func _run() -> void:
 				"lamps %s, beam %s" % [head.visible, beam.visible])
 	CarLights.mode = CarLights.Mode.ON
 	game.time_of_day.hour = 13.0
+
+	# The hills cast shadows only while the sun is low.
+	var world := scene.get_node("World")
+	for look: Array in [[19.0, true], [NOON, false], [7.5, true], [23.0, false]]:
+		game.time_of_day.hour = look[0]
+		var shade := world.get_node_or_null("TerrainShade") as TerrainShade
+		_check("shadows of the hills at %s" % look[0], (shade != null and shade.visible) == look[1])
+	game.time_of_day.hour = NOON
 
 	# Braking by day lights the tail lights.
 	car.linear_velocity = car.global_basis.z * 8.0
