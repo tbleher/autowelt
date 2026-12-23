@@ -599,6 +599,8 @@ changed, update it in the same commit.
 - Unpainted ground uses the autoshader: grass, or rock where it is steep.
 - In a running game Terrain3D frees its texture list; change `.tres` instead.
 - Track and road are part of the terrain (height and paint), not objects.
+- The asphalt road was laid in 1 m slabs, a washboard with steps of up to 0.2 m on slopes. `tools/smooth_road.py`
+  evened it out; run it again after changing the road. The dirt track was laid the same way and stays rough on purpose.
 - The terrain uses `world/terrain_lightweight.gdshader`, a copy of the addon's
   lightweight shader with at most 64 regions and the region map packed into
   `ivec4`s. Its uniform block must stay under 16 KB, the limit of Safari on iOS:
