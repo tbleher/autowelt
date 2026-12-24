@@ -5,7 +5,7 @@ extends SceneTree
 
 const LEVEL := 6
 const SIDES := {"elephant": -1, "giraffe": -1, "zebra": -1, "buffalo": -1, "lion": -1, "t_rex": 1, "apatosaurus": 1, "stegosaurus": 1,
-	"parasaurolophus": 1, "triceratops": 1, "velociraptor": 1}
+	"brachiosaurus": 1, "ankylosaurus": 1, "parasaurolophus": 1, "triceratops": 1, "velociraptor": 1}
 
 var car: Car
 var game: Game
@@ -41,6 +41,12 @@ func _run() -> void:
 			"zebra": await _test_shy(herd[0], true)
 			"giraffe", "parasaurolophus": await _test_shy(herd[0], false)
 			"elephant", "apatosaurus", "stegosaurus": await _test_strong(herd[0])
+			"brachiosaurus":
+				await _test_strong(herd[0])
+				await _test_legs(herd[0])
+			"ankylosaurus":
+				await _test_strong(herd[0])
+				await _test_tail(herd[0])
 			"triceratops", "velociraptor": await _test_attack(herd[0], kind == "triceratops")
 			"buffalo":
 				await _test_attack(herd[0], true)
@@ -80,6 +86,51 @@ func _test_strong(animal: Animal) -> void:
 	await _put_near(animal, 14.0)
 	await _drive_into(animal)
 	_check("a car bounces off the %s" % _kind(animal), not thrown and speed_after < 4.0, "%.1f m/s afterwards" % speed_after)
+
+
+## A car fits between its legs, lengthways and across.
+func _test_legs(animal: Animal) -> void:
+	# The other one may stand in the way.
+	for other: Animal in animal._get_herd():
+		if other != animal:
+			other.global_position += Vector3(0, 0, 60)
+	for across: bool in [false, true]:
+		animal._stand(Animal.State.GRAZE, "Idle", 60.0)
+		await _wait(0.5)
+		var middle := animal.global_position + animal.global_basis.z.normalized() * 2.0
+		var way := (animal.global_basis.x if across else animal.global_basis.z).normalized()
+		_put(middle - way * 12.0)
+		car.global_basis = Basis.looking_at(way, Vector3.UP, true)
+		car.freeze = false
+		var slowest := INF
+		for i in 60 * 3:
+			if i == 0:
+				car.linear_velocity = way * 10.0
+			await physics_frame
+			slowest = minf(slowest, car.linear_velocity.dot(way))
+			if _flat(car.global_position - middle).dot(way) > 9.0:
+				break
+		_check("a car drives through its legs %s" % ("across" if across else "lengthways"),
+				_flat(car.global_position - middle).dot(way) > 9.0 and slowest > 5.0, "slowest %.1f m/s" % slowest)
+	car.freeze = true
+
+
+## It stays where it is, turns its back to the car and hits it with its tail.
+func _test_tail(animal: Animal) -> void:
+	_put(animal.global_position + Vector3(90, 0, 0))
+	await _wait(3.0)
+	await _put_near(animal, 5.2)
+	var stood := animal.global_position
+	car.freeze = false
+	var swung := false
+	var fastest := 0.0
+	for i in 60 * 8:
+		await physics_frame
+		swung = swung or animal._player.current_animation == "Attack_Tail"
+		fastest = maxf(fastest, _flat(car.linear_velocity).length())
+	_check("the ankylosaurus hits the car with its tail", swung and fastest > 2.5, "swung %s, car %.1f m/s" % [swung, fastest])
+	_check("the ankylosaurus does not run after it", _flat(animal.global_position - stood).length() < 5.0, "%.1f m" % _flat(animal.global_position - stood).length())
+	car.freeze = true
 
 
 ## Runs after a car that drives slowly past, and charges into it or not.

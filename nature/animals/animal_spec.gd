@@ -11,6 +11,8 @@ enum Reaction {
 	CHASE,
 	## Attacks a car that comes too close.
 	CHARGE,
+	## Stands its ground, turns its back to a car that comes too close and swings its tail.
+	GUARD,
 }
 
 @export var model: PackedScene
@@ -26,6 +28,8 @@ enum Reaction {
 ## Whether it grazes between walks. Otherwise it stands and looks around, for less
 ## time, so that it wanders more.
 @export var grazes := true
+## Seen from this far away; more for the giants.
+@export_range(50, 600, 10, "suffix:m") var visible_distance := 260.0
 ## Lives in the water and only comes onto the low shore, such as crocodiles.
 @export var swims := false
 ## How deep its feet are below the surface when it swims.
@@ -51,9 +55,15 @@ enum Reaction {
 @export_range(0.2, 5, 0.05, "suffix:m") var body_radius := 0.45
 ## Length of its trunk, for animals much longer than wide: cars bounce off all along it.
 @export_range(0, 12, 0.5, "suffix:m") var body_length := 0.0
+## Where the middle of that trunk is, in front of the model's origin.
+@export_range(-3, 3, 0.1, "suffix:m") var body_middle := 0.0
+## For giants that cars can drive under: only the feet touch the car, each this thick. 0 = the whole trunk.
+@export_range(0, 2, 0.05, "suffix:m") var leg_radius := 0.0
+## How far its tail reaches behind the origin when it guards itself.
+@export_range(0, 10, 0.1, "suffix:m") var tail_reach := 0.0
 ## How long it charges before it gives up.
 @export_range(2, 60, 1, "suffix:s") var charge_time := 8.0
-## Speed that its charge gives the car, away from it.
+## Speed that its charge or its tail gives the car, away from it.
 @export_range(0, 10, 0.1, "suffix:m/s") var charge_push := 1.6
 ## It first comes up beside the car, this far away, and attacks from there, so that it does
 ## not run into the camera behind the car. 0 = straight at the car.

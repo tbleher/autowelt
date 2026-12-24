@@ -9,11 +9,10 @@ signal startled(animal: Animal)
 
 const GROUP := &"animals"
 
-enum State { GRAZE, WALK, WATCH, FLEE, CHASE, CHARGE, THROWN, LIE_DOWN, SLEEP, GET_UP }
+enum State { GRAZE, WALK, WATCH, FLEE, CHASE, CHARGE, THROWN, LIE_DOWN, SLEEP, GET_UP, GUARD }
 
 ## Further away than this the animals stand still, to save time.
 const ACTIVE_DISTANCE := 130.0
-const VISIBLE_DISTANCE := 260.0
 ## Further away than this they move only every third physics step, to save time.
 const DETAILED_DISTANCE := 45.0
 const FAR_STEPS := 3
@@ -41,6 +40,11 @@ const RESTLESS_TIME := 20.0
 ## How much faster it gets up than it lies down: by itself, and in fright.
 const GET_UP_SPEED := 1.3
 const JUMP_UP_SPEED := 3.5
+## When in "Attack_Tail" the tail hits, in seconds, and the pause between two blows.
+const TAIL_HIT_TIME := 0.5
+const TAIL_PAUSE := 1.6
+## How fast giants turn, in radians per second.
+const GIANT_TURN_SPEED := 0.4
 
 var spec: AnimalSpec
 var terrain: Terrain3D
@@ -79,6 +83,11 @@ var _restless := 0.0
 var _flee_when_up := false
 ## False until the first step, when it is known whether the level begins at night.
 var _settled := false
+## Time until the tail that is swinging hits; below 0 it does not swing.
+var _tail_hit := -1.0
+## Only for giants with `leg_radius`: the bones of their feet.
+var _skeleton: Skeleton3D
+var _feet: PackedInt32Array = []
 
 
 func _ready() -> void:
@@ -155,6 +164,10 @@ func _physics_process(delta: float) -> void:
 		if _next_call <= 0.0:
 			_next_call = spec.excited_pause * randf_range(0.5, 1.5)
 			call_out()
+	if _tail_hit >= 0.0:
+		_tail_hit -= delta
+		if _tail_hit < 0.0:
+			_hit_with_tail()
 	_touch_car()
 
 
@@ -282,6 +295,10 @@ func _decide() -> void:
 				_start_walking(home)
 			return
 
+	if spec.reaction == AnimalSpec.Reaction.GUARD and distance < spec.reaction_distance * (1.3 if state == State.GUARD else 1.0):
+		_guard(to_car, distance)
+		return
+
 	if distance < noticed and _cooldown <= 0.0:
 		match spec.reaction:
 			AnimalSpec.Reaction.FLEE:
@@ -296,16 +313,17 @@ func _decide() -> void:
 					_run(State.CHARGE, spec.charge_time)
 					return
 			AnimalSpec.Reaction.CALM:
-				if distance < 6.0 and car_speed > 0.5:
+				if distance < 6.0 and car_speed > 0.5 and not _is_giant():
 					_start_walking(global_position - to_car.normalized() * 8.0)
 					_wanted_speed = spec.walk_speed * 1.6
 					return
 	# Shy animals look up before the car is close enough to frighten them.
-	if distance < noticed * (1.0 if spec.reaction == AnimalSpec.Reaction.CALM else 1.5) and state != State.WALK:
+	if distance < noticed * (1.0 if spec.reaction == AnimalSpec.Reaction.CALM else 1.5) and (state != State.WALK or _is_giant()):
 		if state != State.WATCH:
 			_stand(State.WATCH, "Idle", randf_range(2.0, 5.0))
 		_time_left = maxf(_time_left, 1.0)
-		_wanted_heading = atan2(to_car.x, to_car.z)
+		# Giants stand still, or their legs would sweep away a car that drives under them.
+		_wanted_heading = _heading if _is_giant() else atan2(to_car.x, to_car.z)
 		return
 
 	if state == State.WALK and _flat(_goal - global_position).length() < 1.5:
@@ -319,6 +337,39 @@ func _decide() -> void:
 		else:
 			var angle := randf() * TAU
 			_start_walking(home + Vector3(cos(angle), 0, sin(angle)) * roam_radius * sqrt(randf()))
+
+
+## The back to the car, and a blow with the tail when the car is within reach.
+func _guard(to_car: Vector3, distance: float) -> void:
+	if state != State.GUARD:
+		_stand(State.GUARD, "Idle", 1.0)
+	_time_left = 1.0
+	_wanted_heading = atan2(-to_car.x, -to_car.z)
+	var aimed := absf(wrapf(_wanted_heading - _heading, -PI, PI)) < 0.5
+	if _cooldown <= 0.0 and aimed and distance < spec.tail_reach + CAR_HALF.y + 1.0:
+		_cooldown = TAIL_PAUSE
+		_tail_hit = TAIL_HIT_TIME
+		_player.stop(true)
+		_play("Attack_Tail", 1.0)
+	elif _cooldown <= TAIL_PAUSE - 1.3:
+		_play("Idle", 1.0)
+
+
+func _hit_with_tail() -> void:
+	var back := -Vector3(sin(_heading), 0.0, cos(_heading))
+	var to_car := _flat(_car.global_position - global_position)
+	if state != State.GUARD or to_car.length() > spec.tail_reach + CAR_HALF.y or back.dot(to_car.normalized()) < 0.5:
+		return
+	# Away and to the side to which the tail swings.
+	var aside := back.cross(Vector3.UP)
+	_car.sleeping = false
+	_car.apply_central_impulse((to_car.normalized() + aside * 0.5).normalized() * _car.mass * spec.charge_push)
+	call_out()
+
+
+## Whether cars can drive under it.
+func _is_giant() -> bool:
+	return spec.leg_radius > 0.0
 
 
 func _is_down() -> bool:
@@ -456,7 +507,7 @@ func _run(new_state: State, time: float) -> void:
 
 ## Turns towards the goal, around trees, water and steep slopes.
 func _choose_way() -> void:
-	if state in [State.GRAZE, State.WATCH] or _is_down():
+	if state in [State.GRAZE, State.WATCH, State.GUARD] or _is_down():
 		return
 	var way := _flat(_goal - global_position)
 	if state == State.FLEE:
@@ -472,7 +523,7 @@ func _choose_way() -> void:
 			way = way * 0.6 + aside.normalized()
 	for other in _get_herd():
 		var gap := _flat(global_position - other.global_position)
-		if other != self and gap.length() < maxf(2.0, spec.body_radius * 2.5):
+		if other != self and gap.length() < maxf(2.0, spec.body_radius * 2.5 + (spec.body_length if _is_giant() else 0.0)):
 			way += gap.normalized() * 0.5 * maxf(way.length(), 1.0)
 	if way.length() < 0.1:
 		return
@@ -488,7 +539,7 @@ func _choose_way() -> void:
 
 func _is_free(heading: float) -> bool:
 	var direction := Vector3(sin(heading), 0.0, cos(heading))
-	var reach := 3.0 + _speed * 0.5 + spec.body_length / 2.0
+	var reach := 3.0 + _speed * 0.5 + spec.body_length / 2.0 + spec.body_middle
 	var height := global_position.y
 	for distance: float in [reach * 0.5, reach]:
 		var ground := _find_ground(global_position + direction * distance)
@@ -509,7 +560,7 @@ func _is_free(heading: float) -> bool:
 
 func _move(delta: float) -> void:
 	var turning := wrapf(_wanted_heading - _heading, -PI, PI)
-	var turn_speed := 2.0 if _speed < 3.0 else 4.5
+	var turn_speed := GIANT_TURN_SPEED if _is_giant() else 2.0 if _speed < 3.0 else 4.5
 	_heading += clampf(turning, -turn_speed * delta, turn_speed * delta)
 	# Slow down for sharp turns.
 	var wanted := 0.0 if _blocked else _wanted_speed * clampf(1.3 - absf(turning) * 0.6, 0.25, 1.0)
@@ -545,13 +596,23 @@ func _update_pose(weight: float) -> void:
 
 
 func _touch_car() -> void:
-	# The place along its body that is nearest to the car.
-	var forward := Vector3(sin(_heading), 0.0, cos(_heading))
-	var along := forward * clampf((_car.global_position - global_position).dot(forward), -spec.body_length / 2.0, spec.body_length / 2.0)
+	if _feet.is_empty():
+		# The place along its body that is nearest to the car.
+		var forward := Vector3(sin(_heading), 0.0, cos(_heading))
+		_touch_car_at(forward * clampf((_car.global_position - global_position).dot(forward),
+			spec.body_middle - spec.body_length / 2.0, spec.body_middle + spec.body_length / 2.0), spec.body_radius)
+		return
+	for foot in _feet:
+		var place := _skeleton.global_transform * _skeleton.get_bone_global_pose(foot).origin
+		_touch_car_at(_flat(place - global_position), spec.leg_radius)
+
+
+## The car against the part of the body that is `along` from its origin.
+func _touch_car_at(along: Vector3, radius: float) -> void:
 	var local := _car.to_local(global_position + along)
 	if absf(local.y) > 2.0:
 		return
-	var half := CAR_HALF + Vector2.ONE * spec.body_radius
+	var half := CAR_HALF + Vector2.ONE * radius
 	if absf(local.x) > half.x or absf(local.z) > half.y:
 		return
 	var car_velocity := _car.linear_velocity
@@ -703,20 +764,26 @@ func _show_model() -> void:
 	_player = model.find_children("*", "AnimationPlayer", true, false)[0]
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for animation in _player.get_animation_list():
-		if animation not in ["Attack_Headbutt", "Idle_HitReact_Left"]:
+		if animation not in ["Attack_Headbutt", "Attack_Tail", "Idle_HitReact_Left"]:
 			_player.get_animation(animation).loop_mode = Animation.LOOP_LINEAR
 	if spec.extra:
 		add_child(spec.extra.instantiate())
 	if spec.sleep:
 		_player.add_animation_library(&"sleep", spec.sleep)
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		mesh.visibility_range_end = VISIBLE_DISTANCE
+		mesh.visibility_range_end = spec.visible_distance
 		for i in mesh.mesh.get_surface_count() if spec.fade_near > 0.0 else 0:
 			var material := mesh.mesh.surface_get_material(i) as BaseMaterial3D
 			material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 			material.distance_fade_min_distance = spec.fade_near * 0.6
 			material.distance_fade_max_distance = spec.fade_near
+	ScreenColors.apply(model)
 	SoftSkin.register(model)
+	if spec.leg_radius > 0.0:
+		_skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
+		for bone in _skeleton.get_bone_count():
+			if _skeleton.get_bone_name(bone).ends_with("Foot"):
+				_feet.append(bone)
 	_body = _measure_body(model)
 
 

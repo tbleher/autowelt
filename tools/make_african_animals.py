@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepares Polyfork's African animals (CC BY 4.0, https://polyfork.dev), which all have the same bones.
+"""Prepares Polyfork's African animals and dinosaurs (CC BY 4.0, https://polyfork.dev), which have the same names of bones.
 
     python3 -I tools/make_african_animals.py <folder with elephant.glb, giraffe.glb, ...>    then --import
 
@@ -18,9 +18,18 @@ import sys
 import numpy as np
 
 TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../nature/animals/models")
+# Bones, nest and geyser of the same kit (https://polyfork.dev/kit/prehistoric-valley-8638dc), here with these names.
+RELICS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../world/savanna/relics")
+RELIC_NAMES = ["nest", "hatching_egg", "ribcage", "skull", "geyser"]
+# The savanna's sun bleaches light browns: the kit's colours get this much darker and more saturated.
+DARKER = 0.55
+STRONGER = 1.45
+# Clear height under the spine of the ribcage, unscaled; the scene makes it 4 times as big.
+SPINE_HEIGHT = 1.0
+DEEPENED = ["brachiosaurus", "ankylosaurus"]
 
 # New animations: length in seconds, then per bone its turns in degrees around the animal's
-# left-right axis (positive = nose down, trunk towards the mouth) at evenly spread times.
+# left-right axis (positive = nose down, trunk towards the mouth) at evenly spread times. "Tail:y" turns to the side.
 NEW = {
     "zebra": {"Eating": (3.0, {"Chest": [8, 8], "LeftFrontUpLeg": [-8, -8], "RightFrontUpLeg": [-8, -8],
                                  "Neck": [75, 72, 76, 73, 75], "Head": [-20, -20], "Jaw": [0, 9, 0, 9, 0, 9, 0, 9, 0]})},
@@ -30,13 +39,17 @@ NEW = {
     "lion": {"Attack_Headbutt": (1.0, {"Chest": [0, -16, 6, 0, 0], "Neck": [0, -18, 22, 6, 0], "Head": [0, -10, 0, 0, 0],
                                        "Jaw": [0, 34, 30, 4, 0]})},
     "crocodile": {"Attack_Headbutt": (0.9, {"Neck": [0, -14, 4, 0, 0], "Head": [0, -18, 6, 0, 0], "Jaw": [0, 42, 0, 0, 0]})},
+    "brachiosaurus": {"Eating": (6.0, {"Neck2": [0, 6, 8, 6, 0], "Neck4": [0, 8, 12, 9, 0], "Neck6": [0, 8, 12, 9, 0],
+                                         "Head": [0, 8, 4, 10, 0], "Jaw": [0, 0, 12, 2, 12, 2, 12, 0, 0]})},
+    "ankylosaurus": {"Eating": (4.0, {"Neck": [22, 20, 23, 21, 22], "Head": [22, 24, 22], "Jaw": [0, 10, 0, 10, 0, 10, 0, 10, 0]}),
+                     "Attack_Tail": (1.3, {"Spine:y": [0, 6, -8, 0, 0], "Tail:y": [0, 48, -55, -12, 0], "TailTip:y": [0, 32, -48, -10, 0]})},
     "buffalo": {"Eating": (3.5, {"Chest": [6, 6], "LeftFrontUpLeg": [-6, -6], "RightFrontUpLeg": [-6, -6],
                                    "Neck": [52, 50, 53, 51, 52], "Head": [-12, -12], "Jaw": [0, 8, 0, 8, 0, 8, 0, 8, 0]}),
                 "Attack_Headbutt": (1.0, {"Chest": [0, 6, -8, 0, 0], "Neck": [0, 30, -20, -4, 0], "Head": [0, 16, -22, -4, 0]})},
 }
 
 # How much further the upper legs swing in the gallop, as the animals run faster here than their steps are long.
-WIDER = {"zebra": 1.5, "giraffe": 1.5, "lion": 1.5, "buffalo": 2.0}
+WIDER = {"zebra": 1.5, "giraffe": 1.5, "lion": 1.5, "buffalo": 2.0, "ankylosaurus": 1.5}
 # The same for the walk.
 WIDER_WALK = {"buffalo": 1.7}
 
@@ -106,6 +119,10 @@ class Model:
 def turn_x(degrees):
     half = np.radians(np.asarray(degrees, float)) / 2
     return np.stack([np.sin(half), np.zeros_like(half), np.zeros_like(half), np.cos(half)], -1)
+
+
+def turn_y(degrees):
+    return turn_x(degrees)[..., [1, 0, 2, 3]]
 
 
 def times(a, b):
@@ -188,6 +205,64 @@ def make_african(model, attributes):
         model.moved[attributes[name]] = model.write(values.astype("<f4"), accessors[attributes[name]], {"target": 34962})
 
 
+def deepen(colors):
+    """Darker and stronger, and as screen colours, which look the same in both renderers (see nature/screen_colors.gd)."""
+    grey = colors @ np.array([0.2126, 0.7152, 0.0722])
+    linear = np.clip(grey[:, None] + (colors - grey[:, None]) * STRONGER, 0.004, 1) * DARKER
+    return np.where(linear <= 0.0031308, linear * 12.92, 1.055 * linear ** (1 / 2.4) - 0.055).astype("<f4")
+
+
+def mark_material(gltf):
+    for material in gltf["materials"]:
+        material["name"] = "ScreenColors"
+
+
+def lift_ribs(corners, indices):
+    """The spine ran down to the ground at both ends and blocked the way: raises those parts, with
+    their ribs, until its underside is SPINE_HEIGHT above the ground everywhere."""
+    middle = corners[np.abs(corners[:, 0]) < 0.1]
+    ends = np.linspace(corners[:, 2].min(), corners[:, 2].max(), 15)
+    centers = (ends[1:] + ends[:-1]) / 2
+    low = [middle[np.abs(middle[:, 2] - z) < 0.2][:, 1].min() for z in centers]
+    lifted = corners.copy()
+    lifted[:, 1] += np.interp(corners[:, 2], centers, np.maximum(0, SPINE_HEIGHT - np.array(low)))
+    faces = lifted[indices.reshape(-1, 3)]
+    normals = np.zeros_like(lifted)
+    np.add.at(normals, indices.reshape(-1), np.repeat(np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0]), 3, axis=0))
+    normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-9)
+    return lifted.astype("<f4"), normals.astype("<f4")
+
+
+def convert_relic(name, path):
+    """Changes the colours, and the shape of the ribs, in place."""
+    model = Model(path)
+    data = bytearray(open(path, "rb").read())
+    begin = len(data) - len(model.old)
+    for mesh in model.gltf["meshes"]:
+        for primitive in mesh["primitives"]:
+            attributes = primitive["attributes"]
+            changed = {"COLOR_0": deepen(model.read(attributes["COLOR_0"]))}
+            if name == "ribcage":
+                changed["POSITION"], changed["NORMAL"] = lift_ribs(model.read(attributes["POSITION"]), model.read(primitive["indices"]))
+            for attribute, values in changed.items():
+                accessor = model.gltf["accessors"][attributes[attribute]]
+                view = model.gltf["bufferViews"][accessor["bufferView"]]
+                assert accessor["componentType"] == 5126 and accessor["type"] == "VEC3" and view.get("byteStride", 12) == 12
+                at = begin + view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+                raw = values.tobytes()
+                data[at:at + len(raw)] = raw
+                if "min" in accessor:
+                    accessor.update(min=values.min(axis=0).tolist(), max=values.max(axis=0).tolist())
+    mark_material(model.gltf)
+    text = json.dumps(model.gltf, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    rest = data[begin - 8:]
+    data = struct.pack("<4sII", b"glTF", 2, 20 + len(text) + len(rest)) + struct.pack("<I4s", len(text), b"JSON") + text + rest
+    with open(os.path.join(RELICS, name + ".glb"), "wb") as file:
+        file.write(data)
+    print("%-13s %4d kB" % (name, len(data) // 1024))
+
+
 def convert(name, path):
     model = Model(path)
     gltf = model.gltf
@@ -195,6 +270,10 @@ def convert(name, path):
         for primitive in mesh["primitives"]:
             if name == "buffalo":
                 make_african(model, primitive["attributes"])
+            if name in DEEPENED:
+                mark_material(gltf)
+                index = primitive["attributes"]["COLOR_0"]
+                model.moved[index] = model.write(deepen(model.read(index)), gltf["accessors"][index], {"target": 34962})
             primitive["attributes"] = {k: model.keep(v) for k, v in primitive["attributes"].items()}
             if "indices" in primitive:
                 primitive["indices"] = model.keep(primitive["indices"])
@@ -230,13 +309,14 @@ def convert(name, path):
         clock = model.write(np.linspace(0, length, count, dtype="<f4").reshape(-1, 1), {"componentType": 5126, "type": "SCALAR", "min": 0})
         channels, samplers = [], []
         for bone, values in turns.items():
+            bone, _, axis = bone.partition(":")
             node = model.bones[bone]
             # On top of how "Idle" begins, so that the change between them is small.
             start = np.array([0.0, 0, 0, 1])
             for channel in idle["channels"]:
                 if channel["target"] == {"node": node, "path": "rotation"}:
                     start = original.read(idle["samplers"][channel["sampler"]]["output"])[0].astype(float)
-            keys = times(turn_x(smooth(values, count)), start).astype("<f4")
+            keys = times((turn_y if axis else turn_x)(smooth(values, count)), start).astype("<f4")
             samplers.append({"input": clock, "output": model.write(keys, {"componentType": 5126, "type": "VEC4"}), "interpolation": "LINEAR"})
             channels.append({"sampler": len(samplers) - 1, "target": {"node": node, "path": "rotation"}})
         animations.append({"name": title, "channels": channels, "samplers": samplers})
@@ -264,3 +344,7 @@ if __name__ == "__main__":
         source = os.path.join(sys.argv[1], animal + ".glb")
         if os.path.exists(source):
             convert(animal, source)
+    for relic in RELIC_NAMES:
+        source = os.path.join(sys.argv[1], relic + ".glb")
+        if os.path.exists(source):
+            convert_relic(relic, source)

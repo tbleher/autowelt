@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AnimalSpec" format=3]
+
+[ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://nature/animals/models/brachiosaurus.glb" id="2"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/cow_4.ogg" id="s0"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+model_scale = 1.6
+reaction = 1
+reaction_distance = 18.0
+walk_speed = 0.9
+run_speed = 2.0
+visible_distance = 450.0
+fearless = true
+body_radius = 2.0
+body_length = 6.0
+body_middle = 2.0
+leg_radius = 0.3
+fade_near = 3.0
+walk_stride = 0.46
+run_stride = 1.04
+voice_pitch = 0.42
+voice_volume_db = 9.0
+calm_pause = 40.0
+calls = Array[AudioStream]([ExtResource("s0")])
+display_name = "Brachiosaurus"
+hint = "Sein Kopf ragt am Fluss über alle Bäume"
+fact = "Er war so hoch wie ein Haus mit vier Stockwerken und fraß nur Pflanzen."

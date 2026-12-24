@@ -420,6 +420,10 @@ changed, update it in the same commit.
   zebras and Parasaurolophus flee, Velociraptors chase, lions, Triceratops and T. rex charge. The big ones are `fearless`;
   The six African buffalos south of the waterhole are Polyfork's Asian water buffalo, recoloured and with new horns: they watch
   cars, charge those that come too close, and sleep at night, so something in the west stands up to cars by day.
+  Brachiosaurus and Ankylosaurus come from Polyfork's "Prehistoric Valley" (same tool, which also deepens the kit's pale
+  colours and stores them as screen colours, or they were far too dark in browsers: `nature/screen_colors.gd`). The Brachiosaurus is 19 m tall and seen from across the river (`visible_distance`). Cars drive between its legs: with
+  `leg_radius` only its feet touch them, and such giants stand still while a car is near, as turning swept the car away.
+  The Ankylosaurus never runs after anyone (`GUARD`): it turns its back to a car within 11 m and hits it with its tail (5 m/s).
   Crocodiles (`swims`) live in the river away from ferry and bridge, come 1 m above the water at most and snap at cars there.
   `body_length` lets cars bounce off along the whole trunk. Lions sleep by day (`sleeps_by_day`). Herds graze at least 8 m
   beside the tracks, so that nobody blocks them. No free lion was found, so lions have the bear's voice;
@@ -548,6 +552,10 @@ changed, update it in the same commit.
 - `GrassField` makes patches of tall grass at start, drawn up to 110 m away.
 - `Volcano`: a lake of lava that sends cars back to the road (`Car.rescue_from`), smoke, and every 1-2 minutes an
   eruption with glowing stones and a rumble (`tools/savanna/make_rumble.py`). It is only for show.
+- `relics/`: a nest with a hatching egg beside the Parasaurolophus, a ribcage to drive through and a skull beside the dinosaurs' track,
+  and three geysers beside the road to the volcano. `Relic` makes models solid on the trees' layer, so animals walk around them.
+  The ribcage's spine ran into the ground at both ends; the tool raised it. `Geyser` erupts every 18-40 s, only for show, with
+  CPU particles, which also work in Firefox on Mali phones. Close by, all three at once: 2 ms GPU on the UHD 630.
 - The red earth was made greyer in its texture (`GREYER` in `pack_textures.py`), as the user wished.
 - Its own `terrain_assets.tres` keeps the hills' order, so grip, sound and dirt need no new ground types:
   grass is withered grass, dirt red earth, gravel volcanic ash, forest jungle floor, cobblestone cracked mud, asphalt
@@ -786,6 +794,7 @@ flap and rescues the car on the way. `-- 1 2 3 4` tests only those vehicles, to 
 the one in the Dino-Savanne.
 `tools/savanna_animals_test.gd` tests each kind in the Dino-Savanne: who flees, chases, charges, sleeps, and whom a car
 cannot move. `-- lion zebra night` tests only those, to run parts at once. `drive_test.gd` removes these animals.
+`tools/relics_test.gd` drives every vehicle through the ribcage and checks that the other relics are solid and the geysers erupt.
 `tools/t_rex_test.gd` tests the T. rex: whom it catches, who gets away, and that cars bounce off.
 
 `$G --headless --fixed-fps 60 --path . -s tools/tunnel_test.gd` drives every vehicle through

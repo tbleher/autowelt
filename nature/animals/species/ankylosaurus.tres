@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="AnimalSpec" format=3]
+
+[ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://nature/animals/models/ankylosaurus.glb" id="2"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/cow_2.ogg" id="s0"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/cow_7.ogg" id="s1"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+model_scale = 1.3
+reaction = 4
+reaction_distance = 11.0
+walk_speed = 0.9
+run_speed = 4.0
+fearless = true
+body_radius = 1.1
+body_length = 2.4
+body_middle = 0.3
+tail_reach = 3.4
+charge_push = 5.0
+fade_near = 3.0
+walk_stride = 0.64
+run_stride = 2.33
+voice_pitch = 0.55
+voice_volume_db = 6.0
+calm_pause = 40.0
+calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1")])
+display_name = "Ankylosaurus"
+hint = "Lebt zwischen den Felsen, wo keine Straße hinführt"
+fact = "Mit der Keule am Schwanz konnte er sich sogar gegen einen T. rex wehren."
