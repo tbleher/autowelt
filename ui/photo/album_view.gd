@@ -220,9 +220,15 @@ func _draw_silhouette(spec: AnimalSpec) -> Image:
 	var box := AABB()
 	var first := true
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		var part := mesh.global_transform * mesh.bake_mesh_from_current_skeleton_pose().get_aabb()
+		# Some parts are only fastened to a bone, such as the stag's antlers.
+		var posed: Mesh = mesh.bake_mesh_from_current_skeleton_pose() if mesh.skin else null
+		var part := mesh.global_transform * (posed if posed else mesh.mesh).get_aabb()
 		box = part if first else box.merge(part)
 		first = false
+	if SoftSkin.broken:
+		SoftSkin.convert_model(model)
+		for soft: SoftSkin in model.find_children("*", "SoftSkin", true, false):
+			soft.show_only(SHADOW)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = maxf(box.size.y, box.size.x * view.size.y / view.size.x) * 1.05

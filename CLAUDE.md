@@ -442,6 +442,14 @@ changed, update it in the same commit.
 - Animals further than 130 m from the car are paused; beyond 45 m they move only every
   third physics step. They were more than half of the physics time.
 
+- `SoftSkin` draws animated models where Godot's own way fails: Firefox on phones with Mali graphics chips
+  refuses transform feedback (godotengine/godot#126259, Mozilla bug 1372149), so every mesh with bones was invisible
+  there; of the stag only the antlers showed. `web_head.html` checks each such program at its first use and tells the
+  game; then a vertex shader moves the vertices and the script hands it the bones (29 us per animal and update on
+  the desktop). "Geräteinfo" says "Bewegte Modelle: in Ordnung" or "Ersatz". New animated models must call
+  `SoftSkin.register`; it knows plain colours, vertex colours, glow and near fading, but no textures. GPU particles
+  (dust, spray, smoke) use transform feedback too and have no replacement yet.
+
 ### Photo safari (`ui/photo/`, concept in `docs/photo_safari.md`)
 - Players photograph the animals of the hills and the Dino-Savanne for the "Tieralbum" in the menu. Nothing
   explains it: `PhotoMode` looks five times a second for an animal that is near, in view and not hidden, and
@@ -756,6 +764,9 @@ each kind wakes when the car comes close and lies down again, and that all are u
 `$G --headless --fixed-fps 60 --path . -s tools/photo_test.gd -- hills` (or `savanna`) tests the photo safari: when
 the camera is offered, viewfinder, card, album, and that every kind can be photographed. Add `offer`, `kinds` or
 `album` to run parts at once; `pictures=<folder>` without `--headless` saves what it shows.
+
+`tools/soft_skin_test.gd` compares `SoftSkin` with Godot's own skinning for every kind of animal (needs the real GPU, see below).
+To see the failure in desktop Chrome, replace `beginTransformFeedback` before the page loads so that `getError` returns 0x502 and nothing is drawn until the end.
 
 `tools/savanna_test.gd` tries to leave the Dino-Savanne over its cliffs and to jump the river. `drive_test.gd -- savanna`
 (over the bridge, 98 s), `dinos` (58 s) and `volcano` (up to the rim, 114 s) drive its tracks.

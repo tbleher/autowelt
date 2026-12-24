@@ -306,6 +306,16 @@ func _test_album() -> void:
 	_check("the secret page is there only with a secret photo", secret == PhotoAlbum.has("purple_cow"))
 	if DisplayServer.get_name() != "headless":
 		_check("silhouettes are drawn", AlbumView._silhouettes.has(lost))
+		var drawer := AlbumView.new()
+		drawer.setup(_game, _game.get_level_path())
+		menu.add_child(drawer)
+		await create_timer(0.5).timeout
+		var missing: PackedStringArray = []
+		for kind: String in _page() + PhotoAlbum.SECRET:
+			if await drawer._draw_silhouette(PhotoAlbum.get_spec(kind)) == null:
+				missing.append(kind)
+		_check("every kind has a silhouette %s" % ", ".join(missing), missing.is_empty())
+		drawer.queue_free()
 	await _picture("album")
 	# A full page has a golden frame.
 	for kind: String in _page():

@@ -109,6 +109,41 @@ window.autowelt = (function () {
 		nextFrame = (nextFrame + 1) % FRAMES_KEPT;
 	});
 
+	// Godot moves the vertices of animated models with "transform feedback". Firefox on phones
+	// with Mali graphics chips refuses that, and the models stay invisible. So each of the
+	// game's programs that uses it is checked the first time (asking for errors is slow), and
+	// the game told if it fails; see soft_skin.gd.
+	let skinning = 'noch nicht geprüft';
+	let skinningFailed = null;
+	const unchecked = new Map();
+	if (window.WebGL2RenderingContext) {
+		const gl2 = WebGL2RenderingContext.prototype;
+		const setVaryings = gl2.transformFeedbackVaryings;
+		gl2.transformFeedbackVaryings = function (program, names, mode) {
+			unchecked.set(program, names.includes('out_vertex'));
+			return setVaryings.call(this, program, names, mode);
+		};
+		const begin = gl2.beginTransformFeedback;
+		gl2.beginTransformFeedback = function (mode) {
+			const program = unchecked.size ? this.getParameter(this.CURRENT_PROGRAM) : null;
+			if (!unchecked.has(program)) return begin.call(this, mode);
+			const moves = unchecked.get(program);
+			unchecked.delete(program);
+			for (let i = 0; i < 16 && this.getError(); i++) { /* older errors */ }
+			begin.call(this, mode);
+			const error = this.getError();
+			if (!moves) return;
+			if (error && skinning !== 'Ersatz') {
+				skinning = 'Ersatz';
+				note('Transform Feedback: Fehler ' + error);
+				// Not while the game is drawing.
+				if (skinningFailed) setTimeout(skinningFailed);
+			} else if (!error && skinning !== 'Ersatz') {
+				skinning = 'in Ordnung';
+			}
+		};
+	}
+
 	function info() {
 		const lines = [];
 		const add = (name, value) => { if (value !== undefined && value !== null && value !== '') lines.push(name + ': ' + value); };
@@ -138,6 +173,7 @@ window.autowelt = (function () {
 			add('Uniform-Block', gl.getParameter(gl.MAX_UNIFORM_BLOCK_SIZE) / 1024 + ' KB');
 			add('Texturformate', (gl.getSupportedExtensions() || []).filter((e) => /compress/.test(e))
 				.map((e) => e.replace(/^(WEBGL|EXT|WEBKIT_WEBGL)_(compressed_texture|texture_compression)_/, '')).join(', '));
+			add('Bewegte Modelle', skinning);
 			add('WebGL-Kontext', gl.isContextLost() ? 'verloren' : 'in Ordnung');
 		}
 		add('Letzte Sitzung abgebrochen', lastEnd || 'nein');
@@ -194,6 +230,11 @@ window.autowelt = (function () {
 	return {
 		info,
 		askText,
+		// Calls back if animated models cannot be drawn in Godot's own way.
+		whenSkinningFails(failed) {
+			skinningFailed = () => failed();
+			if (skinning === 'Ersatz') setTimeout(skinningFailed);
+		},
 		// Where error reports go.
 		origin: location.origin,
 		// Only frames of driving count, not those in the menu.

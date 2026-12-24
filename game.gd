@@ -56,6 +56,7 @@ func _ready() -> void:
 	# Not DisplayServer.is_touchscreen_available(): it is also true while the mouse is turned
 	# into touches (touch controls, build mode), even on a desktop.
 	if OS.has_feature("web"):
+		SoftSkin.watch_page(get_tree())
 		var window: JavaScriptObject = JavaScriptBridge.get_interface("window")
 		_finger_screen = window.matchMedia("(pointer: coarse)").matches == true
 	else:

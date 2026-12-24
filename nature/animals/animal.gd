@@ -716,6 +716,7 @@ func _show_model() -> void:
 			material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 			material.distance_fade_min_distance = spec.fade_near * 0.6
 			material.distance_fade_max_distance = spec.fade_near
+	SoftSkin.register(model)
 	_body = _measure_body(model)
 
 
