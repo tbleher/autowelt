@@ -1,7 +1,7 @@
 class_name CarDirt
 extends Node
 ## Vehicles get dirty on soft ground and in muddy water, and clean again in water, under a
-## Waterfall or in a CarWash. The dirt is drawn over the model (dirt.gdshader) and takes on the colour of the ground driven through.
+## Waterfall, beside an erupting Geyser or in a CarWash. The dirt is drawn over the model (dirt.gdshader) and takes on the colour of the ground driven through.
 ## Each vehicle keeps its own dirt while another one is driven.
 
 ## Group of everything that washes cars standing in it. Its nodes have a `wash_rate` (dirt per

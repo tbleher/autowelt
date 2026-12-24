@@ -10,6 +10,10 @@ extends Relic
 ## Height of the vent above the node.
 @export_range(0, 5, 0.1, "suffix:m") var vent := 1.1
 @export var sound: AudioStream
+## Dirt washed off per second from a car standing right beside it while it erupts (see CarDirt).
+@export_range(0, 2, 0.01, "suffix:1/s") var wash_rate := 0.08
+## Cars whose middle is this close get the full shower; it ends 2 m further out.
+@export_range(0, 15, 0.5, "suffix:m") var wash_radius := 5.0
 
 const GRAVITY := 9.8
 
@@ -22,6 +26,7 @@ var _left := 0.0
 
 func _ready() -> void:
 	super()
+	add_to_group(CarDirt.WASHERS)
 	_next = randf_range(3.0, pause.y)
 	var speed := sqrt(2.0 * GRAVITY * height)
 	_water = _make_particles(110, 2.0 * speed / GRAVITY, 1.7, Color(0.9, 0.97, 1.0, 0.95))
@@ -54,6 +59,14 @@ func _process(delta: float) -> void:
 	_next -= delta
 	if _next <= 0.0:
 		erupt()
+
+
+## How much of a car with its middle at this place stands in the falling water, 0 to 1.
+func shower(place: Vector3) -> float:
+	if _left <= 0.0 or absf(place.y - global_position.y) > height:
+		return 0.0
+	var away := Vector2(place.x - global_position.x, place.z - global_position.z).length()
+	return clampf((wash_radius + 2.0 - away) / 2.0, 0.0, 1.0)
 
 
 func erupt() -> void:

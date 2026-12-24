@@ -35,6 +35,7 @@ func _run() -> void:
 		var node := _find(relic)
 		var reached := await _drive(node.global_position, node.global_basis.x.normalized(), 14.0, 6.0)
 		_check("%s is solid" % relic, reached < 3.0, "%.1f m past its middle" % reached)
+	await _test_washing()
 	var geyser := _find("Geyser1") as Geyser
 	geyser.erupt()
 	await _wait(1.0)
@@ -43,6 +44,31 @@ func _run() -> void:
 	_check("the geyser stops", not geyser._water.emitting, "")
 	print("FAIL relics" if failed else "PASS relics")
 	quit(1 if failed else 0)
+
+
+## Every geyser washes a car that stopped against its cone, but only while it erupts, and none further away.
+func _test_washing() -> void:
+	var dirt := car.find_children("*", "CarDirt", true, false)[0] as CarDirt
+	for number in [1, 2, 3]:
+		var geyser := _find("Geyser%d" % number) as Geyser
+		# No eruption by chance meanwhile.
+		for other: Geyser in game.find_children("*", "Geyser", true, false):
+			other._next = 1000.0
+			other._left = minf(other._left, 0.01)
+		await _drive(geyser.global_position, geyser.global_basis.x.normalized(), 14.0, 6.0)
+		var away := car.global_position.distance_to(geyser.global_position)
+		car.linear_velocity = Vector3.ZERO
+		dirt.amount = 1.0
+		await _wait(2.0)
+		_check("geyser %d at rest washes nothing" % number, dirt.amount > 0.99, "%.2f" % dirt.amount)
+		geyser.erupt()
+		await _wait(geyser.duration + 0.5)
+		_check("geyser %d washes a bit" % number, dirt.amount > 0.3 and dirt.amount < 0.75,
+				"dirt %.2f, car %.1f m away" % [dirt.amount, away])
+		geyser._left = 1.0
+		var far := geyser.global_position + Vector3(geyser.wash_radius + 2.5, 0, 0)
+		_check("geyser %d leaves far cars alone" % number, geyser.shower(far) == 0.0, "")
+		geyser._left = 0.01
 
 
 ## Drives past the middle of something at 8 m/s; returns how far beyond it the car got.

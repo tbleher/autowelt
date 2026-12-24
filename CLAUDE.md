@@ -96,7 +96,7 @@ changed, update it in the same commit.
   handling. Inertia, brakes and suspension force scale with the mass.
 - Body lean is only visual (`CarModel`); real lean would let vehicles tip over.
 - `CarDirt` makes vehicles dirty on soft ground (rate and colour per ground, more when fast or
-  sliding) and washes them in water, under a `Waterfall` and in a `CarWash`. `dirt.gdshader` draws it as `material_overlay` on the model,
+  sliding) and washes them in water, under a `Waterfall`, beside an erupting `Geyser` and in a `CarWash`. `dirt.gdshader` draws it as `material_overlay` on the model,
   calculated in the car's space so that it sticks: low parts, the rear and behind the wheels first.
   Not drawn at all while clean; 0.2 ms on the UHD 630 when fully dirty. Each vehicle keeps its dirt;
   the ghost car takes none. Dirt road: noticeable after 30 s, fully dirty after 2 minutes; the lake
@@ -516,7 +516,7 @@ changed, update it in the same commit.
   a sound loop (`tools/make_waterfall_sound.py`). The rock uses the terrain's rock texture,
   which the web build already carries; its normal map draws dark stripes in the browser's
   renderer, so it is left out there.
-- Washing: `CarDirt` asks everything in its group `WASHERS` (waterfalls, the car wash) how much of the car stands in the falling water
+- Washing: `CarDirt` asks everything in its group `WASHERS` (waterfalls, geysers, the car wash) how much of the car stands in the falling water
   (`shower`, from the car's middle as a circle). Fully dirty becomes clean in 2 s standing
   under it; one drive through at 10 km/h takes off about 70 %. No dirt is added meanwhile.
   The room behind the water stays dry.
@@ -557,8 +557,8 @@ changed, update it in the same commit.
   eruption with glowing stones and a rumble (`tools/savanna/make_rumble.py`). It is only for show.
 - `relics/`: a nest with a hatching egg beside the Parasaurolophus, a ribcage to drive through and a skull beside the dinosaurs' track,
   and three geysers beside the road to the volcano. `Relic` makes models solid on the trees' layer, so animals walk around them.
-  The ribcage's spine ran into the ground at both ends; the tool raised it. `Geyser` erupts every 18-40 s, only for show, with
-  CPU particles, which also work in Firefox on Mali phones. Close by, all three at once: 2 ms GPU on the UHD 630.
+  The ribcage's spine ran into the ground at both ends; the tool raised it. `Geyser` erupts every 18-40 s, with
+  CPU particles, which also work in Firefox on Mali phones. A car right beside one is washed a bit: about half of the dirt per eruption. Close by, all three at once: 2 ms GPU on the UHD 630.
 - The red earth was made greyer in its texture (`GREYER` in `pack_textures.py`), as the user wished.
 - Its own `terrain_assets.tres` keeps the hills' order, so grip, sound and dirt need no new ground types:
   grass is withered grass, dirt red earth, gravel volcanic ash, forest jungle floor, cobblestone cracked mud, asphalt
@@ -798,7 +798,7 @@ the one in the Dino-Savanne.
 `tools/savanna_animals_test.gd` tests each kind in the Dino-Savanne: who flees, chases, charges, sleeps, and whom a car
 cannot move. `-- lion zebra night` tests only those, to run parts at once. `drive_test.gd` removes these animals.
 `tools/pteranodon_test.gd` checks that Pteranodons take off, stay up and land again, and that those at the volcano circle.
-`tools/relics_test.gd` drives every vehicle through the ribcage and checks that the other relics are solid and the geysers erupt.
+`tools/relics_test.gd` drives every vehicle through the ribcage and checks that the other relics are solid and the geysers erupt and wash cars.
 `tools/t_rex_test.gd` tests the T. rex: whom it catches, who gets away, and that cars bounce off.
 
 `$G --headless --fixed-fps 60 --path . -s tools/tunnel_test.gd` drives every vehicle through
