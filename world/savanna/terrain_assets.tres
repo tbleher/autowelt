@@ -42,7 +42,7 @@ detiling_rotation = 0.16
 [sub_resource type="Terrain3DTextureAsset" id="t2"]
 name = "Red Earth"
 id = 2
-albedo_color = Color(1, 0.86, 0.8, 1)
+albedo_color = Color(1, 0.96, 0.93, 1)
 albedo_texture = ExtResource("red_mud_stones_a")
 normal_texture = ExtResource("red_mud_stones_n")
 ao_strength = 1.0

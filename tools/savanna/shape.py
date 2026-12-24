@@ -187,6 +187,11 @@ def main(folder):
         if name == "approach":
             s = np.arange(len(profile)) * 0.25
             profile += (foot[2] + 0.0 - profile) * smoothstep(s[-1] - 60, s[-1], s)
+        if name == "dinos":
+            # The loop ends where it began, so it must have the same height there.
+            meeting = np.argmin(np.hypot(*(line[:len(line) // 2] - line[-1]).T))
+            s = np.arange(len(profile)) * 0.25
+            profile += (profile[meeting] - profile[-1]) * smoothstep(s[-1] - 50, s[-1] - 6, s)
         profiles[name] = profile
         away, nearest = distance(line)
         weight = 1.0 / (away + 0.3) ** 3

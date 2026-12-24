@@ -5,7 +5,12 @@ extends Node3D
 ## call of its own, over 1000 in the hills, which is slow in browsers.
 ## Works on the running game only; in the editor the trees stay single scenes.
 
-const KINDS: PackedStringArray = ["res://nature/pine.tscn", "res://nature/leafy_tree.tscn"]
+const KINDS: PackedStringArray = ["res://nature/pine.tscn", "res://nature/leafy_tree.tscn",
+	"res://world/savanna/plants/acacia_1.scn", "res://world/savanna/plants/acacia_2.scn", "res://world/savanna/plants/baobab.scn",
+	"res://world/savanna/plants/palm.scn", "res://world/savanna/plants/jungle_tree_1.scn", "res://world/savanna/plants/jungle_tree_2.scn",
+	"res://world/savanna/plants/fern.scn", "res://world/savanna/plants/dry_bush.scn", "res://world/savanna/plants/green_bush.scn",
+	"res://world/savanna/plants/boulder_1.scn", "res://world/savanna/plants/boulder_2.scn", "res://world/savanna/plants/boulder_3.scn",
+	"res://world/savanna/plants/lava_boulder.scn", "res://world/savanna/plants/termite_mound.scn"]
 ## Small enough to leave out areas that are out of view, large enough to hold many trees.
 const AREA_SIZE := 120.0
 

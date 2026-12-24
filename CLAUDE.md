@@ -492,14 +492,23 @@ changed, update it in the same commit.
 ### Dino-Savanne (`world/savanna/`, being built)
 - A river splits it: African animals and the start in the west, dinosaurs and the volcano in the east. Ferry in
   the middle, `WoodBridge` in the north. The dinosaurs stay on their side (the user's wish).
-- `tools/savanna/shape.py` lays out heights, ground types and tracks (also into `tools/routes.json`), and
-  `build_terrain.gd` makes Terrain3D data of it. **Only until the user has accepted the landscape**; then the saved
-  terrain is the original and is only edited.
+- `tools/savanna/shape.py` laid out heights, ground types and tracks (also into `tools/routes.json`), and
+  `build_terrain.gd` made Terrain3D data of it. The user has accepted the landscape: **the saved terrain is now the
+  original; do not run `build_terrain.gd` again**, change the data instead.
+- `tools/savanna/make_plants.gd` makes our own plants and rocks (`plants/`, CC0), 60-700 triangles each, drawn by
+  `TreeBatches`. `place_plants.py` placed them below the node `Plants`: big rocks, thickets and jungle stand between
+  the tracks, so that not all animals are seen at once (the user's wish). It replaces everything there, so do not
+  run it over the user's edits. Boulders are ground (layer 1) and trees (layer 2), so camera and animals avoid them.
+- `GrassField` makes patches of tall grass at start, drawn up to 110 m away.
+- `Volcano`: a lake of lava that sends cars back to the road (`Car.rescue_from`), smoke, and every 1-2 minutes an
+  eruption with glowing stones and a rumble (`tools/savanna/make_rumble.py`). It is only for show.
+- The red earth was made greyer in its texture (`GREYER` in `pack_textures.py`), as the user wished.
 - Its own `terrain_assets.tres` keeps the hills' order, so grip, sound and dirt need no new ground types:
   grass is withered grass, dirt red earth, gravel volcanic ash, forest jungle floor, cobblestone cracked mud, asphalt
   lava rock. `Level.dust_colors` gives the red earth its dust.
 - The river is one flat `Water` below higher ground. It is 40 m wide or more, 4.5 m deep; cars that drive in are rescued.
-- Measured without plants and animals: as fast as the hills on the UHD 630.
+- Measured without animals: 16.3 ms GPU on the UHD 630, the hills 14.9 ms in the same measurement. Without shadows
+  3.4 ms less, without plants 2.2, water 1.1, smoke 0.6. A shorter reach of the shadows did not help.
 
 ### Car wash (`world/car_wash/`, in the town west of the road leading north)
 - `CarWash` is built in code from its settings, also in the editor, like the waterfall. It stands on flat

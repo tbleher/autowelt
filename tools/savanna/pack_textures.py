@@ -25,12 +25,21 @@ def load(name, mode):
     return image.convert(mode)
 
 
+# Less red than the original: a mix with its own grey, as the user wished for the tracks.
+GREYER = {"red_mud_stones": 0.45}
+
 for path in sorted(glob.glob(os.path.join(sys.argv[1], "*_d.*"))):
     name = os.path.splitext(path)[0][:-2]
+    color_map = load(name + "_d", "RGB")
+    if os.path.basename(name) in GREYER:
+        pixels = np.asarray(color_map, float)
+        grey = pixels.mean(axis=2, keepdims=True) * np.array([1.12, 1.0, 0.9])
+        pixels += (grey - pixels) * GREYER[os.path.basename(name)]
+        color_map = Image.fromarray(np.clip(pixels, 0, 255).astype("u1"))
     height = np.asarray(load(name + "_h", "L"), float)
     low, high = np.percentile(height, [0.5, 99.5])
     height = Image.fromarray(np.clip((height - low) / (high - low) * 255, 0, 255).astype("u1"))
-    for kind, color, alpha in [("alb_ht", load(name + "_d", "RGB"), height), ("nrm_rgh", load(name + "_n", "RGB"), load(name + "_r", "L"))]:
+    for kind, color, alpha in [("alb_ht", color_map, height), ("nrm_rgh", load(name + "_n", "RGB"), load(name + "_r", "L"))]:
         assert color.size == (1024, 1024) == alpha.size, name
         color.putalpha(alpha)
         target = os.path.join(TARGET, "%s_%s.webp" % (os.path.basename(name), kind))

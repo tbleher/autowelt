@@ -414,6 +414,12 @@ func _rescue() -> void:
 	_place_at(_above_objects(_trail.rescue(global_position)).translated(Vector3.UP * 0.5))
 
 
+## For things in a level that no car may touch, such as lava.
+func rescue_from(reason: String) -> void:
+	_rescue()
+	rescued.emit(reason)
+
+
 ## Whether no built object stands where the car would be put.
 func _is_free_of_objects(place: Transform3D) -> bool:
 	var query := PhysicsShapeQueryParameters3D.new()

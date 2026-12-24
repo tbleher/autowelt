@@ -97,6 +97,7 @@ func _run() -> void:
 		var speed := _car.linear_velocity.length()
 		if last_speed - speed > 2.0:
 			hits += 1
+			print("Hit something at ", here.round())
 		last_speed = speed
 		var ghost := lap_timer.get_node("Ghost") as GhostCar if lap_timer else null
 		if ghost and laps.size() == 1 and ghost.visible:
