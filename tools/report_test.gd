@@ -48,6 +48,17 @@ func _run() -> void:
 	_check("sent", problem.is_empty() and menu._message.is_empty(), problem)
 	await _picture("sent")
 
+	# Encoders have failed on iPhones: the report must arrive all the same.
+	report.screenshot = Image.create_empty(1170, 2097, false, Image.FORMAT_RGBA8)
+	for broken: Array[String] in [["jpg"] as Array[String], ["jpg", "png"] as Array[String]]:
+		PictureFile.broken_for_test = broken
+		menu._start_report()
+		menu._message = "Ohne " + " und ".join(broken)
+		menu._send_report()
+		problem = await report.finished
+		_check("sent without " + " and ".join(broken), problem.is_empty(), problem)
+	PictureFile.broken_for_test = []
+
 	menu._start_report()
 	var game_name: String = ProjectSettings.get_setting("application/config/name")
 	ProjectSettings.set_setting("application/config/name", "bad/name")

@@ -11,6 +11,7 @@
 //   textures (see read_height and read_control). Their 32 bit floats become 16 bit
 //   on devices without OES_texture_float_linear (older iPads), which destroys the
 //   control data: all ground except snow turned into rock.
+// - The height weight never takes log2(0), which drew black spots on iPhone and iPad.
 // Merge changes from the addon's version by hand when updating Terrain3D.
 
 shader_type spatial;
@@ -466,8 +467,9 @@ void fragment() {
 					nrm.xyz = fma(nrm.xzy, vec3(2.0), vec3(-1.0));
 					float id_ao = length(nrm.xyz) * 2.0 - 1.0;
 					id_ao = mix(id_ao * id_ao * _texture_ao_strength_array[id] + 1.0 - _texture_ao_strength_array[id], 1.0, alb.a * alb.a);
-					// height weight modifier.
-					float id_weight = exp2(sharpness * log2(id_w + alb.a * world_normal));
+					// height weight modifier. Without a lower limit log2(0) where weight and height
+					// are both 0: black lines and spots on Apple's graphics chips.
+					float id_weight = exp2(sharpness * log2(max(id_w + alb.a * world_normal, 1e-3)));
 					albedo_height += alb * id_weight;
 					normal_rough += nrm * id_weight;
 					normal_map_depth += _texture_normal_depth_array[id] * id_weight;

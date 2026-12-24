@@ -283,6 +283,26 @@ func _test_album() -> void:
 	var first: String = _page()[0]
 	var photo := PhotoAlbum.get_picture(first)
 	_check("photos can be read again", photo != null and Vector2i(photo.get_size()) == PhotoAlbum.SIZE)
+	_check("photos are WebP", PictureFile.get_format(FileAccess.get_file_as_bytes(PhotoAlbum._path(first))) == "webp")
+	# Encoders have failed on iPhones: the next one takes over, and without any the old photo stays.
+	var other := Image.create_empty(PhotoAlbum.SIZE.x, PhotoAlbum.SIZE.y, false, Image.FORMAT_RGB8)
+	other.fill(Color.RED)
+	PictureFile.broken_for_test = ["webp", "jpg", "png"]
+	var before := FileAccess.get_file_as_bytes(PhotoAlbum._path(first))
+	_check("a photo that cannot be stored is refused, the old one stays", PhotoAlbum.save(first, other) != OK
+			and FileAccess.get_file_as_bytes(PhotoAlbum._path(first)) == before and PhotoAlbum.get_picture(first) != null)
+	for format: String in ["jpg", "png"]:
+		PictureFile.broken_for_test.erase(format)
+		_check("%s takes over" % format, PhotoAlbum.save(first, other) == OK
+				and PhotoAlbum.get_picture(first).get_image().get_pixel(9, 9).r > 0.9
+				and PictureFile.get_format(FileAccess.get_file_as_bytes(PhotoAlbum._path(first))) == format)
+		PictureFile.broken_for_test.append(format)
+	PictureFile.broken_for_test.clear()
+	# Such empty files are on players' devices: the animal counts as missing.
+	FileAccess.open(PhotoAlbum._path(first), FileAccess.WRITE).close()
+	PhotoAlbum.forget()
+	_check("an empty photo counts as missing", not PhotoAlbum.has(first) and PhotoAlbum.get_picture(first) == null)
+	PhotoAlbum.save(first, photo.get_image())
 	# Some missing again, for their silhouettes.
 	const MISSING := 4
 	var lost: String = _page()[-1]

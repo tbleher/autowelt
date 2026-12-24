@@ -46,8 +46,11 @@ void fragment() {
 	float blotches = value_noise(p * 3.0) * 0.6 + value_noise(p * 8.0) * 0.4;
 	float drops = value_noise(car_position * 11.0);
 	// Behind each wheel the dirt is thrown higher.
-	float behind_front = exp(-pow((z - axles.x + 0.55) / 0.6, 2.0));
-	float behind_rear = exp(-pow((z - axles.y + 0.55) / 0.7, 2.0));
+	// Not pow(), which is undefined for negative numbers.
+	float from_front = (z - axles.x + 0.55) / 0.6;
+	float from_rear = (z - axles.y + 0.55) / 0.7;
+	float behind_front = exp(-from_front * from_front);
+	float behind_rear = exp(-from_rear * from_rear);
 	float arches = max(behind_front, behind_rear);
 	// How high the dirt reaches: the rear more than the front.
 	float reach = amount * (0.55 + 0.3 * rear + 0.3 * arches) + 0.06;

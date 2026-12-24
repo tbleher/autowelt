@@ -462,13 +462,17 @@ changed, update it in the same commit.
   The player's own car is left out of this camera, or its roof hides animals beside it.
   It is aimed at the animal and follows it until the player aims. It says beforehand what is wrong ("Näher ran",
   "Zu nah", "Versteckt"); pressing then takes nothing. No points or ratings, on purpose.
-- The photo is the players' own (480 x 300 JPEG in `user://tieralbum/<kind>.jpg`, never sent anywhere). A known
+- The photo is the players' own (480 x 300 in `user://tieralbum/<kind>.jpg`, never sent anywhere; WebP since December 2026 despite the name). A known
   animal's photo is only replaced when the player says so. Tests use a folder of their own.
 - `AnimalSpec` has `display_name`, `hint` and `fact` (German). `PhotoAlbum.PAGES` lists the kinds per level,
   as the menu must not load a level: **a new kind of animal goes in there**; `tools/photo_test.gd` compares it.
 - Purple cow and unicorn (`SECRET`) are never mentioned or counted. One photo of them opens a page "Geheime Tiere".
 - A script error that calls something on null only prints a message in the editor, but **stops the web build for
   good**: the stag's antlers have no skin, and drawing their silhouette froze the album on every browser.
+- On iPhone and iPad Godot's JPEG encoder stopped working after a while and returned nothing: photos were white in
+  the album, and the server refused error reports ("not an image"). Cause unknown; 1200 pictures in Chrome and in WebKitGTK
+  were fine. So `PictureFile` (`ui/`) encodes every picture, reads it back and otherwise takes another format; reports are sent
+  without a picture if need be. "Geräteinfo" counts failures ("Bilder gepackt"). Photo files without a picture count as missing.
 - Silhouettes are drawn from the models when the album opens, once per game.
 - Measured: looking for animals 0.4 ms, five times a second; the viewfinder 0.3 ms per frame (desktop).
 
@@ -684,7 +688,8 @@ changed, update it in the same commit.
   lightweight shader with at most 64 regions and the region map packed into
   `ivec4`s. Its uniform block must stay under 16 KB, the limit of Safari on iOS:
   the original (36 KB) made the whole terrain invisible there. Merge addon
-  updates into it by hand. More than 64 regions need `MAX_REGIONS` raised.
+  updates into it by hand. It also keeps `log2(0)` out of the height blending: Apple's chips made black lines and
+  spots of it where a texture's weight and height were both 0. More than 64 regions need `MAX_REGIONS` raised.
 - The mountains at the edge come from an erosion simulation (uplift, streams, slope
   limit), which gives sharp ridges and gullies; plain noise looked too round. They
   also keep the car in the world: after changing them, drive at them at full speed.

@@ -11,6 +11,8 @@ const PATH := "/fehlerbericht"
 ## The screenshot is made smaller than this before sending.
 const PICTURE_SIZE := 1280
 const PICTURE_QUALITY := 0.8
+## Size if it must be a PNG, which is much bigger; the server takes 3 MB in all.
+const PNG_SIZE := 800
 const TIMEOUT := 45.0
 
 ## JSON.stringify writes these as they are, which is not valid JSON: the server once
@@ -59,7 +61,12 @@ func send(message: String, info: String, driving: DrivingLog) -> void:
 	if not bauwerke.is_empty():
 		files.append({"name": "bauwerke.json", "text": _clean(JSON.stringify(bauwerke, "\t"))})
 	if screenshot and not screenshot.is_empty():
-		files.append({"name": "screenshot.jpg", "base64": Marshalls.raw_to_base64(_make_jpg())})
+		# Without a usable picture the report goes without one; the server would refuse all of it.
+		var data := _make_picture()
+		if data:
+			files.append({"name": "screenshot." + PictureFile.get_format(data), "base64": Marshalls.raw_to_base64(data)})
+		else:
+			info += "\nBildschirmfoto: konnte nicht gepackt werden"
 	var report := {
 		"game": ProjectSettings.get_setting("application/config/name"),
 		"version": BuildInfo.get_version(),
@@ -80,14 +87,19 @@ static func _clean(text: String) -> String:
 	return _control_characters.sub(text, "", true)
 
 
-func _make_jpg() -> PackedByteArray:
+func _make_picture() -> PackedByteArray:
+	var data := PictureFile.encode(_get_smaller(PICTURE_SIZE), PICTURE_QUALITY, ["jpg"])
+	return data if data else PictureFile.encode(_get_smaller(PNG_SIZE), PICTURE_QUALITY, ["png"])
+
+
+func _get_smaller(size: int) -> Image:
 	var picture := screenshot.duplicate() as Image
-	var scale := float(PICTURE_SIZE) / maxi(picture.get_width(), picture.get_height())
+	var scale := float(size) / maxi(picture.get_width(), picture.get_height())
 	if scale < 1.0:
 		picture.resize(maxi(roundi(picture.get_width() * scale), 1), maxi(roundi(picture.get_height() * scale), 1),
 				Image.INTERPOLATE_BILINEAR)
 	picture.convert(Image.FORMAT_RGB8)
-	return picture.save_jpg_to_buffer(PICTURE_QUALITY)
+	return picture
 
 
 func _on_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:

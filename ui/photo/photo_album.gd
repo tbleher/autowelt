@@ -34,7 +34,9 @@ static func get_spec(kind: String) -> AnimalSpec:
 
 static func has(kind: String) -> bool:
 	if not _known.has(kind):
-		_known[kind] = FileAccess.file_exists(_path(kind))
+		# A file without a picture in it counts as missing, so that the animal can be photographed again.
+		var file := FileAccess.open(_path(kind), FileAccess.READ)
+		_known[kind] = file != null and PictureFile.get_format(file.get_buffer(PictureFile.LEAST_BYTES)) != ""
 	return _known[kind]
 
 
@@ -50,11 +52,15 @@ static func is_empty() -> bool:
 
 
 static func save(kind: String, picture: Image) -> Error:
+	# Before the old photo is overwritten.
+	var data := PictureFile.encode(picture, QUALITY, ["webp", "jpg", "png"])
+	if data.is_empty():
+		return ERR_CANT_CREATE
 	DirAccess.make_dir_recursive_absolute(get_folder())
 	var file := FileAccess.open(_path(kind), FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
-	if not file.store_buffer(picture.save_jpg_to_buffer(QUALITY)):
+	if not file.store_buffer(data):
 		return ERR_FILE_CANT_WRITE
 	file.close()
 	_pictures.erase(kind)
@@ -66,8 +72,8 @@ static func save(kind: String, picture: Image) -> Error:
 static func get_picture(kind: String) -> ImageTexture:
 	if not _pictures.has(kind):
 		var data := FileAccess.get_file_as_bytes(_path(kind)) if has(kind) else PackedByteArray()
-		var picture := Image.new()
-		if data.is_empty() or picture.load_jpg_from_buffer(data) != OK:
+		var picture := PictureFile.decode(data)
+		if picture == null:
 			return null
 		_pictures[kind] = ImageTexture.create_from_image(picture)
 	return _pictures[kind]
@@ -83,5 +89,6 @@ static func get_folder() -> String:
 	return tools_folder if Settings._is_script_running() else "user://tieralbum"
 
 
+## The name says .jpg, but newer photos are WebP; the content decides.
 static func _path(kind: String) -> String:
 	return get_folder().path_join(kind + ".jpg")

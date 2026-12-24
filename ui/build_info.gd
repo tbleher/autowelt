@@ -69,6 +69,7 @@ static func get_report(game: Game, car: Car, frame_times: PackedFloat32Array,
 	lines.append("Zeichenaufrufe: %d, Dreiecke: %d" % [
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+	lines.append("Bilder gepackt: " + PictureFile.describe())
 	var page := get_page()
 	if page:
 		lines.append(str(page.info()))
