@@ -14,3 +14,6 @@ extends StaticBody3D
 ## Speed up to which the run-off braking does nothing, so that a car can always
 ## drive back onto the track.
 @export_range(0, 200, 1, "suffix:km/h") var slow_above := 30.0
+
+## Set by things such as a ferry: tyre marks and rescue places would stay behind.
+var moving := false

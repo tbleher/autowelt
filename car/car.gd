@@ -394,10 +394,12 @@ func _update_water(delta: float) -> void:
 func _update_trail() -> void:
 	var wheels := _front_wheels + _rear_wheels
 	var wheels_down := wheels.all(func(w: VehicleWheel3D) -> bool: return w.is_in_contact())
-	# A place on a built object that can move is wrong once it has moved.
+	# A place on a built object that can move, or on a ferry, is wrong once it has moved.
 	var on_movable := wheels.any(func(w: VehicleWheel3D) -> bool:
 		var body := w.get_contact_body() if w.is_in_contact() else null
-		return is_instance_valid(body) and body is BuiltObject and not (body as BuiltObject).freeze)
+		if not is_instance_valid(body):
+			return false
+		return body is BuiltObject and not (body as BuiltObject).freeze or body is GroundBody and (body as GroundBody).moving)
 	wheels_down = wheels_down and not on_movable
 	# A car that moves forwards is not stuck, so the place must be a good one.
 	if wheels_down and water_depth <= 0.0 and get_forward_speed() > 2.0 and _is_flat(global_basis.y):

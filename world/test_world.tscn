@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://world/ferry/ferry.gd" id="ferry"]
+[ext_resource type="PackedScene" path="res://world/lake/water.tscn" id="pond"]
 [ext_resource type="Script" path="res://nature/animals/animal_herd.gd" id="herd"]
 [ext_resource type="Resource" path="res://nature/animals/species/t_rex.tres" id="trex"]
 [ext_resource type="Shader" path="res://world/grid.gdshader" id="1"]
@@ -281,6 +283,15 @@ material = SubResource("concrete")
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -110, 0, 60)
 script = ExtResource("5")
 back_depth = 16.0
+
+[node name="Ferry" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 0.25, 150)
+script = ExtResource("ferry")
+shore_height = -0.25
+
+[node name="FerryPond" parent="." instance=ExtResource("pond")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 0.25, 150)
+size = Vector2(36, 40)
 
 [node name="TRex" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70, 0, 200)

@@ -51,6 +51,7 @@ changed, update it in the same commit.
   the ground; set that instead of scaling.
 - `world/tunnel/`: the road tunnel through the ridge east of the ball in the hills.
 - `world/waterfall/`: the waterfall at the lake in the hills; it washes cars.
+- `world/ferry/`: the cable ferry, so far in the test area.
 - `world/car_wash/`: the drive-through car wash in the town.
 - `world/time_of_day.gd`: morning, noon, evening or night for every level.
 - `world/building/`: what players build (`Building`, `BuiltObject`, `BuildMode`).
@@ -478,6 +479,14 @@ changed, update it in the same commit.
   that, so the terrain never shows through the face.
 - Measured looking at it from 22 m: 0.4 ms GPU on the UHD 630, 0.3 ms in the browser's renderer.
 
+### Ferry (`world/ferry/`)
+- `Ferry` is built in code from its settings, like the tunnel; its node stands on the water halfway between
+  the landings, the raft moves along its Z. Drive on and stop: it crosses. Waiting at the other landing calls it.
+- Godot's wheels do not hold on moving ground. So the raft is a static body that is moved, and each step it moves
+  everything loose on its deck by the same distance: for the wheels the deck stands still, no vehicle slides
+  more than 1 cm, and one can drive around on it on the way.
+- `GroundBody.moving` tells tyre marks and the rescue trail to leave it out. The flaps are barriers when up.
+
 ### Car wash (`world/car_wash/`, in the town west of the road leading north)
 - `CarWash` is built in code from its settings, also in the editor, like the waterfall. It stands on flat
   ground; cars drive through along its Z, either way. It starts by itself when a car comes near.
@@ -691,6 +700,8 @@ fails now and then by chance; run it again.
 `$G --headless --fixed-fps 60 --path . -s tools/sleep_test.gd` tests the animals at night: who sleeps, that
 each kind wakes when the car comes close and lies down again, and that all are up in the morning.
 
+`tools/ferry_test.gd` takes every vehicle over with the ferry, calls it from the other side, pushes against the
+flap and rescues the car on the way. `-- 1 2 3 4` tests only those vehicles, to run halves at once.
 `tools/t_rex_test.gd` tests the T. rex: whom it catches, who gets away, and that cars bounce off.
 
 `$G --headless --fixed-fps 60 --path . -s tools/tunnel_test.gd` drives every vehicle through

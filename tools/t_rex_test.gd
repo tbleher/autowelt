@@ -28,7 +28,7 @@ func _run() -> void:
 	rex = (game.find_child("TRex", true, false) as AnimalHerd).get_members()[0]
 	car = get_first_node_in_group("player")
 
-	for speed: float in [0, 30, 45, 80]:
+	for speed: float in [0, 30, 40, 80]:
 		_begin(Transform3D(Basis(), HOME + Vector3(0, 0.6, 14)))
 		var caught := false
 		var upright := 1.0

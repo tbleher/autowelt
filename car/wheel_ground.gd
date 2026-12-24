@@ -81,6 +81,7 @@ func _physics_process(delta: float) -> void:
 				wheel.ground = object.get_ground()
 				wheel.on_movable = not object.freeze
 			else:
+				wheel.on_movable = wheel.body != null and wheel.body.moving
 				wheel.ground = wheel.body.ground if wheel.body else _get_ground(wheel.contact_point)
 			wheel.soft = wheel.ground in SOFT
 			wheel.dusty = wheel.ground in DUSTY and wheel.water_depth <= 0.0
