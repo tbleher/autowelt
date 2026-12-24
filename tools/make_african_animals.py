@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepares Polyfork's African animals and dinosaurs (CC BY 4.0, https://polyfork.dev), which have the same names of bones.
+"""Prepares Polyfork's African animals, dinosaurs and the Alpine ibex (CC BY 4.0, https://polyfork.dev), which have the same names of bones.
 
     python3 -I tools/make_african_animals.py <folder with elephant.glb, giraffe.glb, ...>    then --import
 
@@ -27,6 +27,8 @@ STRONGER = 1.45
 # Clear height under the spine of the ribcage, unscaled; the scene makes it 4 times as big.
 SPINE_HEIGHT = 1.0
 DEEPENED = ["brachiosaurus", "ankylosaurus", "pteranodon"]
+# The same for the hills, whose sun bleaches less: more saturated, and darker.
+DEEPENED_LESS = {"ibex": (1.4, 0.7)}
 # When in "Fly" the wings are stretched out level, for "Glide".
 GLIDE_AT = 0.3
 
@@ -46,15 +48,17 @@ NEW = {
     "ankylosaurus": {"Eating": (4.0, {"Neck": [22, 20, 23, 21, 22], "Head": [22, 24, 22], "Jaw": [0, 10, 0, 10, 0, 10, 0, 10, 0]}),
                      "Attack_Tail": (1.3, {"Spine:y": [0, 6, -8, 0, 0], "Tail:y": [0, 48, -55, -12, 0], "TailTip:y": [0, 32, -48, -10, 0]})},
     "pteranodon": {},
+    "ibex": {"Eating": (3.0, {"Chest": [14, 14], "LeftFrontUpLeg": [-14, -14], "RightFrontUpLeg": [-14, -14],
+                                "Neck": [88, 85, 89, 86, 88], "Head": [-30, -30], "Jaw": [0, 9, 0, 9, 0, 9, 0, 9, 0]})},
     "buffalo": {"Eating": (3.5, {"Chest": [6, 6], "LeftFrontUpLeg": [-6, -6], "RightFrontUpLeg": [-6, -6],
                                    "Neck": [52, 50, 53, 51, 52], "Head": [-12, -12], "Jaw": [0, 8, 0, 8, 0, 8, 0, 8, 0]}),
                 "Attack_Headbutt": (1.0, {"Chest": [0, 6, -8, 0, 0], "Neck": [0, 30, -20, -4, 0], "Head": [0, 16, -22, -4, 0]})},
 }
 
 # How much further the upper legs swing in the gallop, as the animals run faster here than their steps are long.
-WIDER = {"zebra": 1.5, "giraffe": 1.5, "lion": 1.5, "buffalo": 2.0, "ankylosaurus": 1.5}
+WIDER = {"zebra": 1.5, "giraffe": 1.5, "lion": 1.5, "buffalo": 2.0, "ankylosaurus": 1.5, "ibex": 1.8}
 # The same for the walk.
-WIDER_WALK = {"buffalo": 1.7}
+WIDER_WALK = {"buffalo": 1.7, "ibex": 1.8}
 
 # The buffalo's coat and horns (linear), and the middle line of its left horn from the forehead to the tip with the
 # horn's radius there.
@@ -208,10 +212,10 @@ def make_african(model, attributes):
         model.moved[attributes[name]] = model.write(values.astype("<f4"), accessors[attributes[name]], {"target": 34962})
 
 
-def deepen(colors):
+def deepen(colors, stronger=STRONGER, darker=DARKER):
     """Darker and stronger, and as screen colours, which look the same in both renderers (see nature/screen_colors.gd)."""
     grey = colors @ np.array([0.2126, 0.7152, 0.0722])
-    linear = np.clip(grey[:, None] + (colors - grey[:, None]) * STRONGER, 0.004, 1) * DARKER
+    linear = np.clip(grey[:, None] + (colors - grey[:, None]) * stronger, 0.004, 1) * darker
     return np.where(linear <= 0.0031308, linear * 12.92, 1.055 * linear ** (1 / 2.4) - 0.055).astype("<f4")
 
 
@@ -273,10 +277,10 @@ def convert(name, path):
         for primitive in mesh["primitives"]:
             if name == "buffalo":
                 make_african(model, primitive["attributes"])
-            if name in DEEPENED:
+            if name in DEEPENED or name in DEEPENED_LESS:
                 mark_material(gltf)
                 index = primitive["attributes"]["COLOR_0"]
-                model.moved[index] = model.write(deepen(model.read(index)), gltf["accessors"][index], {"target": 34962})
+                model.moved[index] = model.write(deepen(model.read(index), *DEEPENED_LESS.get(name, ())), gltf["accessors"][index], {"target": 34962})
             primitive["attributes"] = {k: model.keep(v) for k, v in primitive["attributes"].items()}
             if "indices" in primitive:
                 primitive["indices"] = model.keep(primitive["indices"])

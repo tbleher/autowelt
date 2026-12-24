@@ -43,6 +43,10 @@ enum Reaction {
 ## Sleeps by day and is awake at night instead, such as lions.
 @export var sleeps_by_day := false
 
+## Steepest ground it walks on, as height per distance (0.6 is 31 degrees, 1.2 is 50). More for
+## climbers, which lean fully with the slope and are slower on it.
+@export_range(0.2, 2, 0.05) var max_slope := 0.6
+
 @export_group("Album")
 ## Name in the animal album (German). Without one it cannot be photographed.
 @export var display_name := ""

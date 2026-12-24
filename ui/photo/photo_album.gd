@@ -7,7 +7,7 @@ class_name PhotoAlbum
 ## checks that they match.
 const PAGES: Dictionary[String, Array] = {
 	"res://world/hills_world.tscn": ["horse", "white_horse", "husky", "shiba_inu", "cow", "bull", "alpaca", "deer",
-			"stag", "donkey", "fox", "sheep", "pig", "wolf", "polar_bear"],
+			"stag", "donkey", "fox", "sheep", "pig", "wolf", "polar_bear", "ibex"],
 	"res://world/savanna/savanna.tscn": ["elephant", "giraffe", "zebra", "buffalo", "lion", "crocodile", "t_rex", "apatosaurus",
 			"stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus", "triceratops", "velociraptor", "pteranodon"],
 }

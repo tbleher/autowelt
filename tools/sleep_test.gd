@@ -123,7 +123,8 @@ func _test_kind(kind: String, animal: Animal) -> void:
 	# Lies down again on its own, although the car is not too far away.
 	_put_car(animal.home + Vector3(0, 0, 70))
 	var again := -1.0
-	for i in 60 * 120:
+	# Those that ran to a refuge wait there and have a long way back.
+	for i in 60 * (240 if animal.refuge.is_finite() else 120):
 		await physics_frame
 		if animal.state == Animal.State.SLEEP:
 			again = i / 60.0

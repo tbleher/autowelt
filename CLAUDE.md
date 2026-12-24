@@ -431,6 +431,11 @@ changed, update it in the same commit.
   `body_length` lets cars bounce off along the whole trunk. Lions sleep by day (`sleeps_by_day`). Herds graze at least 8 m
   beside the tracks, so that nobody blocks them. No free lion was found, so lions have the bear's voice;
   the dinosaurs' voices are cows, stags and foxes played lower. They cost 0.6-1.3 ms physics per step and no measurable GPU time.
+- Five ibexes (Polyfork, CC BY, `tools/make_african_animals.py`) live on the grassy knoll in the south-west (-216, 368). A fast
+  car makes them run up the ridge behind it to a ledge 45 m up, where no car can follow. The ledge is the Marker3D `Refuge` below
+  their herd; any herd can have one. They wait there, then walk back down; when the car is
+  further away than they can be seen, they are simply home again. `AnimalSpec.max_slope` makes
+  climbers (0.6 for all others, 1.2 for them): these lean more with the slope and are slower on it. They are silent.
 - Sheep (five, in the empty north-east corner of the hills) and pigs (four, at their wallow in the
   flat valley north of the middle) come from another Quaternius pack that has only "Idle" and "Jump":
   `tools/make_farm_animals.gd` adds walk, gallop (the pig trots) and grazing by turning the bones;
@@ -786,6 +791,8 @@ each kind wakes when the car comes close and lies down again, and that all are u
 `$G --headless --fixed-fps 60 --path . -s tools/photo_test.gd -- hills` (or `savanna`) tests the photo safari: when
 the camera is offered, viewfinder, card, album, and that every kind can be photographed. Add `offer`, `kinds` or
 `album` to run parts at once; `pictures=<folder>` without `--headless` saves what it shows.
+
+`tools/ibex_test.gd` tests the ibexes: calm beside a standing car, up to the ledge from a fast one, no car follows, and back home.
 
 `tools/soft_skin_test.gd` compares `SoftSkin` with Godot's own skinning for every kind of animal (needs the real GPU, see below).
 To see the failure in desktop Chrome, replace `beginTransformFeedback` before the page loads so that `getError` returns 0x502 and nothing is drawn until the end.

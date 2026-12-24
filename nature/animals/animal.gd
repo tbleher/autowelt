@@ -18,8 +18,11 @@ const DETAILED_DISTANCE := 45.0
 const FAR_STEPS := 3
 const THINK_TIME := 0.2
 const GRAVITY := 14.0
-## Steepest ground they walk on, as height per distance.
+## The usual `AnimalSpec.max_slope`; kinds with a bigger one are climbers.
 const MAX_SLOPE := 0.6
+## This close to its refuge an animal is safe, unless the car is there as well.
+const REFUGE_RADIUS := 2.5
+const REFUGE_DANGER := 9.0
 const WATER_MARGIN := 0.15
 ## How far above the water those that swim come ashore.
 const SWIMMERS_SHORE := 1.0
@@ -50,6 +53,8 @@ var spec: AnimalSpec
 var terrain: Terrain3D
 var home := Vector3.ZERO
 var roam_radius := 18.0
+## Where it runs to when it takes fright; Vector3.INF = just away.
+var refuge := Vector3.INF
 var state := State.GRAZE
 
 var _car: Car
@@ -126,6 +131,8 @@ func _physics_process(delta: float) -> void:
 	if not _active and state != State.THROWN:
 		_saved_time = 0.0
 		_settle()
+		if refuge.is_finite() and distance > spec.visible_distance:
+			_return_home()
 		return
 	if not _settled:
 		_settle()
@@ -252,7 +259,8 @@ func _decide() -> void:
 	if _is_down():
 		_decide_lying(distance, noticed, coming)
 		return
-	if coming and state != State.FLEE and not spec.fearless:
+	var safe := _is_safe(distance)
+	if coming and state != State.FLEE and not spec.fearless and not safe:
 		_start_fleeing(false)
 		return
 
@@ -264,7 +272,9 @@ func _decide() -> void:
 
 	match state:
 		State.FLEE:
-			if _time_left <= 0.0 and distance > noticed * 1.2:
+			if safe:
+				_stand(State.WATCH, "Idle", randf_range(15.0, 30.0))
+			elif _time_left <= 0.0 and distance > noticed * 1.2:
 				_start_walking(home)
 			return
 		State.CHASE:
@@ -299,7 +309,7 @@ func _decide() -> void:
 		_guard(to_car, distance)
 		return
 
-	if distance < noticed and _cooldown <= 0.0:
+	if distance < noticed and _cooldown <= 0.0 and not safe:
 		match spec.reaction:
 			AnimalSpec.Reaction.FLEE:
 				_start_fleeing(true)
@@ -365,6 +375,26 @@ func _hit_with_tail() -> void:
 	_car.sleeping = false
 	_car.apply_central_impulse((to_car.normalized() + aside * 0.5).normalized() * _car.mass * spec.charge_push)
 	call_out()
+
+
+func _is_safe(car_distance: float) -> bool:
+	return refuge.is_finite() and car_distance > REFUGE_DANGER \
+			and _flat(refuge - global_position).length() < REFUGE_RADIUS
+
+
+## Nobody sees it, so it need not walk back from its refuge.
+func _return_home() -> void:
+	if _flat(home - global_position).length() < roam_radius * 1.2:
+		return
+	var angle := randf() * TAU
+	_step_to(home + Vector3(cos(angle), 0.0, sin(angle)) * roam_radius * randf_range(0.3, 0.9))
+	_start_grazing()
+	_update_pose(1.0)
+	reset_physics_interpolation()
+
+
+func _is_climber() -> bool:
+	return spec.max_slope > MAX_SLOPE
 
 
 ## Whether cars can drive under it.
@@ -492,7 +522,7 @@ func _find_coming_ball() -> KickBall:
 
 func _start_fleeing(alarm_others: bool, threat: RigidBody3D = null) -> void:
 	_threat = threat if is_instance_valid(threat) else _car
-	_run(State.FLEE, randf_range(2.5, 4.5))
+	_run(State.FLEE, 20.0 if refuge.is_finite() else randf_range(2.5, 4.5))
 	if randf() < spec.fright_calls:
 		call_out()
 	if alarm_others:
@@ -521,6 +551,10 @@ func _choose_way() -> void:
 			if aside.length() < 0.1:
 				aside = path.cross(Vector3.UP) * _side
 			way = way * 0.6 + aside.normalized()
+		if refuge.is_finite():
+			# To the refuge, but around a threat that is close.
+			var near := clampf(1.5 - _flat(global_position - threat.global_position).length() / 12.0, 0.0, 1.0)
+			way = _flat(refuge - global_position).normalized() + way * near
 	for other in _get_herd():
 		var gap := _flat(global_position - other.global_position)
 		if other != self and gap.length() < maxf(2.0, spec.body_radius * 2.5 + (spec.body_length if _is_giant() else 0.0)):
@@ -543,7 +577,7 @@ func _is_free(heading: float) -> bool:
 	var height := global_position.y
 	for distance: float in [reach * 0.5, reach]:
 		var ground := _find_ground(global_position + direction * distance)
-		if ground == null or ground.closed or absf(ground.height - height) > MAX_SLOPE * distance:
+		if ground == null or ground.closed or absf(ground.height - height) > spec.max_slope * distance:
 			return false
 	# Big animals look ahead with both flanks.
 	var flank := Vector3(direction.z, 0.0, -direction.x) * spec.body_radius * 0.7
@@ -566,7 +600,11 @@ func _move(delta: float) -> void:
 	var wanted := 0.0 if _blocked else _wanted_speed * clampf(1.3 - absf(turning) * 0.6, 0.25, 1.0)
 	_speed = move_toward(_speed, wanted, (12.0 if _wanted_speed > spec.walk_speed * 2.0 else 4.0) * delta)
 	if _speed > 0.05 or not _blocked:
-		var next := global_position + Vector3(sin(_heading), 0.0, cos(_heading)) * _speed * delta
+		var step := Vector3(sin(_heading), 0.0, cos(_heading)) * _speed * delta
+		if _is_climber():
+			# Its speed is the one along the slope.
+			step *= _up.y / maxf(Vector2(_up.y, _up.dot(step.normalized())).length(), 0.01)
+		var next := global_position + step
 		_step_to(next)
 	if state in [State.WALK, State.FLEE, State.CHASE, State.CHARGE]:
 		if _speed > spec.walk_speed * 2.0:
@@ -588,8 +626,8 @@ func _step_to(next: Vector3) -> void:
 
 
 func _update_pose(weight: float) -> void:
-	# Lean halfway with the slope, or lie flat on it.
-	var up := _up.lerp(Vector3.UP, 0.0 if state in [State.LIE_DOWN, State.SLEEP] else 0.4).normalized()
+	# Lean halfway with the slope, or lie flat on it. Climbers lean more, or their front hooves would sink in.
+	var up := _up.lerp(Vector3.UP, 0.0 if state in [State.LIE_DOWN, State.SLEEP] else 0.1 if _is_climber() else 0.4).normalized()
 	var forward := Vector3(sin(_heading), 0.0, cos(_heading))
 	var target := Basis.looking_at(forward.slide(up), up, true)
 	basis = Basis(basis.get_rotation_quaternion().slerp(target.get_rotation_quaternion(), weight)) if weight < 1.0 else target

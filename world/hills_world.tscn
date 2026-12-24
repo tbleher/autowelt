@@ -28,6 +28,7 @@
 [ext_resource type="Resource" path="res://nature/animals/species/polar_bear.tres" id="an13"]
 [ext_resource type="Resource" path="res://nature/animals/species/sheep.tres" id="an14"]
 [ext_resource type="Resource" path="res://nature/animals/species/pig.tres" id="an15"]
+[ext_resource type="Resource" path="res://nature/animals/species/ibex.tres" id="an16"]
 [ext_resource type="Script" path="res://world/lap_timer.gd" id="lap_timer"]
 [ext_resource type="Script" path="res://world/slalom_gate.gd" id="slalom_gate"]
 [ext_resource type="Script" path="res://world/building/building.gd" id="building"]
@@ -2400,6 +2401,18 @@ script = ExtResource("an0")
 species = ExtResource("an13")
 count = 2
 roam_radius = 16.0
+
+[node name="Ibexes" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -216, 30, 368)
+gizmo_extents = 3.0
+script = ExtResource("an0")
+species = ExtResource("an16")
+count = 5
+roam_radius = 14.0
+
+[node name="Refuge" type="Marker3D" parent="Animals/Ibexes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 15, 75)
+gizmo_extents = 3.0
 
 [node name="Downhill" type="Node3D" parent="."]
 script = ExtResource("lap_timer")

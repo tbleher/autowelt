@@ -16,6 +16,10 @@ extends Marker3D
 ## They are only there while it is dark, as for the vehicles' lights.
 @export var only_at_night := false
 
+## A Marker3D with this name below the herd is where its animals run to when they take fright, such
+## as a ledge that no car can reach. They wait there for a while.
+const REFUGE := ^"Refuge"
+
 var _members: Array[Animal] = []
 var _next_call := 0.0
 var _terrain: Terrain3D
@@ -46,6 +50,10 @@ func _appear() -> void:
 		animal.terrain = _terrain
 		animal.home = global_position
 		animal.roam_radius = roam_radius
+		if has_node(REFUGE):
+			# Each has a place of its own there.
+			animal.refuge = (get_node(REFUGE) as Marker3D).global_position \
+					+ Vector3(cos(TAU * i / count), 0.0, sin(TAU * i / count)) * (4.5 if count > 1 else 0.0)
 		# Evenly around the centre, with some disorder.
 		var angle := TAU * (i + randf() * 0.6) / count
 		var distance := roam_radius * randf_range(0.25, 0.7)

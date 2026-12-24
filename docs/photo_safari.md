@@ -76,7 +76,7 @@ extra button now and then, and never has to press it.
 
 ## Which animals
 
-- **Hügelland, 15:** horse, white horse, husky, Shiba Inu, cow, bull, alpaca, doe, stag, donkey, fox,
+- **Hügelland, 16:** ibex, horse, white horse, husky, Shiba Inu, cow, bull, alpaca, doe, stag, donkey, fox,
   sheep, pig, wolf, polar bear.
 - **Dino-Savanne, 15:** elephant, giraffe, zebra, African buffalo, lion, crocodile, T. rex, Apatosaurus, Brachiosaurus, Ankylosaurus, Stegosaurus,
   Parasaurolophus, Triceratops, Velociraptor, Pteranodon.
@@ -121,4 +121,4 @@ The Hügelland's part works in the web build at once; the savanna's page appears
 
 1. The world goes on in the viewfinder.
 2. The album holds the players' own photos, not drawn stickers.
-3. Each of the 15 animals of the Hügelland has a place of its own, also the white horse and the two dogs. To be tried like that.
+3. Each of the animals of the Hügelland has a place of its own, also the white horse and the two dogs. To be tried like that.
