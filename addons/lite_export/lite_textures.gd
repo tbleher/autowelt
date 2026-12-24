@@ -11,7 +11,8 @@ extends EditorExportPlugin
 ## them alike keeps it so.
 
 ## Folders whose textures are replaced.
-const FOLDERS: PackedStringArray = ["res://world/textures/", "res://world/tunnel/textures/"]
+const FOLDERS: PackedStringArray = ["res://world/textures/", "res://world/tunnel/textures/",
+		"res://world/savanna/textures/"]
 ## Largest width and height of a replaced texture.
 const MAX_SIZE := 512
 ## Basis Universal: small to download and stays compressed on the GPU. Lossy

@@ -52,7 +52,7 @@ changed, update it in the same commit.
 - `world/tunnel/`: the road tunnel through the ridge east of the ball in the hills.
 - `world/waterfall/`: the waterfall at the lake in the hills; it washes cars.
 - `world/ferry/`: the cable ferry, in the Dino-Savanne and the test area.
-- `world/savanna/`: the seventh level, the Dino-Savanne (Terrain3D), laid out by `tools/savanna/`. Desktop only for now.
+- `world/savanna/`: the seventh level, the Dino-Savanne (Terrain3D), laid out by `tools/savanna/`.
 - `world/car_wash/`: the drive-through car wash in the town.
 - `world/time_of_day.gd`: morning, noon, evening or night for every level.
 - `ui/photo/`: photographing animals (`PhotoMode`) and the album (`PhotoAlbum`, `AlbumView`).
@@ -535,7 +535,8 @@ changed, update it in the same commit.
   grass is withered grass, dirt red earth, gravel volcanic ash, forest jungle floor, cobblestone cracked mud, asphalt
   lava rock. `Level.dust_colors` gives the red earth its dust.
 - The river is one flat `Water` below higher ground. It is 40 m wide or more, 4.5 m deep; cars that drive in are rescued.
-- For the web build later: take `world/savanna/*` and its animals out of the preset's exclude filter, and measure on a tablet.
+- In the web build since December 2026 (12 MB more to download before compression, its textures reduced like the hills'). Browser's
+  renderer, UHD 630: 11-15 ms GPU, up to 27 ms in tall grass (the hills 12-13); Chrome 18-21 ms per frame. Not yet measured on a tablet.
 - Measured without animals: 16.3 ms GPU on the UHD 630, the hills 14.9 ms in the same measurement. Without shadows
   3.4 ms less, without plants 2.2, water 1.1, smoke 0.6. A shorter reach of the shadows did not help.
 
@@ -836,7 +837,7 @@ keep single trees. A new kind of tree goes into its `KINDS`.
 
 The `Web` preset exports to `build/` (ignored by git), single-threaded so any
 web server works, with extension support for Terrain3D. It is a small build with
-only the hills, the town, the grand prix circuit and the test area: one project for desktop and web, not a fork.
+only the hills, the town, the grand prix circuit, the Dino-Savanne and the test area: one project for desktop and web, not a fork.
 Its feature tag `lite` makes `Game` use `lite_levels`, and its exclude filter
 leaves out the other levels' folders (and `build/`, whose pictures it once packed). A new level for the
 web goes into both.
@@ -845,7 +846,7 @@ Textures are imported for desktop (S3TC/BPTC) and mobile (ETC2/ASTC,
 `import_etc2_astc`), and the web build carries both, so mobile browsers do not
 unpack them into memory. The terrain textures, 53 of 64 MB, are replaced while
 exporting by `addons/lite_export/` (only for `lite`): 512 px, Basis Universal,
-which every browser turns into its GPU's format. Game data: 28 MB (the circuit adds 5 MB, the town 3 MB;
+which every browser turns into its GPU's format. Game data: 40 MB (the Dino-Savanne adds 12 MB, the circuit 5 MB, the town 3 MB;
 1024 px textures would add 18 MB and need four times the video memory). Exporting
 with it prints harmless `p_pass` errors from the particles' unused draw passes. It needs the 4.8 web
 templates in `~/.local/share/godot/export_templates/4.8.stable/`.

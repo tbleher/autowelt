@@ -14,6 +14,7 @@ signal level_changed(level: Level)
 	"res://world/hills_world.tscn",
 	"res://world/town/town.tscn",
 	"res://world/circuit/circuit.tscn",
+	"res://world/savanna/savanna.tscn",
 	"res://world/test_world.tscn",
 ]
 
