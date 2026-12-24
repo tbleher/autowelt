@@ -414,6 +414,7 @@ changed, update it in the same commit.
 - The animals of the Dino-Savanne: Polyfork's (CC BY, `tools/make_african_animals.py` adds what they lack) in the west,
   Quaternius' dinosaurs (`tools/make_animals.py`) in the east. Elephants, Stegosaurus and Apatosaurus are calm, giraffes,
   zebras and Parasaurolophus flee, Velociraptors chase, lions, Triceratops and T. rex charge. The big ones are `fearless`;
+  Crocodiles (`swims`) live in the river away from ferry and bridge, come 1 m above the water at most and snap at cars there.
   `body_length` lets cars bounce off along the whole trunk. Lions sleep by day (`sleeps_by_day`). Herds graze at least 8 m
   beside the tracks, so that nobody blocks them. No free lion was found, so lions have the bear's voice;
   the dinosaurs' voices are cows, stags and foxes played lower. They cost 0.6-1.3 ms physics per step and no measurable GPU time.

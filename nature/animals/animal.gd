@@ -22,6 +22,8 @@ const GRAVITY := 14.0
 ## Steepest ground they walk on, as height per distance.
 const MAX_SLOPE := 0.6
 const WATER_MARGIN := 0.15
+## How far above the water those that swim come ashore.
+const SWIMMERS_SHORE := 1.0
 ## Directions to try when the way is blocked, in degrees.
 const DETOURS: Array[float] = [0, 25, -25, 50, -50, 80, -80, 115, -115, 150, -150]
 ## Half width and half length of the car.
@@ -90,9 +92,9 @@ func _ready() -> void:
 	_start_grazing()
 	_player.seek(randf() * _player.current_animation_length)
 	var ground := _find_ground(global_position)
-	# Never start in water, which animals do not walk out of.
+	# Never start in water, which animals do not walk out of, nor on land if they swim.
 	for attempt in 30:
-		if not ground or not ground.wet:
+		if not ground or not ground.closed:
 			break
 		var angle := randf() * TAU
 		var place := home + Vector3(cos(angle), 0.0, sin(angle)) * roam_radius * randf()
@@ -265,6 +267,11 @@ func _decide() -> void:
 				_side = 1.0 if beside.x > 0.0 else -1.0
 				if beside.z < -1.0:
 					_goal += _car.global_basis.x * _side * spec.charge_beside + _car.global_basis.z * 2.0
+			if spec.swims and _blocked and distance < 8.0:
+				# It cannot get further ashore, so it snaps at the car from there.
+				_cooldown = 4.0
+				_stand(State.WATCH, "Attack_Headbutt", 1.2)
+				return
 			if _time_left <= 0.0 or distance > noticed * 2.0:
 				_cooldown = 6.0
 				_start_walking(home)
@@ -480,7 +487,7 @@ func _is_free(heading: float) -> bool:
 	var height := global_position.y
 	for distance: float in [reach * 0.5, reach]:
 		var ground := _find_ground(global_position + direction * distance)
-		if ground == null or ground.wet or absf(ground.height - height) > MAX_SLOPE * distance:
+		if ground == null or ground.closed or absf(ground.height - height) > MAX_SLOPE * distance:
 			return false
 	# Big animals look ahead with both flanks.
 	var flank := Vector3(direction.z, 0.0, -direction.x) * spec.body_radius * 0.7
@@ -517,7 +524,7 @@ func _move(delta: float) -> void:
 
 func _step_to(next: Vector3) -> void:
 	var ground := _find_ground(next)
-	if ground == null or ground.wet and not _is_wet(global_position):
+	if ground == null or ground.closed and not _is_closed(global_position):
 		_speed = 0.0
 		return
 	global_position = Vector3(next.x, ground.height, next.z)
@@ -605,7 +612,8 @@ func _fly(delta: float) -> void:
 class Ground:
 	var height := 0.0
 	var normal := Vector3.UP
-	var wet := false
+	## Where this animal does not go: water, or for those that swim, dry land.
+	var closed := false
 
 
 ## Returns null where there is no ground.
@@ -635,8 +643,26 @@ func _find_ground(place: Vector3) -> Ground:
 			return null
 		ground.height = hit.position.y
 		ground.normal = hit.normal
-	ground.wet = _is_wet(Vector3(place.x, ground.height, place.z))
+	ground.closed = _is_closed(Vector3(place.x, ground.height, place.z))
+	if spec.swims:
+		var afloat := _get_water_level(place) - spec.swim_depth
+		if ground.height < afloat:
+			ground.height = afloat
+			ground.normal = Vector3.UP
 	return ground
+
+
+func _is_closed(place: Vector3) -> bool:
+	return place.y > _get_water_level(place) + SWIMMERS_SHORE if spec.swims else _is_wet(place)
+
+
+## Height of the water's surface at this place, or -INF where there is none.
+func _get_water_level(place: Vector3) -> float:
+	for water: Water in get_tree().get_nodes_in_group(Water.GROUP):
+		var local := water.to_local(place)
+		if absf(local.x) < water.size.x / 2.0 and absf(local.z) < water.size.y / 2.0:
+			return water.global_position.y
+	return -INF
 
 
 func _is_wet(place: Vector3) -> bool:

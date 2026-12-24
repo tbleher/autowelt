@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AnimalSpec" format=3]
+
+[ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://nature/animals/models/crocodile.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+model_scale = 1.15
+reaction = 3
+reaction_distance = 40.0
+walk_speed = 0.7
+run_speed = 4.0
+grazes = false
+swims = true
+swim_depth = 0.45
+fearless = true
+body_radius = 0.6
+body_length = 2.5
+charge_time = 10.0
+charge_push = 1.5
+walk_stride = 0.5
+run_stride = 2.0

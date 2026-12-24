@@ -43,6 +43,8 @@ func _run() -> void:
 			"elephant", "apatosaurus", "stegosaurus": await _test_strong(herd[0])
 			"triceratops", "velociraptor": await _test_attack(herd[0], kind == "triceratops")
 			"lion": await _test_lion(herd[0])
+	if not chosen or "crocodile" in chosen:
+		await _test_crocodiles(kinds["crocodile"])
 	if not chosen or "night" in chosen:
 		# Beside the car they would only lie down after a while.
 		_put(Vector3(-20, 0, 440))
@@ -91,6 +93,25 @@ func _test_attack(animal: Animal, charges: bool) -> void:
 	_check("%s %s" % [_kind(animal), "charges" if charges else "chases"], seen and hit == charges, "seen %s, hit %s" % [seen, hit])
 
 
+## They stay in the river and on its low banks, and snap at a car that stands there.
+func _test_crocodiles(all: Array) -> void:
+	var terrain: Terrain3D = game.find_children("*", "Terrain3D", true, false)[0]
+	for number: int in [0, 3, 5]:
+		var animal: Animal = all[number]
+		var place := animal.global_position
+		while terrain.data.get_height(place) < 0.7:
+			place.x -= 0.5
+		_put(place)
+		animal.global_position = place + Vector3(11, 0, 0)
+		var snapped := false
+		var highest := -INF
+		for i in 60 * 14:
+			await physics_frame
+			snapped = snapped or animal._player.current_animation == "Attack_Headbutt"
+			highest = maxf(highest, animal.global_position.y)
+		_check("crocodile %d snaps and stays at the water" % number, snapped and highest < 1.2, "snapped %s, at most %.1f m above the water" % [snapped, highest])
+
+
 func _test_lion(animal: Animal) -> void:
 	_check("the lion sleeps by day", animal.state == Animal.State.SLEEP, "")
 	await _put_near(animal, 10.0)
@@ -98,7 +119,10 @@ func _test_lion(animal: Animal) -> void:
 	var charged := false
 	var hit := false
 	for i in 900:
-		car.linear_velocity = car.linear_velocity.limit_length(6.0)
+		# Slowly up to it: it sleeps on beside a car that stands 10 m away.
+		if animal.state == Animal.State.SLEEP:
+			var way := _flat(animal.global_position - car.global_position).normalized() * 3.0
+			car.linear_velocity = Vector3(way.x, car.linear_velocity.y, way.z)
 		await physics_frame
 		charged = charged or animal.state == Animal.State.CHARGE
 		hit = hit or animal._player.current_animation == "Attack_Headbutt"

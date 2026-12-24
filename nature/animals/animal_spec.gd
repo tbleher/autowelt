@@ -26,6 +26,10 @@ enum Reaction {
 ## Whether it grazes between walks. Otherwise it stands and looks around, for less
 ## time, so that it wanders more.
 @export var grazes := true
+## Lives in the water and only comes onto the low shore, such as crocodiles.
+@export var swims := false
+## How deep its feet are below the surface when it swims.
+@export_range(0, 3, 0.05, "suffix:m") var swim_depth := 0.4
 ## Lying down and sleeping, made by tools/make_sleep_animations.gd. Animals that have it
 ## sleep at night. Leave empty for those that are active then, such as foxes.
 @export var sleep: AnimationLibrary

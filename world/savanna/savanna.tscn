@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Resource" path="res://nature/animals/species/crocodile.tres" id="a_crocodile"]
 [ext_resource type="Resource" path="res://nature/animals/species/t_rex.tres" id="a_t_rex"]
 [ext_resource type="Resource" path="res://nature/animals/species/apatosaurus.tres" id="a_apatosaurus"]
 [ext_resource type="Resource" path="res://nature/animals/species/stegosaurus.tres" id="a_stegosaurus"]
@@ -219,6 +220,27 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 257, 7, 287)
 script = ExtResource("herd")
 species = ExtResource("a_velociraptor")
 count = 4
+roam_radius = 18.0
+
+[node name="Crocodiles" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 1, 318)
+script = ExtResource("herd")
+species = ExtResource("a_crocodile")
+count = 3
+roam_radius = 20.0
+
+[node name="CrocodilesMiddle" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 135)
+script = ExtResource("herd")
+species = ExtResource("a_crocodile")
+count = 2
+roam_radius = 18.0
+
+[node name="CrocodilesNorth" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 1, -215)
+script = ExtResource("herd")
+species = ExtResource("a_crocodile")
+count = 2
 roam_radius = 18.0
 
 [node name="Plants" type="Node3D" parent="."]
