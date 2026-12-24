@@ -860,7 +860,7 @@ Published at https://spiele.fam-bleher.de/auto/ by `tools/deploy_web.sh` (export
 then rsyncs `build/web/` into `/auto/` only). It also writes Brotli copies of the
 big files (`tools/brotli_files.py`, best level, kept in `build/brotli-cache/` by content, as
 they take 2 minutes) and uploads `tools/pwa/htaccess` as `.htaccess`, which sends them to
-browsers that accept Brotli: 29 instead of 33 MB. Others get gzip from Apache, as before.
+browsers that accept Brotli: 44 MB with the Dino-Savanne. Others get gzip from Apache, as before.
 The server's settings are unchanged; Apache's own Brotli module would compress on every request. The site's landing page is
 not part of this repository (`~/coding/godot/landing`, uploaded by its `deploy.sh`): one tile
 per game, deliberately no service worker, so that each game can be its own PWA in its folder.
