@@ -12,7 +12,7 @@ const PAGES: Dictionary[String, Array] = {
 			"stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus", "triceratops", "velociraptor", "pteranodon"],
 }
 ## Nothing mentions these until one has been photographed.
-const SECRET: Array[String] = ["purple_cow", "unicorn"]
+const SECRET: Array[String] = ["purple_cow", "unicorn", "dragon"]
 const SPECIES := "res://nature/animals/species/%s.tres"
 const SIZE := Vector2i(480, 300)
 const QUALITY := 0.85

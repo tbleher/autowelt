@@ -244,6 +244,8 @@ func _photograph_all() -> void:
 	if _game.get_level_path().contains("hills"):
 		kinds.append("purple_cow")
 		kinds.append("unicorn")
+	else:
+		kinds.append("dragon")
 	for kind: String in kinds:
 		if PhotoAlbum.has(kind) and not _pictures:
 			continue
@@ -266,7 +268,7 @@ func _photograph_all() -> void:
 				_key("photo")
 				await create_timer(0.3).timeout
 				if PhotoAlbum.has(kind):
-					if kind == "purple_cow":
+					if kind in ["purple_cow", "dragon"]:
 						_check("the secret one is announced", _card._news.text == "Geheimes Tier entdeckt!" and not _card._progress.visible)
 					if _card._button.visible:
 						_card._exchange()
@@ -323,7 +325,7 @@ func _test_album() -> void:
 	var labels := album.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
 	_check("the missing one shows only its hint", PhotoAlbum.get_spec(lost).hint in labels and PhotoAlbum.get_spec(lost).display_name not in labels)
 	var secret := album._pages.any(func(page: Array) -> bool: return page[0] == AlbumView.SECRET_PAGE)
-	_check("the secret page is there only with a secret photo", secret == PhotoAlbum.has("purple_cow"))
+	_check("the secret page is there only with a secret photo", secret == PhotoAlbum.SECRET.any(PhotoAlbum.has))
 	if DisplayServer.get_name() != "headless":
 		_check("silhouettes are drawn", AlbumView._silhouettes.has(lost))
 		var drawer := AlbumView.new()

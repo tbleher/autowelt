@@ -80,7 +80,7 @@ extra button now and then, and never has to press it.
   sheep, pig, wolf, polar bear.
 - **Dino-Savanne, 15:** elephant, giraffe, zebra, African buffalo, lion, crocodile, T. rex, Apatosaurus, Brachiosaurus, Ankylosaurus, Stegosaurus,
   Parasaurolophus, Triceratops, Velociraptor, Pteranodon.
-- **The two secret ones** (purple cow and unicorn) stay secret: the album does not mention or count them.
+- **The three secret ones** (purple cow, unicorn and little dragon) stay secret: the album does not mention or count them.
   Whoever photographs one gets an extra page "Geheime Tiere". Until now nothing rewards finding them.
 
 ## What I would leave out

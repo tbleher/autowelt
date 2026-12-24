@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AnimalSpec" format=3]
+
+[ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://nature/animals/models/dragon.glb" id="2"]
+[ext_resource type="PackedScene" path="res://nature/animals/dragon_sneeze.tscn" id="3"]
+[ext_resource type="AnimationLibrary" path="res://nature/animals/sleep/dragon.res" id="sleep"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+model_scale = 3.0
+extra = ExtResource("3")
+reaction = 2
+reaction_distance = 26.0
+walk_speed = 0.8
+run_speed = 8.0
+grazes = false
+walk_stride = 0.19
+run_stride = 1.3
+sleep = ExtResource("sleep")
+display_name = "Babydrache"
+fact = "Drachen gibt es nur im Märchen. Dieser hier übt noch: Mehr als ein feuriges Niesen schafft er nicht."

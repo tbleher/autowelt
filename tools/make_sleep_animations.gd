@@ -38,6 +38,7 @@ const ANIMALS := {
 	"zebra": {"paws": false, "curl": 40.0, "limb": 0.08},
 	"buffalo": {"paws": false, "curl": 40.0, "limb": 0.11},
 	"ibex": {"paws": false, "curl": 0.0, "limb": 0.07, "neck": 50.0},
+	"dragon": {"paws": true, "curl": 30.0, "limb": 0.035, "neck": 60.0, "snout": 20.0},
 	"lion": {"paws": true, "curl": 20.0, "limb": 0.09, "neck": 60.0, "snout": 25.0},
 }
 
@@ -115,7 +116,9 @@ func _make(animal: String, settings: Dictionary) -> void:
 	_level = rad_to_deg(atan2(-snout.y, snout.z)) - (settings.get("snout", SNOUT_DOWN) as float)
 	_tail.clear()
 	if polyfork:
-		_tail.assign([_names["Tail"], _names["TailTip"]])
+		for part: String in ["Tail", "TailMid", "TailTip"]:
+			if _names.has(part):
+				_tail.append(_names[part])
 	while settings.get("tail", true) and _names.has("Tail%d" % (_tail.size() + 1)):
 		_tail.append(_names["Tail%d" % (_tail.size() + 1)])
 	_find_legs()

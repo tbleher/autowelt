@@ -410,6 +410,12 @@ changed, update it in the same commit.
   and removes them in the morning; `AnimalSpec.extra` is a scene an animal carries with it, here the glow and
   sparks (`unicorn_glow.tscn`). Shy: it flees from fast cars, slow ones get close. It stays awake, so it has no `sleep`.
   Only the credits name it, as the licence requires.
+- A little dragon (Polyfork, CC BY, `tools/make_african_animals.py`) is the third hidden bonus: in the Dino-Savanne behind the
+  volcano, in the pocket at the foot of the north-eastern cliffs (410, -384). The way in is gentle, through the jungle east of the
+  bridge and along the cliffs. It runs along with slow cars like the dogs, and `DragonSneeze` (its `AnimalSpec.extra`) makes it
+  sneeze a puff of fire while the car is near: a `SkeletonModifier3D` turns the head on top of any animation. Only for show.
+  At night it sleeps, and its gem lights the ground. Its steps are made faster in the tool, as the model's run is very slow.
+  Like the unicorn, only the credits name it.
 - A T. rex (Quaternius' dinosaur pack, CC0) lives in the test area, south-west of the start, as a trial for
   more dinosaurs. It charges cars up to 65 km/h, bites and shoves them, then lets them go for 8 s; a faster car
   gets away. It comes up beside the car (`charge_beside`), as from behind the camera was inside it, and what is
@@ -480,7 +486,7 @@ changed, update it in the same commit.
   animal's photo is only replaced when the player says so. Tests use a folder of their own.
 - `AnimalSpec` has `display_name`, `hint` and `fact` (German). `PhotoAlbum.PAGES` lists the kinds per level,
   as the menu must not load a level: **a new kind of animal goes in there**; `tools/photo_test.gd` compares it.
-- Purple cow and unicorn (`SECRET`) are never mentioned or counted. One photo of them opens a page "Geheime Tiere".
+- Purple cow, unicorn and dragon (`SECRET`) are never mentioned or counted. One photo of them opens a page "Geheime Tiere".
 - A script error that calls something on null only prints a message in the editor, but **stops the web build for
   good**: the stag's antlers have no skin, and drawing their silhouette froze the album on every browser.
 - On iPhone and iPad Godot's JPEG encoder stopped working after a while and returned nothing: photos were white in
@@ -805,6 +811,7 @@ the one in the Dino-Savanne.
 `tools/savanna_animals_test.gd` tests each kind in the Dino-Savanne: who flees, chases, charges, sleeps, and whom a car
 cannot move. `-- lion zebra night` tests only those, to run parts at once. `drive_test.gd` removes these animals.
 `tools/pteranodon_test.gd` checks that Pteranodons take off, stay up and land again, and that those at the volcano circle.
+`tools/dragon_test.gd` drives to the little dragon and back, and checks that it runs along, sneezes and sleeps.
 `tools/relics_test.gd` drives every vehicle through the ribcage and checks that the other relics are solid and the geysers erupt and wash cars.
 `tools/t_rex_test.gd` tests the T. rex: whom it catches, who gets away, and that cars bounce off.
 
