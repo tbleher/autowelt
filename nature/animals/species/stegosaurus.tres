@@ -17,3 +17,6 @@ walk_stride = 2.7
 run_stride = 12.0
 fearless = true
 fade_near = 3.0
+display_name = "Stegosaurus"
+hint = "Trägt Platten auf dem Rücken"
+fact = "Er wog mehrere Tonnen, sein Gehirn aber weniger als eine Tafel Schokolade."

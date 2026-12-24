@@ -25,3 +25,6 @@ calm_pause = 35.0
 excited_pause = 2.5
 fright_calls = 0.0
 sleep = ExtResource("sleep")
+display_name = "Eisbär"
+hint = "Wo Schnee liegt"
+fact = "Unter seinem weißen Fell hat der Eisbär schwarze Haut."

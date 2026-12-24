@@ -28,3 +28,5 @@ calm_pause = 15.0
 excited_pause = 0.0
 fright_calls = 0.3
 sleep = ExtResource("sleep")
+display_name = "Lila Kuh"
+fact = "Lila Kühe gibt es eigentlich gar nicht. Oder doch?"

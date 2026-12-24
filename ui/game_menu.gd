@@ -7,7 +7,7 @@ extends CanvasLayer
 ## A newer version of the web build is ready to be loaded.
 signal update_found
 
-enum Page { MAIN, CREDITS, DEVICE, REPORT, KEYS }
+enum Page { MAIN, CREDITS, DEVICE, REPORT, KEYS, ALBUM }
 
 ## What the keys do; also shown by the HUD at the start.
 const KEYS: Dictionary[String, String] = {
@@ -20,6 +20,7 @@ const KEYS: Dictionary[String, String] = {
 	"K": "Kamera",
 	"N": "Nächste Strecke",
 	"B": "Bauen",
+	"F": "Tier fotografieren",
 	"T": "Rennen",
 	"G": "Geisterauto",
 	"Esc": "Menü",
@@ -236,6 +237,11 @@ func _show_page(page: Page) -> void:
 		Page.KEYS:
 			_title.text = "Tastatur"
 			_fill_keys()
+		Page.ALBUM:
+			_title.text = "Mein Tieralbum"
+			var album := AlbumView.new()
+			album.setup(_game, _game.get_level_path())
+			_content.add_child(album)
 	if page != Page.MAIN:
 		_back.grab_focus()
 
@@ -245,14 +251,26 @@ func _fill_main() -> void:
 		var update := _make_button("Neue Version verfügbar – jetzt laden", _load_update)
 		update.add_theme_stylebox_override("normal", _make_box(Color(0.12, 0.5, 0.25)))
 		_content.add_child(update)
+	var top := HFlowContainer.new()
+	top.add_theme_constant_override("h_separation", 14)
+	top.add_theme_constant_override("v_separation", 14)
+	_content.add_child(top)
 	if build_mode and build_mode.is_available():
 		var build := _make_button("Bauen", func() -> void:
 			close()
 			build_mode.enter())
 		build.add_theme_stylebox_override("normal", _make_box(Color(0.12, 0.5, 0.25)))
-		build.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		build.custom_minimum_size.x = 240.0
-		_content.add_child(build)
+		top.add_child(build)
+	if _game:
+		var text := "Tieralbum"
+		if PhotoAlbum.PAGES.has(_game.get_level_path()):
+			var page: Array = PhotoAlbum.PAGES[_game.get_level_path()]
+			text += "  %d von %d" % [PhotoAlbum.count(page), page.size()]
+		var album := _make_button(text, _show_page.bind(Page.ALBUM))
+		album.add_theme_stylebox_override("normal", _make_box(Color(0.12, 0.5, 0.25)))
+		album.custom_minimum_size.x = 240.0
+		top.add_child(album)
 	var race := get_tree().get_first_node_in_group(Race.GROUP) as Race
 	if race:
 		_content.add_child(_make_heading("Rennen gegen %d andere, %d Runden, alle mit deinem Fahrzeug" % [race.opponents, race.laps]))

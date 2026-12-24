@@ -21,3 +21,6 @@ run_stride = 2.0
 voice_volume_db = 4.0
 calm_pause = 35.0
 calls = Array[AudioStream]([ExtResource("s0")])
+display_name = "Elefant"
+hint = "Trinkt gern am Wasserloch"
+fact = "Mit seinem Rüssel kann er riechen, trinken, greifen und trompeten."

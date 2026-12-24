@@ -24,3 +24,6 @@ calm_pause = 30.0
 excited_pause = 0.0
 fright_calls = 0.35
 sleep = ExtResource("sleep")
+display_name = "Schimmel"
+hint = "Grast gern bei den Pferden"
+fact = "Die meisten Schimmel werden dunkel geboren und mit den Jahren weiß."

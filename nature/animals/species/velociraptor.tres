@@ -24,3 +24,6 @@ voice_volume_db = 4.0
 calm_pause = 25.0
 excited_pause = 3.0
 calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])
+display_name = "Velociraptor"
+hint = "Jagt im Rudel"
+fact = "Echte Velociraptoren hatten Federn und waren kaum größer als ein Truthahn."

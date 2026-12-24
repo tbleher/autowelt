@@ -28,3 +28,6 @@ calm_pause = 11.0
 excited_pause = 0.0
 fright_calls = 0.3
 sleep = ExtResource("sleep")
+display_name = "Kuh"
+hint = "Auf der Wiese südlich vom Start"
+fact = "Eine Kuh hat einen Magen mit vier Kammern und kaut ihr Futter zweimal."

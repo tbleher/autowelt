@@ -27,3 +27,6 @@ excited_pause = 4.0
 fearless = true
 fade_near = 3.0
 calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1")])
+display_name = "Triceratops"
+hint = "Drei Hörner, wenig Geduld"
+fact = "Sein Name bedeutet „Dreihorngesicht“."

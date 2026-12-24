@@ -86,6 +86,11 @@ func get_level_index() -> int:
 	return levels.find(_get_path(_world))
 
 
+## The scene of the current level.
+func get_level_path() -> String:
+	return _world.scene_file_path
+
+
 func get_level_name(index: int) -> String:
 	var path := _to_path(levels[index])
 	return level_names.get(path, path.get_file().get_basename().capitalize())

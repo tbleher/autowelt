@@ -1,0 +1,87 @@
+class_name PhotoAlbum
+## The animals that players have photographed: one picture for each kind, their own.
+## Tests and tools (a script running the game) have an album of their own.
+
+## The pages: which kinds live in which level, in the order of the album. A kind is the file
+## name of its AnimalSpec. The menu must not load a level just to ask; tools/photo_test.gd
+## checks that they match.
+const PAGES: Dictionary[String, Array] = {
+	"res://world/hills_world.tscn": ["horse", "white_horse", "husky", "shiba_inu", "cow", "bull", "alpaca", "deer",
+			"stag", "donkey", "fox", "sheep", "pig", "wolf", "polar_bear"],
+	"res://world/savanna/savanna.tscn": ["elephant", "giraffe", "zebra", "lion", "crocodile", "t_rex", "apatosaurus",
+			"stegosaurus", "parasaurolophus", "triceratops", "velociraptor"],
+}
+## Nothing mentions these until one has been photographed.
+const SECRET: Array[String] = ["purple_cow", "unicorn"]
+const SPECIES := "res://nature/animals/species/%s.tres"
+const SIZE := Vector2i(480, 300)
+const QUALITY := 0.85
+
+## Where tests and tools keep theirs; tests that run at once need different ones.
+static var tools_folder := "user://tieralbum_tools"
+static var _pictures: Dictionary[String, ImageTexture] = {}
+## Whether there is a photo of each kind that was asked for; asked several times a second.
+static var _known: Dictionary[String, bool] = {}
+
+
+static func get_kind(spec: AnimalSpec) -> String:
+	return spec.resource_path.get_file().get_basename()
+
+
+static func get_spec(kind: String) -> AnimalSpec:
+	return load(SPECIES % kind) as AnimalSpec
+
+
+static func has(kind: String) -> bool:
+	if not _known.has(kind):
+		_known[kind] = FileAccess.file_exists(_path(kind))
+	return _known[kind]
+
+
+static func count(kinds: Array) -> int:
+	return kinds.filter(has).size()
+
+
+static func is_empty() -> bool:
+	for page: Array in PAGES.values():
+		if count(page) > 0:
+			return false
+	return count(SECRET) == 0
+
+
+static func save(kind: String, picture: Image) -> Error:
+	DirAccess.make_dir_recursive_absolute(get_folder())
+	var file := FileAccess.open(_path(kind), FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	if not file.store_buffer(picture.save_jpg_to_buffer(QUALITY)):
+		return ERR_FILE_CANT_WRITE
+	file.close()
+	_pictures.erase(kind)
+	_known[kind] = true
+	return OK
+
+
+## The player's photo, or null if there is none.
+static func get_picture(kind: String) -> ImageTexture:
+	if not _pictures.has(kind):
+		var data := FileAccess.get_file_as_bytes(_path(kind)) if has(kind) else PackedByteArray()
+		var picture := Image.new()
+		if data.is_empty() or picture.load_jpg_from_buffer(data) != OK:
+			return null
+		_pictures[kind] = ImageTexture.create_from_image(picture)
+	return _pictures[kind]
+
+
+## Reads everything from the files again.
+static func forget() -> void:
+	_pictures.clear()
+	_known.clear()
+
+
+static func get_folder() -> String:
+	return tools_folder if Settings._is_script_running() else "user://tieralbum"
+
+
+static func _path(kind: String) -> String:
+	return get_folder().path_join(kind + ".jpg")

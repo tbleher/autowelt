@@ -17,3 +17,6 @@ body_length = 2.0
 fade_near = 2.0
 walk_stride = 0.92
 run_stride = 5.2
+display_name = "Giraffe"
+hint = "Schaut über alle Büsche"
+fact = "Giraffen haben nur sieben Halswirbel, genau wie Menschen."

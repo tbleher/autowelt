@@ -25,3 +25,6 @@ calm_pause = 18.0
 excited_pause = 0.6
 fright_calls = 0.5
 sleep = ExtResource("sleep")
+display_name = "Husky"
+hint = "Jagt am Start den Autos nach"
+fact = "Huskys ziehen Schlitten und können viele Stunden am Tag laufen."

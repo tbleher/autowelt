@@ -28,3 +28,6 @@ calm_pause = 30.0
 excited_pause = 4.0
 calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])
 sleep = ExtResource("sleep")
+display_name = "Löwe"
+hint = "Schläft am Tag bei den Felsen"
+fact = "Löwen ruhen bis zu 20 Stunden am Tag."

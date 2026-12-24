@@ -55,6 +55,7 @@ changed, update it in the same commit.
 - `world/savanna/`: the seventh level, the Dino-Savanne (Terrain3D), laid out by `tools/savanna/`. Desktop only for now.
 - `world/car_wash/`: the drive-through car wash in the town.
 - `world/time_of_day.gd`: morning, noon, evening or night for every level.
+- `ui/photo/`: photographing animals (`PhotoMode`) and the album (`PhotoAlbum`, `AlbumView`).
 - `world/building/`: what players build (`Building`, `BuiltObject`, `BuildMode`).
 - `world/lake/water.tscn`: reusable water surface; set its `size`, do not scale it. Its colours,
   roughness and `muddy` make a puddle of it.
@@ -441,6 +442,24 @@ changed, update it in the same commit.
 - Animals further than 130 m from the car are paused; beyond 45 m they move only every
   third physics step. They were more than half of the physics time.
 
+### Photo safari (`ui/photo/`, concept in `docs/photo_safari.md`)
+- Players photograph the animals of the hills and the Dino-Savanne for the "Tieralbum" in the menu. Nothing
+  explains it: `PhotoMode` looks five times a second for an animal that is near, in view and not hidden, and
+  only then offers the camera (touch button above the brake, "F: Foto" on the desktop, right stick pressed). Loud
+  (green, pulsing) for animals missing in the album, quiet for known ones, and quiet for good after five
+  ignored offers without a single photo. Not above 40 km/h, during timed runs, or while "Nochmal" is offered.
+- In the viewfinder the world goes on (the user's wish), only the car is `held`; the accelerator leads back.
+  The player's own car is left out of this camera, or its roof hides animals beside it.
+  It is aimed at the animal and follows it until the player aims. It says beforehand what is wrong ("Näher ran",
+  "Zu nah", "Versteckt"); pressing then takes nothing. No points or ratings, on purpose.
+- The photo is the players' own (480 x 300 JPEG in `user://tieralbum/<kind>.jpg`, never sent anywhere). A known
+  animal's photo is only replaced when the player says so. Tests use a folder of their own.
+- `AnimalSpec` has `display_name`, `hint` and `fact` (German). `PhotoAlbum.PAGES` lists the kinds per level,
+  as the menu must not load a level: **a new kind of animal goes in there**; `tools/photo_test.gd` compares it.
+- Purple cow and unicorn (`SECRET`) are never mentioned or counted. One photo of them opens a page "Geheime Tiere".
+- Silhouettes are drawn from the models when the album opens, once per game.
+- Measured: looking for animals 0.4 ms, five times a second; the viewfinder 0.3 ms per frame (desktop).
+
 ### Ball (`world/ball/`)
 - A light ball, 2 m across (`KickBall`, a `RigidBody3D`) in the valley north of the junction in the
   hills, where no herd lives and the slopes send it back. Any level can have one.
@@ -731,6 +750,10 @@ fails now and then by chance; run it again.
 
 `$G --headless --fixed-fps 60 --path . -s tools/sleep_test.gd` tests the animals at night: who sleeps, that
 each kind wakes when the car comes close and lies down again, and that all are up in the morning.
+
+`$G --headless --fixed-fps 60 --path . -s tools/photo_test.gd -- hills` (or `savanna`) tests the photo safari: when
+the camera is offered, viewfinder, card, album, and that every kind can be photographed. Add `offer`, `kinds` or
+`album` to run parts at once; `pictures=<folder>` without `--headless` saves what it shows.
 
 `tools/savanna_test.gd` tries to leave the Dino-Savanne over its cliffs and to jump the river. `drive_test.gd -- savanna`
 (over the bridge, 98 s), `dinos` (58 s) and `volcano` (up to the rim, 114 s) drive its tracks.

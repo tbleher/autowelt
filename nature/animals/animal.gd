@@ -206,11 +206,16 @@ func get_velocity() -> Vector3:
 
 ## The point of the animal's body that is nearest to the given one.
 func get_closest_point(to: Vector3) -> Vector3:
-	var local := to_local(to)
-	var end := _body.end
+	var body := get_body()
+	return to_global(to_local(to).clamp(body.position, body.end))
+
+
+## The box around its body, in the animal's own space; half as high when it sleeps.
+func get_body() -> AABB:
+	var body := _body
 	if state == State.SLEEP:
-		end.y = lerpf(_body.position.y, end.y, 0.5)
-	return to_global(local.clamp(_body.position, end))
+		body.size.y *= 0.5
+	return body
 
 
 ## Called by a ball that hits the animal hard.

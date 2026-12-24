@@ -25,3 +25,6 @@ fright_calls = 0.5
 fearless = true
 fade_near = 3.0
 calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])
+display_name = "Parasaurolophus"
+hint = "Im Osten, nah am Fluss"
+fact = "Durch seinen hohlen Kamm konnte er vermutlich tiefe Töne machen."

@@ -22,3 +22,6 @@ voice_volume_db = 7.0
 calm_pause = 28.0
 excited_pause = 0.0
 fright_calls = 0.0
+display_name = "Hirsch"
+hint = "Bleibt nah bei den Hirschkühen"
+fact = "Ein Hirsch wirft sein Geweih jedes Jahr ab. Dann wächst ein neues."

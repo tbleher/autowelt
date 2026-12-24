@@ -15,3 +15,6 @@ run_speed = 10.0
 walk_stride = 0.79
 run_stride = 5.2
 sleep = ExtResource("sleep")
+display_name = "Zebra"
+hint = "Grast im hohen Gras"
+fact = "Jedes Zebra hat sein eigenes Streifenmuster."

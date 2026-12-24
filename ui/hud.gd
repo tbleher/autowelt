@@ -25,7 +25,10 @@ var _split_tween: Tween
 var _race: Race
 var _card := RaceCard.new()
 var _build := BuildMode.new()
-## What was shown before building, to show it again afterwards.
+var _photo := PhotoMode.new()
+var _photo_card := PhotoCard.new()
+var _photo_hint := PhotoHint.new()
+## What was shown before building or photographing, to show it again afterwards.
 var _hidden_for_building: Array[CanvasItem] = []
 
 @onready var _speed: Label = $Speed
@@ -50,12 +53,17 @@ func _ready() -> void:
 	_card.toggled.connect(func(open: bool) -> void:
 		if open:
 			_title.hide())
+	_photo_card.show_key = not _touch.visible
+	add_child(_photo_card)
 	_place_card(CARD_TOP)
 	if _touch.visible:
 		_make_room_for_touch_controls()
 	if game:
 		game.level_loading.connect(func(_level_name: String) -> void:
 			_card.set_race(null, car)
+			_photo.leave()
+			_photo.available = false
+			_photo_card.close()
 			_show_title("Lädt …", false))
 		game.level_changed.connect(_on_level_changed)
 	_menu.setup(game, car)
@@ -65,6 +73,17 @@ func _ready() -> void:
 	_menu.build_mode = _build
 	_build.entered.connect(_on_build_entered)
 	_build.left.connect(_on_build_left)
+	_photo.car = car
+	_photo.show_key = not _touch.visible
+	add_child(_photo_hint)
+	add_child(_photo)
+	_photo.entered.connect(func() -> void:
+		_photo_card.close()
+		_on_build_entered())
+	_photo.left.connect(_on_build_left)
+	_photo.taken.connect(func(kind: String, picture: Image) -> void:
+		_title.hide()
+		_photo_card.show_photo(kind, picture, game.get_level_path() if game else ""))
 
 
 ## Always, beside the minimap: new players do not know the keys yet.
@@ -126,15 +145,17 @@ func _place_speed() -> void:
 
 
 func _place_card(top: float) -> void:
-	_card.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_card.offset_left = -RaceCard.WIDTH / 2.0
-	_card.offset_right = RaceCard.WIDTH / 2.0
-	_card.offset_top = top
-	_card.offset_bottom = top
+	for card: Array in [[_card, RaceCard.WIDTH], [_photo_card, PhotoCard.WIDTH]]:
+		var panel := card[0] as Control
+		panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		panel.offset_left = -card[1] / 2.0
+		panel.offset_right = card[1] / 2.0
+		panel.offset_top = top
+		panel.offset_bottom = top
 
 
-## Only the build mode's own buttons are shown while building.
+## Only the build mode's own buttons are shown while building, and the viewfinder while photographing.
 func _on_build_entered() -> void:
 	_hidden_for_building.clear()
 	for child in get_children():
@@ -153,6 +174,7 @@ func _on_build_left() -> void:
 
 func _on_level_changed(level: Level) -> void:
 	_touch.build_offered = _build.is_available()
+	_photo.available = game != null and PhotoAlbum.PAGES.has(game.get_level_path())
 	_show_title(level.display_name if level else "", true)
 	_minimap.show_level(level, car)
 	_lap_timer = null
@@ -216,7 +238,7 @@ func _on_lap_finished(time: float, record: bool, one_way: bool) -> void:
 
 func _show_title(text: String, fade: bool) -> void:
 	# The race card is in the same place, and more important.
-	if _card.is_open():
+	if _card.is_open() or _photo_card.is_open():
 		return
 	if _title_tween:
 		_title_tween.kill()
@@ -231,7 +253,7 @@ func _show_title(text: String, fade: bool) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _build.active:
+	if _build.active or _photo.active:
 		return
 	if car:
 		_speed.text = "%d km/h" % roundi(car.get_speed_kmh())
@@ -243,6 +265,9 @@ func _process(_delta: float) -> void:
 	_touch.restart_offered = offered
 	_touch.race_label = "" if not is_instance_valid(_race) else "Beenden" if _card.is_running() else "Rennen"
 	_again.visible = offered and not _touch.visible
+	_photo.blocked = racing or offered or _card.is_open() or (_lap_timer != null and _lap_timer.running)
+	_touch.photo_offer = _photo.offer
+	_photo_hint.offer = PhotoMode.Offer.NONE if _touch.visible else _photo.offer
 	if racing:
 		_show_race()
 	elif _lap_timer:

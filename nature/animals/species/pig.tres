@@ -15,3 +15,6 @@ run_speed = 3.7
 walk_stride = 2.25
 run_stride = 9.85
 sleep = ExtResource("sleep")
+display_name = "Schwein"
+hint = "Wo es am schmutzigsten ist"
+fact = "Schweine wälzen sich im Schlamm, um sich abzukühlen."

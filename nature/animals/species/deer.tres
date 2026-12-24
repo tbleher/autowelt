@@ -13,3 +13,6 @@ walk_speed = 1.1
 run_speed = 13.0
 walk_stride = 2.6
 run_stride = 13.8
+display_name = "Hirschkuh"
+hint = "Im Westen, wo es ruhig ist"
+fact = "Hirschkühe leben mit ihren Kälbern in Rudeln zusammen."

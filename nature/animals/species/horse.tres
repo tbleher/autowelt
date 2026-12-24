@@ -24,3 +24,6 @@ calm_pause = 22.0
 excited_pause = 0.0
 fright_calls = 0.35
 sleep = ExtResource("sleep")
+display_name = "Pferd"
+hint = "Nicht weit vom Start"
+fact = "Pferde können im Stehen dösen. Für tiefen Schlaf legen sie sich hin."

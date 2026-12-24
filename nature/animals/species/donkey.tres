@@ -23,3 +23,6 @@ calm_pause = 30.0
 excited_pause = 0.0
 fright_calls = 0.15
 sleep = ExtResource("sleep")
+display_name = "Esel"
+hint = "Südlich vom See"
+fact = "Mit seinen großen Ohren hört ein Esel auch Geräusche, die weit weg sind."

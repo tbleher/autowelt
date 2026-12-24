@@ -34,6 +34,7 @@ const PADS := [
 	["build", "Bauen", false],
 	["restart_run", "Nochmal", false],
 	["race", "Rennen", false],
+	["photo", "Foto", true],
 ]
 ## Blue lights and siren in one: greyed out for vehicles without them.
 const EMERGENCY := 3
@@ -43,6 +44,8 @@ const BUILD := 8
 const RESTART := 9
 ## Only there in levels with a race, in the place of "Bauen": no level has both.
 const RACE := 10
+## Above the brake, only there while an animal can be photographed. Drawn on its own.
+const PHOTO := 11
 ## Pedals, which come first.
 const PEDALS := 3
 
@@ -74,6 +77,16 @@ var race_label := "":
 			race_label = value
 			queue_redraw()
 
+## Whether an animal can be photographed, and how loudly to say so; set by the HUD.
+var photo_offer := PhotoMode.Offer.NONE:
+	set(value):
+		if value != photo_offer:
+			photo_offer = value
+			_photo_button.visible = value != PhotoMode.Offer.NONE
+			_photo_button.queue_redraw()
+
+var _photo_button := Control.new()
+var _time := 0.0
 ## Rect of each pad, same order as PADS.
 var _rects: Array[Rect2] = []
 ## Touch index pressing each pad, or -1.
@@ -90,6 +103,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pad_touch.resize(PADS.size())
 	_pad_touch.fill(-1)
+	_photo_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_photo_button.hide()
+	_photo_button.draw.connect(_draw_photo_button)
+	add_child(_photo_button)
 	visible = mode == Mode.ALWAYS or (mode == Mode.AUTO and (OS.has_feature("web")
 			or DisplayServer.is_touchscreen_available()))
 	if visible:
@@ -103,6 +120,12 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_VISIBILITY_CHANGED \
 			or what == NOTIFICATION_PAUSED:
 		_release_all()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if _photo_button.visible:
+		_photo_button.scale = Vector2.ONE * PhotoMode.get_pulse(photo_offer, _time)
 
 
 func _layout() -> void:
@@ -129,6 +152,11 @@ func _layout() -> void:
 	var restart := Vector2(220.0, 64.0) * s
 	_rects.append(Rect2(Vector2((size.x - restart.x) / 2.0, 210.0), restart))
 	_rects.append(_rects[BUILD])
+	var photo := 108.0 * s
+	_rects.append(Rect2(_rects[1].get_center().x - photo / 2.0, _rects[1].position.y - 40.0 * s - photo, photo, photo))
+	_photo_button.position = _rects[PHOTO].position
+	_photo_button.size = _rects[PHOTO].size
+	_photo_button.pivot_offset = _photo_button.size / 2.0
 	# The stick may be grabbed anywhere in the lower left part of the screen.
 	_stick_area = Rect2(0.0, size.y * 0.35, size.x * 0.45, size.y * 0.65)
 	if _stick_touch < 0:
@@ -210,6 +238,8 @@ func _is_offered(i: int) -> bool:
 			return build_offered
 		RACE:
 			return race_label != ""
+		PHOTO:
+			return photo_offer != PhotoMode.Offer.NONE
 	return true
 
 
@@ -273,7 +303,7 @@ func _draw() -> void:
 	var text := Color(1.0, 1.0, 1.0, minf(opacity * 2.6, 1.0))
 	var font_size := roundi(18.0 * controls_scale)
 	for i in _rects.size():
-		if not _is_offered(i):
+		if i == PHOTO or not _is_offered(i):
 			continue
 		var rect := _rects[i]
 		var color := fill_pressed if _pad_touch[i] >= 0 else fill
@@ -318,3 +348,16 @@ func _draw() -> void:
 	draw_string_outline(font, label_pos, "Lenken", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, font_size, 4,
 			outline)
 	draw_string(font, label_pos, "Lenken", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, font_size, text)
+
+
+func _draw_photo_button() -> void:
+	var loud := photo_offer == PhotoMode.Offer.LOUD
+	var radius := _photo_button.size.x / 2.0
+	var middle := Vector2(radius, radius)
+	_photo_button.draw_circle(middle, radius, Color(PhotoMode.GREEN, 0.92) if loud else Color(0, 0, 0, opacity * 0.7), true, -1.0, true)
+	var color := Color.WHITE if loud else Color(1, 1, 1, minf(opacity * 2.4, 1.0))
+	_photo_button.draw_arc(middle, radius, 0.0, TAU, 48, color, 3.0 if loud else 2.0, true)
+	PhotoMode.draw_camera(_photo_button, middle - Vector2(0, radius * 0.2), radius * 0.86, color,
+			PhotoMode.GREEN if loud else Color(0.15, 0.15, 0.15, 0.8))
+	_photo_button.draw_string(get_theme_default_font(), Vector2(0, radius * 1.55), "Foto",
+			HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, roundi(17.0 * controls_scale), color)

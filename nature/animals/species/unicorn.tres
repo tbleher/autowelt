@@ -23,3 +23,5 @@ calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s
 voice_pitch = 1.2
 calm_pause = 35.0
 fright_calls = 0.5
+display_name = "Einhorn"
+fact = "Einhörner zeigen sich nur nachts. Da hattest du großes Glück!"

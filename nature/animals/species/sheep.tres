@@ -20,3 +20,6 @@ voice_volume_db = -2.0
 calm_pause = 14.0
 fright_calls = 0.4
 sleep = ExtResource("sleep")
+display_name = "Schaf"
+hint = "Ganz in der Ecke im Nordosten"
+fact = "Schafe erkennen sich gegenseitig am Gesicht."

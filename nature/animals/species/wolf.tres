@@ -21,3 +21,6 @@ voice_volume_db = 7.0
 calm_pause = 30.0
 excited_pause = 0.0
 fright_calls = 0.0
+display_name = "Wolf"
+hint = "Streift um die Eisbahn"
+fact = "Wölfe heulen, um sich über weite Strecken zu verständigen."

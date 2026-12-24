@@ -22,3 +22,6 @@ voice_volume_db = 3.0
 calm_pause = 24.0
 excited_pause = 0.0
 fright_calls = 0.0
+display_name = "Fuchs"
+hint = "Zwischen See und Tunnel"
+fact = "Füchse können Mäuse sogar unter dem Schnee hören."

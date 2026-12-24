@@ -21,3 +21,6 @@ charge_time = 10.0
 charge_push = 1.5
 walk_stride = 0.5
 run_stride = 2.0
+display_name = "Krokodil"
+hint = "Lauert am Fluss"
+fact = "Verwandte der Krokodile lebten schon zur Zeit der Dinosaurier."

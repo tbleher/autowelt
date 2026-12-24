@@ -1,7 +1,7 @@
 # Concept: the photo safari ("Tieralbum")
 
-Status: concept, 24 December 2026. Nothing is built yet. The pictures are mock-ups drawn over real
-pictures from the game.
+Status: built, 24 December 2026, steps 1 and 2; step 3 is only an idea. The pictures are the mock-ups from
+before. How it is built, and what became different, is in `CLAUDE.md` ("Photo safari").
 
 ## Idea
 
@@ -117,9 +117,8 @@ extra button now and then, and never has to press it.
 
 The Hügelland's part works in the web build at once; the savanna's page appears with its level.
 
-## Open questions
+## Decided with the user
 
-1. Should the world go on in the viewfinder (recommended), or stand still, which is easier for small children?
-2. Own photos (recommended), or drawn stickers that always look good?
-3. Are the 15 animals of the Hügelland right, or should the white horse and the two dogs share a page
-   with their relatives?
+1. The world goes on in the viewfinder.
+2. The album holds the players' own photos, not drawn stickers.
+3. Each of the 15 animals of the Hügelland has a place of its own, also the white horse and the two dogs. To be tried like that.

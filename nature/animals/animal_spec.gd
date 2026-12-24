@@ -36,6 +36,14 @@ enum Reaction {
 ## Sleeps by day and is awake at night instead, such as lions.
 @export var sleeps_by_day := false
 
+@export_group("Album")
+## Name in the animal album (German). Without one it cannot be photographed.
+@export var display_name := ""
+## Where or how to find it; shown in the album until it has been photographed.
+@export var hint := ""
+## Something to learn about it; shown with its photo.
+@export_multiline var fact := ""
+
 @export_group("Big and strong")
 ## Cars neither frighten nor throw it: they bounce off.
 @export var fearless := false

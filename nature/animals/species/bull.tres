@@ -28,3 +28,6 @@ calm_pause = 16.0
 excited_pause = 1.8
 fright_calls = 0.0
 sleep = ExtResource("sleep")
+display_name = "Stier"
+hint = "Steht allein hinter den Kühen"
+fact = "Stiere sehen kein Rot. Beim Tuch reagieren sie auf die Bewegung."
