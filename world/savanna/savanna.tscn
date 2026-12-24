@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://world/minimaps/savanna.png" id="map_picture"]
 [ext_resource type="Resource" path="res://nature/animals/species/crocodile.tres" id="a_crocodile"]
 [ext_resource type="Resource" path="res://nature/animals/species/t_rex.tres" id="a_t_rex"]
 [ext_resource type="Resource" path="res://nature/animals/species/apatosaurus.tres" id="a_apatosaurus"]
@@ -55,6 +56,8 @@ tonemap_mode = 2
 [node name="Savanna" type="Node3D"]
 script = ExtResource("level")
 display_name = "Dino-Savanne"
+map_picture = ExtResource("map_picture")
+map_area = Rect2(-512, -512, 1024, 1024)
 dust_colors = Dictionary[int, Color]({
 0: Color(0.72, 0.55, 0.42, 1),
 2: Color(0.71, 0.57, 0.46, 1),

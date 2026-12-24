@@ -9,6 +9,8 @@ const TOUCH := 0.35
 
 @export_range(5, 60, 0.5, "suffix:m") var lava_radius := 26.0
 @export var smoke_color := Color(0.36, 0.34, 0.34, 0.5)
+## How strongly the lava lights up its crater; it shows at night.
+@export_range(0, 40, 0.5) var glow := 14.0
 ## Time between two eruptions, at least and at most.
 @export var pause := Vector2(60, 130)
 @export var rumble: AudioStream
@@ -37,8 +39,9 @@ func _ready() -> void:
 	add_child(lake)
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.42, 0.14)
-	_light.omni_range = 48.0
-	_light.position.y = 9.0
+	_light.omni_range = 60.0
+	_light.omni_attenuation = 0.7
+	_light.position.y = 7.0
 	add_child(_light)
 	add_child(_make_smoke())
 	_stones = _make_stones()
@@ -52,7 +55,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_strength = move_toward(_strength, 0.0, delta * 0.25)
-	_light.light_energy = 2.5 + 0.4 * sin(Time.get_ticks_msec() * 0.002) + 5.0 * _strength
+	_light.light_energy = glow * (1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.002) + 0.8 * _strength)
 	_next -= delta
 	if _next <= 0.0:
 		erupt()

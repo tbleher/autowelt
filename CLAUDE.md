@@ -195,6 +195,7 @@ changed, update it in the same commit.
   `LEVELS`, and into the web preset's exclude filter if the web build lacks the level.
 - Kenney's models share one palette texture, so the tool takes each triangle's own colour from it; dark
   surfaces near the ground become asphalt. Lamps, signs and parked cars are left out (`LEFT_OUT`).
+- The Dino-Savanne has its own ground colours there (`OWN_COLORS`), and bridge, ferry line and lava are drawn.
 - North is -Z. The map turns with the car (`turn_with_car`) and shows more at speed. In the loop
   or on a wall it keeps its direction.
 - Built objects, ball, tunnel, waterfall, car wash, loop, starts of the downhills and ghost car come from the running level; all but the
@@ -496,7 +497,7 @@ changed, update it in the same commit.
 - `GroundBody.moving` tells tyre marks and the rescue trail to leave it out. The flaps are barriers when up.
 - A bar closes each landing while the raft is away: waiting cars rolled down the slope into the gap.
 
-### Dino-Savanne (`world/savanna/`, being built)
+### Dino-Savanne (`world/savanna/`)
 - A river splits it: African animals and the start in the west, dinosaurs and the volcano in the east. Ferry in
   the middle, `WoodBridge` in the north. The dinosaurs stay on their side (the user's wish).
 - `tools/savanna/shape.py` laid out heights, ground types and tracks (also into `tools/routes.json`), and
@@ -514,6 +515,7 @@ changed, update it in the same commit.
   grass is withered grass, dirt red earth, gravel volcanic ash, forest jungle floor, cobblestone cracked mud, asphalt
   lava rock. `Level.dust_colors` gives the red earth its dust.
 - The river is one flat `Water` below higher ground. It is 40 m wide or more, 4.5 m deep; cars that drive in are rescued.
+- For the web build later: take `world/savanna/*` and its animals out of the preset's exclude filter, and measure on a tablet.
 - Measured without animals: 16.3 ms GPU on the UHD 630, the hills 14.9 ms in the same measurement. Without shadows
   3.4 ms less, without plants 2.2, water 1.1, smoke 0.6. A shorter reach of the shadows did not help.
 

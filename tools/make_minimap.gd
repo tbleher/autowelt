@@ -3,7 +3,7 @@ extends SceneTree
 ## ground types, water, trees, tunnels, waterfalls and car washes, and the models below MeshGround nodes. In a
 ## level with neither, all meshes and CSG shapes, with the grid of grid.gdshader.
 ## Run it after changing the landscape, with the editor closed, then --import:
-##   $G --headless --path . -s tools/make_minimap.gd -- hills_world town circuit test_world
+##   $G --headless --path . -s tools/make_minimap.gd -- hills_world town circuit test_world savanna
 ## A level needs `map_area`; its picture goes to world/minimaps/ and into `map_picture`.
 
 const LEVELS := {
@@ -11,6 +11,7 @@ const LEVELS := {
 	"town": "res://world/town/town.tscn",
 	"circuit": "res://world/circuit/circuit.tscn",
 	"test_world": "res://world/test_world.tscn",
+	"savanna": "res://world/savanna/savanna.tscn",
 }
 const FOLDER := "res://world/minimaps"
 ## Pixels along the longer side of a picture.
@@ -42,6 +43,24 @@ const GROUND_COLORS: Dictionary[WheelGround.Ground, Color] = {
 	WheelGround.Ground.ASPHALT: Color(0.25, 0.26, 0.29),
 	WheelGround.Ground.ICE: Color(0.5, 0.78, 0.92),
 }
+## Where a level's grounds look different.
+const OWN_COLORS: Dictionary[String, Dictionary] = {
+	"savanna": {
+		WheelGround.Ground.ROCK: Color(0.66, 0.44, 0.33),
+		WheelGround.Ground.GRASS: Color(0.86, 0.72, 0.42),
+		WheelGround.Ground.DIRT: Color(0.55, 0.38, 0.29),
+		WheelGround.Ground.GRAVEL: Color(0.36, 0.33, 0.33),
+		WheelGround.Ground.FOREST: Color(0.47, 0.62, 0.3),
+		WheelGround.Ground.COBBLESTONE: Color(0.93, 0.83, 0.68),
+	},
+}
+const LAVA := Color(1.0, 0.45, 0.12)
+const PLANKS := Color(0.45, 0.3, 0.2)
+## Plants and rocks that are smaller or of another colour than trees: their radius and colour.
+const OTHER_PLANTS: Dictionary[String, Array] = {
+	"fern": [0.0, TREE], "bush": [0.9, Color(0.5, 0.52, 0.28)], "lava_boulder": [1.0, Color(0.2, 0.19, 0.2)],
+	"boulder": [1.1, Color(0.5, 0.36, 0.28)], "termite_mound": [0.0, TREE],
+}
 const SHALLOW := Color(0.36, 0.64, 0.84)
 const DEEP := Color(0.2, 0.44, 0.7)
 const TREE := Color(0.22, 0.4, 0.2)
@@ -55,6 +74,7 @@ const GRID_WIDTH := 0.5
 const GRID_COLOR := Color(0.6, 0.74, 0.48)
 
 var _image: Image
+var _colors: Dictionary[WheelGround.Ground, Color] = {}
 var _palettes: Dictionary[Texture2D, Image] = {}
 var _area: Rect2
 ## Pixels per metre.
@@ -83,6 +103,8 @@ func _run() -> void:
 		root.add_child(level)
 		await create_timer(0.5).timeout
 		_area = level.map_area
+		_colors = GROUND_COLORS.duplicate()
+		_colors.merge(OWN_COLORS.get(level_name, {}), true)
 		if not _area.has_area():
 			push_error(level_name + " has no map_area")
 			quit(1)
@@ -118,6 +140,13 @@ func _draw_level(level: Level) -> void:
 			_draw_waterfall(body)
 		elif body is CarWash:
 			_draw_car_wash(body)
+	for node in level.find_children("*", "Node3D", true, false):
+		if node is Volcano:
+			_draw_dot(node.global_position, node.lava_radius, LAVA, 1.0)
+		elif node is WoodBridge:
+			_draw_strip(node, node.width / 2.0, node.length / 2.0, PLANKS, 0.0)
+		elif node is Ferry:
+			_draw_strip(node, 1.0, node.width / 2.0, Color.WHITE, 6.0)
 	if oversampling > 1:
 		_image.resize(pixels.x / oversampling, pixels.y / oversampling, Image.INTERPOLATE_LANCZOS)
 		_scale /= oversampling
@@ -146,7 +175,7 @@ func _draw_terrain(data: Terrain3DData, areas: Array[Node]) -> void:
 			if data.get_control_auto(at):
 				# Grass that turns into rock where it is steep, like the autoshader.
 				var rock := smoothstep(WheelGround.ROCK_NORMAL_Y + 0.08, WheelGround.ROCK_NORMAL_Y - 0.08, normal.y)
-				color = GROUND_COLORS[WheelGround.Ground.GRASS].lerp(GROUND_COLORS[WheelGround.Ground.ROCK], rock)
+				color = _colors[WheelGround.Ground.GRASS].lerp(_colors[WheelGround.Ground.ROCK], rock)
 			else:
 				color = _ground_color(data.get_control_base_id(at)).lerp(
 						_ground_color(data.get_control_overlay_id(at)), data.get_control_blend(at))
@@ -169,7 +198,7 @@ func _height(data: Terrain3DData, at: Vector3) -> float:
 
 
 func _ground_color(id: int) -> Color:
-	return GROUND_COLORS.get(id, GROUND_COLORS[WheelGround.Ground.GRASS])
+	return _colors.get(id, _colors[WheelGround.Ground.GRASS])
 
 
 ## Draws all triangles from above; the highest one wins.
@@ -334,9 +363,18 @@ func _draw_trees(level: Level) -> void:
 	for tree: Node3D in level.find_children("*", "StaticBody3D", true, false):
 		if tree.scene_file_path not in TreeBatches.KINDS:
 			continue
-		var radius := TREE_RADIUS * tree.global_basis.get_scale().x
-		_draw_dot(tree.global_position + Vector3(0.6, 0, 0.6), radius, TREE.darkened(0.35), 0.5)
-		_draw_dot(tree.global_position, radius, TREE, 0.9)
+		var size := TREE_RADIUS
+		var color := TREE
+		for part in OTHER_PLANTS:
+			if part in tree.scene_file_path.get_file():
+				size = OTHER_PLANTS[part][0]
+				color = OTHER_PLANTS[part][1]
+				break
+		if size == 0.0:
+			continue
+		var radius := size * tree.global_basis.get_scale().x
+		_draw_dot(tree.global_position + Vector3(0.6, 0, 0.6), radius, color.darkened(0.35), 0.5)
+		_draw_dot(tree.global_position, radius, color, 0.9)
 
 
 func _draw_dot(place: Vector3, radius: float, color: Color, strength: float) -> void:
@@ -390,6 +428,17 @@ func _draw_waterfall(fall: Waterfall) -> void:
 			elif at.z < lip and behind:
 				var shade := clampf(1.0 + (Vector3(0, 1, 0).dot(light) - light.y) * SHADING, 0.45, 1.3)
 				_image.set_pixel(x, y, GROUND_COLORS[WheelGround.Ground.ROCK] * shade)
+
+
+## A bridge, or with `dash` the line that a ferry takes, along the node's Z.
+func _draw_strip(node: Node3D, half_width: float, half_length: float, color: Color, dash: float) -> void:
+	var inverse := node.global_transform.affine_inverse()
+	for y in _image.get_height():
+		for x in _image.get_width():
+			var place := _to_world(Vector2(x + 0.5, y + 0.5))
+			var at := inverse * Vector3(place.x, node.global_position.y, place.y)
+			if absf(at.x) < half_width and absf(at.z) < half_length and (dash == 0.0 or fposmod(at.z, dash) < dash * 0.6):
+				_image.set_pixel(x, y, color)
 
 
 ## Its roof, white with a coloured edge.
