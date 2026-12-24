@@ -71,6 +71,7 @@ var _message := ""
 var _report_status := ""
 var _report_sent := false
 
+var _frame: MarginContainer
 var _title: Label
 var _back: Button
 var _scroll: ScrollContainer
@@ -176,8 +177,7 @@ func _build() -> void:
 	add_child(background)
 	var frame := MarginContainer.new()
 	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "right"]:
-		frame.add_theme_constant_override("margin_" + side, roundi(margin))
+	_frame = frame
 	for side: String in ["top", "bottom"]:
 		frame.add_theme_constant_override("margin_" + side, roundi(margin * 0.5))
 	background.add_child(frame)
@@ -211,6 +211,7 @@ func _build() -> void:
 	version.add_theme_font_size_override("font_size", font_size * 4 / 5)
 	version.add_theme_color_override("font_color", Color(1, 1, 1, 0.65))
 	rows.add_child(version)
+	get_viewport().size_changed.connect(_fit_width)
 
 
 func _show_page(page: Page) -> void:
@@ -242,8 +243,28 @@ func _show_page(page: Page) -> void:
 			var album := AlbumView.new()
 			album.setup(_game, _game.get_level_path())
 			_content.add_child(album)
+	_fit_width()
 	if page != Page.MAIN:
 		_back.grab_focus()
+
+
+## On a phone held upright: narrower margins, and only as many buttons side by side as fit.
+func _fit_width() -> void:
+	var width := get_viewport().get_visible_rect().size.x
+	var side_margin := roundi(minf(margin, width * 0.025))
+	for side: String in ["left", "right"]:
+		_frame.add_theme_constant_override("margin_" + side, side_margin)
+	_title.add_theme_font_size_override("font_size", font_size * (6 if width < 700.0 else 8) / 5)
+	# The scroll bar needs some room, too.
+	var room := width - side_margin * 2.0 - 12.0
+	for grid in _content.get_children():
+		if not grid is GridContainer or not grid.has_meta(&"most_columns"):
+			continue
+		var widest := 1.0
+		for child: Control in grid.get_children():
+			widest = maxf(widest, child.get_combined_minimum_size().x)
+		var gap: int = grid.get_theme_constant("h_separation")
+		grid.columns = clampi(int((room + gap) / (widest + gap)), 1, grid.get_meta(&"most_columns"))
 
 
 func _fill_main() -> void:
@@ -319,6 +340,7 @@ func _fill_main() -> void:
 
 func _fill_keys() -> void:
 	var grid := _make_grid(2)
+	grid.remove_meta(&"most_columns")
 	for key in KEYS:
 		grid.add_child(_make_text(key))
 		grid.add_child(_make_text(KEYS[key]))
@@ -492,9 +514,11 @@ func _make_button(text: String, action: Callable) -> Button:
 	return button
 
 
+## A grid of buttons; it gets fewer columns where they do not fit (_fit_width).
 func _make_grid(columns: int) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = columns
+	grid.set_meta(&"most_columns", columns)
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 14)
 	grid.child_entered_tree.connect(func(child: Node) -> void:
@@ -507,6 +531,7 @@ func _make_heading(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return label
 
 

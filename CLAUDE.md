@@ -214,6 +214,8 @@ changed, update it in the same commit.
 - "Menü" on the touch screen, Esc or Start: levels, credits, device information,
   and always the version. The game is paused meanwhile. Built in code; it belongs
   to the HUD. Future settings go on its main page. N still switches levels directly.
+- On phones held upright (600-650 units wide) button grids get fewer columns (`_fit_width`, `_make_grid`): the menu
+  once ran off the right edge there. `tools/menu_test.gd` checks every page at four sizes.
 - `Game.level_names` repeats each level's `display_name`, so that the menu need not
   load levels; a warning appears if they differ.
 - `ui/credits.gd` is the German text of `CREDITS.md`: change both together. Entries
@@ -465,6 +467,8 @@ changed, update it in the same commit.
 - `AnimalSpec` has `display_name`, `hint` and `fact` (German). `PhotoAlbum.PAGES` lists the kinds per level,
   as the menu must not load a level: **a new kind of animal goes in there**; `tools/photo_test.gd` compares it.
 - Purple cow and unicorn (`SECRET`) are never mentioned or counted. One photo of them opens a page "Geheime Tiere".
+- A script error that calls something on null only prints a message in the editor, but **stops the web build for
+  good**: the stag's antlers have no skin, and drawing their silhouette froze the album on every browser.
 - Silhouettes are drawn from the models when the album opens, once per game.
 - Measured: looking for animals 0.4 ms, five times a second; the viewfinder 0.3 ms per frame (desktop).
 
