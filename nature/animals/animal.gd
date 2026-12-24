@@ -9,7 +9,7 @@ signal startled(animal: Animal)
 
 const GROUP := &"animals"
 
-enum State { GRAZE, WALK, WATCH, FLEE, CHASE, CHARGE, THROWN, LIE_DOWN, SLEEP, GET_UP, GUARD }
+enum State { GRAZE, WALK, WATCH, FLEE, CHASE, CHARGE, THROWN, LIE_DOWN, SLEEP, GET_UP, GUARD, FLY }
 
 ## Further away than this the animals stand still, to save time.
 const ACTIVE_DISTANCE := 130.0

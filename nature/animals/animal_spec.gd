@@ -30,6 +30,9 @@ enum Reaction {
 @export var grazes := true
 ## Seen from this far away; more for the giants.
 @export_range(50, 600, 10, "suffix:m") var visible_distance := 260.0
+## Takes off instead of running away (`FlyingAnimal`). Needs the animations "Fly", "Fly fast" and "Glide".
+@export var flies := false
+@export_range(2, 30, 0.5, "suffix:m/s") var fly_speed := 9.0
 ## Lives in the water and only comes onto the low shore, such as crocodiles.
 @export var swims := false
 ## How deep its feet are below the surface when it swims.

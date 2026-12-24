@@ -424,6 +424,9 @@ changed, update it in the same commit.
   colours and stores them as screen colours, or they were far too dark in browsers: `nature/screen_colors.gd`). The Brachiosaurus is 19 m tall and seen from across the river (`visible_distance`). Cars drive between its legs: with
   `leg_radius` only its feet touch them, and such giants stand still while a car is near, as turning swept the car away.
   The Ankylosaurus never runs after anyone (`GUARD`): it turns its back to a car within 11 m and hits it with its tail (5 m/s).
+  Pteranodons (`flies`, `FlyingAnimal`): on the ground an animal like any other, but it takes off instead of running away,
+  circles, and lands again near its place once the car is 40 m away. Two rest beside the ferry's eastern landing; four circle
+  the volcano for good (`AnimalHerd.flight_height`), seen from the bridge.
   Crocodiles (`swims`) live in the river away from ferry and bridge, come 1 m above the water at most and snap at cars there.
   `body_length` lets cars bounce off along the whole trunk. Lions sleep by day (`sleeps_by_day`). Herds graze at least 8 m
   beside the tracks, so that nobody blocks them. No free lion was found, so lions have the bear's voice;
@@ -794,6 +797,7 @@ flap and rescues the car on the way. `-- 1 2 3 4` tests only those vehicles, to 
 the one in the Dino-Savanne.
 `tools/savanna_animals_test.gd` tests each kind in the Dino-Savanne: who flees, chases, charges, sleeps, and whom a car
 cannot move. `-- lion zebra night` tests only those, to run parts at once. `drive_test.gd` removes these animals.
+`tools/pteranodon_test.gd` checks that Pteranodons take off, stay up and land again, and that those at the volcano circle.
 `tools/relics_test.gd` drives every vehicle through the ribcage and checks that the other relics are solid and the geysers erupt.
 `tools/t_rex_test.gd` tests the T. rex: whom it catches, who gets away, and that cars bounce off.
 

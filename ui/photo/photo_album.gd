@@ -9,7 +9,7 @@ const PAGES: Dictionary[String, Array] = {
 	"res://world/hills_world.tscn": ["horse", "white_horse", "husky", "shiba_inu", "cow", "bull", "alpaca", "deer",
 			"stag", "donkey", "fox", "sheep", "pig", "wolf", "polar_bear"],
 	"res://world/savanna/savanna.tscn": ["elephant", "giraffe", "zebra", "buffalo", "lion", "crocodile", "t_rex", "apatosaurus",
-			"stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus", "triceratops", "velociraptor"],
+			"stegosaurus", "brachiosaurus", "ankylosaurus", "parasaurolophus", "triceratops", "velociraptor", "pteranodon"],
 }
 ## Nothing mentions these until one has been photographed.
 const SECRET: Array[String] = ["purple_cow", "unicorn"]

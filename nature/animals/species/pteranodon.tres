@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AnimalSpec" format=3]
+
+[ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://nature/animals/models/pteranodon.glb" id="2"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/fox_1.ogg" id="s0"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/fox_3.ogg" id="s1"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+model_scale = 1.6
+reaction = 0
+reaction_distance = 26.0
+walk_speed = 0.6
+run_speed = 3.0
+grazes = false
+visible_distance = 500.0
+flies = true
+fly_speed = 9.0
+body_radius = 0.6
+fade_near = 2.0
+walk_stride = 0.34
+run_stride = 1.0
+voice_pitch = 1.35
+voice_volume_db = 4.0
+calm_pause = 25.0
+calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1")])
+display_name = "Pteranodon"
+hint = "Ruht am Ufer bei der Fähre und kreist um den Vulkan"
+fact = "Er war kein Dinosaurier, sondern ein Flugsaurier, und seine Flügel waren so breit wie ein Lieferwagen lang ist."

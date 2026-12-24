@@ -9,6 +9,10 @@ extends Marker3D
 ## How far the animals walk away from here.
 @export_range(2, 100, 1, "suffix:m") var roam_radius := 18.0
 
+## Only for those that fly: they circle this high above the ground here and never land.
+## 0 = they live on the ground and take off when a car comes close.
+@export_range(0, 100, 1, "suffix:m") var flight_height := 0.0
+
 ## They are only there while it is dark, as for the vehicles' lights.
 @export var only_at_night := false
 
@@ -35,7 +39,9 @@ func _is_their_time() -> bool:
 
 func _appear() -> void:
 	for i in count:
-		var animal := Animal.new()
+		var animal := FlyingAnimal.new() if species.flies else Animal.new()
+		if species.flies:
+			animal.flight_height = flight_height
 		animal.spec = species
 		animal.terrain = _terrain
 		animal.home = global_position

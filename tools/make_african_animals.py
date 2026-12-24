@@ -26,7 +26,9 @@ DARKER = 0.55
 STRONGER = 1.45
 # Clear height under the spine of the ribcage, unscaled; the scene makes it 4 times as big.
 SPINE_HEIGHT = 1.0
-DEEPENED = ["brachiosaurus", "ankylosaurus"]
+DEEPENED = ["brachiosaurus", "ankylosaurus", "pteranodon"]
+# When in "Fly" the wings are stretched out level, for "Glide".
+GLIDE_AT = 0.3
 
 # New animations: length in seconds, then per bone its turns in degrees around the animal's
 # left-right axis (positive = nose down, trunk towards the mouth) at evenly spread times. "Tail:y" turns to the side.
@@ -43,6 +45,7 @@ NEW = {
                                          "Head": [0, 8, 4, 10, 0], "Jaw": [0, 0, 12, 2, 12, 2, 12, 0, 0]})},
     "ankylosaurus": {"Eating": (4.0, {"Neck": [22, 20, 23, 21, 22], "Head": [22, 24, 22], "Jaw": [0, 10, 0, 10, 0, 10, 0, 10, 0]}),
                      "Attack_Tail": (1.3, {"Spine:y": [0, 6, -8, 0, 0], "Tail:y": [0, 48, -55, -12, 0], "TailTip:y": [0, 32, -48, -10, 0]})},
+    "pteranodon": {},
     "buffalo": {"Eating": (3.5, {"Chest": [6, 6], "LeftFrontUpLeg": [-6, -6], "RightFrontUpLeg": [-6, -6],
                                    "Neck": [52, 50, 53, 51, 52], "Head": [-12, -12], "Jaw": [0, 8, 0, 8, 0, 8, 0, 8, 0]}),
                 "Attack_Headbutt": (1.0, {"Chest": [0, 6, -8, 0, 0], "Neck": [0, 30, -20, -4, 0], "Head": [0, 16, -22, -4, 0]})},
@@ -320,6 +323,18 @@ def convert(name, path):
             samplers.append({"input": clock, "output": model.write(keys, {"componentType": 5126, "type": "VEC4"}), "interpolation": "LINEAR"})
             channels.append({"sampler": len(samplers) - 1, "target": {"node": node, "path": "rotation"}})
         animations.append({"name": title, "channels": channels, "samplers": samplers})
+
+    fly = next((a for a in original.gltf["animations"] if a["name"] == "Fly"), None)
+    if fly:
+        clock = model.write(np.array([[0], [1]], "<f4"), {"componentType": 5126, "type": "SCALAR", "min": 0})
+        channels, samplers = [], []
+        for channel in fly["channels"]:
+            sampler = fly["samplers"][channel["sampler"]]
+            at = np.abs(original.read(sampler["input"])[:, 0] - GLIDE_AT).argmin()
+            key = original.read(sampler["output"])[at]
+            samplers.append({"input": clock, "output": model.write(np.stack([key, key]), original.gltf["accessors"][sampler["output"]]), "interpolation": "LINEAR"})
+            channels.append({"sampler": len(samplers) - 1, "target": channel["target"]})
+        animations.append({"name": "Glide", "channels": channels, "samplers": samplers})
 
     gltf["animations"] = animations
     gltf["accessors"] = model.accessors

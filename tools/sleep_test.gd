@@ -78,17 +78,30 @@ func _run() -> void:
 	quit()
 
 
+## Distance between the car and the nearest animal of another herd, which might call or run by.
+func _nearest_other(animal: Animal) -> float:
+	var nearest := INF
+	for other in animals:
+		if other != animal and is_instance_valid(other):
+			nearest = minf(nearest, other.global_position.distance_to(car.global_position))
+	return nearest
+
+
 func _test_kind(kind: String, animal: Animal) -> void:
 	await _let_sleep(animal)
 	var place := animal.global_position
 	_put_car(place + Vector3(0, 0, 35))
+	# Its last call from before it slept may still sound.
+	if animal._voice:
+		animal._voice.stop()
 	var calls := false
 	var slept := true
 	for i in 60 * 3:
 		await physics_frame
 		slept = slept and animal.state == Animal.State.SLEEP
 		calls = calls or animal._voice and animal._voice.playing
-	_check(kind + " sleeps on beside a car 35 m away", slept and not calls and animal.global_position.is_equal_approx(place), "")
+	_check(kind + " sleeps on beside a car 35 m away", slept and not calls and animal.global_position.is_equal_approx(place),
+			"state %s, called %s, moved %.2f m, nearest other %.0f m from the car" % [Animal.State.keys()[animal.state], calls, animal.global_position.distance_to(place), _nearest_other(animal)])
 
 	# Now the car stands beside it.
 	_put_car(place + Vector3(0, 0, 4.5))

@@ -48,6 +48,7 @@
 [ext_resource type="AudioStream" path="res://world/waterfall/waterfall.wav" id="geyser_sound"]
 [ext_resource type="Resource" path="res://nature/animals/species/brachiosaurus.tres" id="a_brachiosaurus"]
 [ext_resource type="Resource" path="res://nature/animals/species/ankylosaurus.tres" id="a_ankylosaurus"]
+[ext_resource type="Resource" path="res://nature/animals/species/pteranodon.tres" id="a_pteranodon"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.27, 0.5, 0.76, 1)
@@ -277,6 +278,21 @@ script = ExtResource("herd")
 species = ExtResource("a_ankylosaurus")
 count = 2
 roam_radius = 15.0
+
+[node name="PteranodonsRiver" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48, 7, 24)
+script = ExtResource("herd")
+species = ExtResource("a_pteranodon")
+count = 2
+roam_radius = 10.0
+
+[node name="PteranodonsVolcano" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 285, 7, -250)
+script = ExtResource("herd")
+species = ExtResource("a_pteranodon")
+count = 4
+roam_radius = 75.0
+flight_height = 45.0
 
 [node name="Relics" type="Node3D" parent="."]
 
