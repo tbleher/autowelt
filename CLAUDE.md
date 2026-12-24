@@ -62,7 +62,7 @@ changed, update it in the same commit.
 - `nature/`: trees; `nature/animals/`: animals and their herds.
 - `camera/`, `ui/`: follow camera and HUD.
 - `tools/`: automated test drive (hidden from the editor by `.gdignore`).
-- `docs/`: ideas for the future (`ideas.md`) and concepts, such as `building_box.md`.
+- `docs/`: ideas for the future (`ideas.md`) and concepts, such as `building_box.md` and `photo_safari.md`; hidden from the editor by `.gdignore`.
 
 ## Design decisions
 

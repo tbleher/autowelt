@@ -9,7 +9,7 @@ guess: small (a day or less), medium (a few days), large (a week or more).
 - **Animal photo album ("Tieralbum")**, medium. A camera button takes a picture; an animal in
   it gets a sticker in an album with a short German fact. Rare animals at special times or
   places (an owl at the summit, a polar bear cub) make children go looking. Rewards getting
-  close without scaring them.
+  close without scaring them. Concept: [photo_safari.md](photo_safari.md).
 - **Hidden treasures**, small. 20-30 collectibles (golden horseshoes, crystals) in odd places:
   behind the waterfall, on a ledge only the jump reaches, at the end of the tunnel, under trees.
   "12 / 30" in the menu, kept in the browser like the best times.
