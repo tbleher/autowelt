@@ -42,6 +42,18 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "nodes": {
+"PATH:Race_Circuit/Cone_51": {
+"import/skip_import": true
+},
+"PATH:Race_Circuit/Cone_52": {
+"import/skip_import": true
+},
+"PATH:Race_Circuit/Cone_53": {
+"import/skip_import": true
+},
+"PATH:Race_Circuit/Cone_54": {
+"import/skip_import": true
+},
 "PATH:Race_Circuit/Race_Car_14": {
 "import/skip_import": true
 },

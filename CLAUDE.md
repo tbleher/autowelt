@@ -317,7 +317,8 @@ changed, update it in the same commit.
   tyre walls and buildings are solid.
 - The race cars on the grid and on the track are skipped in the model's import
   settings (`_subresources` in `circuit.glb.import`): standing still, they would
-  block the lap. The ones parked in the pit lane stay.
+  block the lap. The ones parked in the pit lane stay. The four cones at the ends of the pit lane are
+  skipped as well: the user found such small, hard obstacles annoying.
 - Grass banks, tyre walls and invisible walls keep the car on the 260 x 200 m map.
 - Run-off braking: off the asphalt the car is slowed in proportion to its speed
   above a threshold (`GroundBody.slowing`/`slow_above`, set per ground in the
