@@ -40,10 +40,10 @@ func _initialize() -> void:
 	_fern()
 	_save("fern", 0)
 	_begin(60)
-	_bush(DRY)
+	_bush(DRY, 26, 60)
 	_save("dry_bush", 0)
 	_begin(61)
-	_bush(FRESH)
+	_bush(FRESH, 18, 95)
 	_save("green_bush", 0)
 	for i in 3:
 		_begin(70 + i)
@@ -151,10 +151,30 @@ func _fern() -> void:
 		_frond(Vector3(0, 0.05, 0), TAU * i / 9.0 + _random.randf_range(-0.2, 0.2), _random.randf_range(1.1, 1.6), _random.randf_range(0.9, 1.7), 0.24, FRESH if i % 2 else JUNGLE.lightened(0.05))
 
 
-func _bush(color: Color) -> void:
-	for i in 4:
-		var angle := TAU * i / 4.0 + _random.randf()
-		_blob(Vector3(cos(angle) * 0.75, 0.55, sin(angle) * 0.75), Vector3(1.0, 0.95, 1.0) * _random.randf_range(0.7, 1.15), color if i % 2 else color.darkened(0.12), 0.45, 0.35)
+## Bare twigs with loose leaves. Cars drive through bushes, so they must not look like rocks:
+## as smooth lumps they did.
+func _bush(color: Color, twigs: int, leaves: int) -> void:
+	var tips: Array[Vector3] = []
+	for i in twigs:
+		var angle := TAU * i / twigs + _random.randf_range(-0.25, 0.25)
+		var steep := _random.randf_range(0.25, 1.35)
+		var way := Vector3(cos(angle) * cos(steep), sin(steep), sin(angle) * cos(steep))
+		var from := Vector3(cos(angle) * 0.25, -0.1, sin(angle) * 0.25)
+		var tip := from + way * _random.randf_range(1.15, 1.65)
+		_tube([from, from.lerp(tip, 0.5) + Vector3.UP * 0.12, tip], [0.05, 0.035, 0.012], BARK.lightened(0.12), 3)
+		tips.append(tip)
+	for i in leaves:
+		var tip := tips[i % twigs]
+		var at := tip * _random.randf_range(0.6, 1.0) + Vector3(_random.randf_range(-0.2, 0.2), _random.randf_range(-0.05, 0.2), _random.randf_range(-0.2, 0.2))
+		var out := (tip + Vector3(_random.randf_range(-0.9, 0.9), _random.randf_range(-0.3, 0.9), _random.randf_range(-0.9, 0.9))).normalized()
+		var side := out.cross(Vector3(_random.randf_range(-0.5, 0.5), 1.0, _random.randf_range(-0.5, 0.5))).normalized() * _random.randf_range(0.1, 0.16)
+		var length := _random.randf_range(0.36, 0.58)
+		var middle := at + out * length * 0.45
+		var end := at + out * length
+		var shade: Color = [color, color.darkened(0.14), color.lightened(0.1)][i % 3]
+		for face: Array in [[at, middle + side, end], [at, end, middle - side]]:
+			_triangle(shade, face[0], face[1], face[2])
+			_triangle(shade, face[0], face[2], face[1])
 
 
 ## About 2 m across; the scene makes them bigger.

@@ -526,6 +526,7 @@ changed, update it in the same commit.
   `TreeBatches`. `place_plants.py` placed them below the node `Plants`: big rocks, thickets and jungle stand between
   the tracks, so that not all animals are seen at once (the user's wish). It replaces everything there, so do not
   run it over the user's edits. Boulders are ground (layer 1) and trees (layer 2), so camera and animals avoid them.
+  Bushes are not solid, so they are twigs and loose leaves: as smooth lumps they looked like rocks one could drive through.
 - `GrassField` makes patches of tall grass at start, drawn up to 110 m away.
 - `Volcano`: a lake of lava that sends cars back to the road (`Car.rescue_from`), smoke, and every 1-2 minutes an
   eruption with glowing stones and a rumble (`tools/savanna/make_rumble.py`). It is only for show.
