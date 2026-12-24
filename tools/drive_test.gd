@@ -49,6 +49,10 @@ func _run() -> void:
 	if LEVELS.has(route):
 		await (current_scene as Game).change_level(LEVELS[route])
 		# This drive follows the middle of the road; traffic_test.gd looks at traffic.
+		# In the Dino-Savanne some animals attack cars; savanna_animals_test.gd looks at them.
+		var animals := current_scene.get_node_or_null("World/Animals")
+		if animals:
+			animals.free()
 		var traffic := current_scene.get_node_or_null("World/Traffic")
 		if traffic and not siren:
 			traffic.free()

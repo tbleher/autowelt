@@ -32,6 +32,7 @@ CALLS = {
     "fox": ("Bellender_Fuchs", -40.0, 0.03),
     "stag": ("Hirsch_roehrt", -41.0, 0.1),
     "sheep": ("Sheep_bleat", [(0.0, 0.5)], 0.03),
+    "elephant": ("Elephant_voice", [(0.0, 1.44)], 0.04),
     "bear": ("Yellowstone_sound_library_-_Grizzly_Bears_Roar", [(1.0, 3.3), (2.9, 5.6), (5.4, 8.8)], 0.3),
 }
 

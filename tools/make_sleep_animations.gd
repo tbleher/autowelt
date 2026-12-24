@@ -35,6 +35,8 @@ const ANIMALS := {
 	"polar_bear": {"paws": true, "curl": 15.0, "limb": 0.2, "neck": 40.0, "snout": 28.0, "tail": false},
 	"sheep": {"paws": false, "curl": 30.0, "limb": 0.25, "neck": 45.0},
 	"pig": {"paws": false, "curl": 0.0, "limb": 0.3},
+	"zebra": {"paws": false, "curl": 40.0, "limb": 0.08},
+	"lion": {"paws": true, "curl": 20.0, "limb": 0.09, "neck": 60.0, "snout": 25.0},
 }
 
 ## Joints of each leg from the top, without the side: the upper ones hang on the body, the
@@ -42,6 +44,7 @@ const ANIMALS := {
 const LEGS := [
 	{"front": ["FrontUpperLeg", "FrontLowerLeg", "IKFrontLeg"], "back": ["BackLeg", "BackUpperLeg", "BackLowerLeg", "IKBackLeg"]},
 	{"front": ["FrontUpLeg", "FrontLowLeg", "FrontFoot"], "back": ["BackUpLeg", "BackLowLeg", "BackFoot"]},
+	{"front": ["FrontUpLeg", "FrontElbow", "FrontLeg", "FrontFoot"], "back": ["HindUpLeg", "HindLeg", "HindHock", "HindFoot"]},
 ]
 const NECK: PackedStringArray = ["Neck1", "Neck2", "Neck3", "Neck"]
 
@@ -93,8 +96,11 @@ func _make(animal: String, settings: Dictionary) -> void:
 	_stand.clear()
 	_names.clear()
 	for bone in _skeleton.get_bone_count():
-		_names[_skeleton.get_bone_name(bone).replace("_", ".")] = bone
+		_names[_common_name(_skeleton.get_bone_name(bone))] = bone
 		_stand.append(_to_model * _skeleton.get_bone_global_pose(bone))
+	var polyfork := _names.has("Hips") and not _names.has("Body")
+	if polyfork:
+		_names["Body"] = _names["Hips"]
 	_limb = settings.limb
 	_curl = settings.curl
 	_neck.clear()
@@ -103,9 +109,11 @@ func _make(animal: String, settings: Dictionary) -> void:
 			_neck.append(_names[name])
 	_head = _names["Head"]
 	# The head's bone points along the snout.
-	var snout := _stand[_head].basis.y
+	var snout := _stand[_head].basis.y if polyfork == false else _to_nose(model)
 	_level = rad_to_deg(atan2(-snout.y, snout.z)) - (settings.get("snout", SNOUT_DOWN) as float)
 	_tail.clear()
+	if polyfork:
+		_tail.assign([_names["Tail"], _names["TailTip"]])
 	while settings.get("tail", true) and _names.has("Tail%d" % (_tail.size() + 1)):
 		_tail.append(_names["Tail%d" % (_tail.size() + 1)])
 	_find_legs()
@@ -135,6 +143,27 @@ func _make(animal: String, settings: Dictionary) -> void:
 	var saved := ResourceSaver.save(library, path, ResourceSaver.FLAG_COMPRESS)
 	print("%s: %s, body down %.2f m, neck bent %.0f°" % [path, error_string(saved), _drop, _neck_pitch])
 	model.free()
+
+
+## Polyfork's "LeftFrontLeg" is called "FrontLeg.L" here.
+func _common_name(bone: String) -> String:
+	for side: String in ["Left", "Right"]:
+		if bone.begins_with(side):
+			return bone.trim_prefix(side) + "." + side[0]
+	return bone.replace("_", ".")
+
+
+## From the head's bone to the foremost point of the head, for bones that do not point there.
+func _to_nose(model: Node3D) -> Vector3:
+	_collect_points(model)
+	var nose := Vector3(0, 0, -INF)
+	for parts: Array in _head_points:
+		var at := Vector3.ZERO
+		for part: Array in parts:
+			at += _stand[part[0]] * (part[2] as Vector3) * part[1]
+		if at.z > nose.z:
+			nose = at
+	return (nose - _stand[_head].origin).normalized()
 
 
 func _find_legs() -> void:
@@ -168,7 +197,7 @@ func _fold(leg: Dictionary, paws: bool) -> void:
 	var parts: int = leg.length.size()
 	# Hooves fold back under the chest; paws and hind feet point forwards.
 	var forwards := 1.0
-	if leg.front and paws or not leg.front and parts == 2:
+	if leg.front and (paws or parts == 3) or not leg.front and parts == 2:
 		forwards = -1.0
 	var out := signf(leg.top.x)
 	var height: float = leg.top.y - _drop
@@ -183,7 +212,7 @@ func _fold(leg: Dictionary, paws: bool) -> void:
 		var along := sqrt(maxf(length * length - down * down - aside * aside, 0.0))
 		leg.lie.append(Vector3(aside, -down, along * forwards).normalized())
 		height -= down
-		forwards = -forwards
+		forwards = 1.0 if leg.front and paws else -forwards
 
 
 ## Directions of a leg folded by this share.
@@ -300,6 +329,8 @@ func _lay_tail(poses: Array[Transform3D], rest: float) -> void:
 		var stands := _stand[bone].basis.y.normalized()
 		if length > 0.0:
 			stands = (next - _stand[bone].origin).normalized()
+		elif i > 0 and _names.has("TailTip"):
+			stands = (_stand[bone].origin - _stand[_tail[i - 1]].origin).normalized()
 		# Down steeply as long as there is height, but never below the ground.
 		var down := clampf((at.y - _limb * 0.7) / maxf(length, 0.01), -0.3, 0.9) if length > 0.0 else 0.0
 		aside += 0.35 * (1.0 - down)
@@ -318,7 +349,7 @@ func _collect_points(model: Node3D) -> void:
 	_belly = []
 	_head_points = []
 	var trunk: Array[int] = []
-	for name: String in ["Body", "Back", "Torso", "Torso2", "Torso3", "Hips", "Shoulders"]:
+	for name: String in ["Body", "Back", "Torso", "Torso2", "Torso3", "Hips", "Shoulders", "Spine", "Chest"]:
 		if _names.has(name):
 			trunk.append(_names[name])
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):

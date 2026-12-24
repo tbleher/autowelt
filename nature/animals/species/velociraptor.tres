@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AnimalSpec" format=3]
+
+[ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://nature/animals/models/velociraptor.glb" id="2"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/fox_1.ogg" id="s0"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/fox_2.ogg" id="s1"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/fox_3.ogg" id="s2"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+model_scale = 0.3
+reaction = 2
+reaction_distance = 32.0
+walk_speed = 1.4
+run_speed = 11.0
+grazes = false
+body_radius = 0.6
+fade_near = 1.5
+walk_stride = 2.0
+run_stride = 16.0
+voice_pitch = 0.8
+voice_volume_db = 4.0
+calm_pause = 25.0
+excited_pause = 3.0
+calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])

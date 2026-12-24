@@ -29,12 +29,16 @@ enum Reaction {
 ## Lying down and sleeping, made by tools/make_sleep_animations.gd. Animals that have it
 ## sleep at night. Leave empty for those that are active then, such as foxes.
 @export var sleep: AnimationLibrary
+## Sleeps by day and is awake at night instead, such as lions.
+@export var sleeps_by_day := false
 
 @export_group("Big and strong")
 ## Cars neither frighten nor throw it: they bounce off.
 @export var fearless := false
 ## How close its middle gets to the car's side.
 @export_range(0.2, 5, 0.05, "suffix:m") var body_radius := 0.45
+## Length of its trunk, for animals much longer than wide: cars bounce off all along it.
+@export_range(0, 12, 0.5, "suffix:m") var body_length := 0.0
 ## How long it charges before it gives up.
 @export_range(2, 60, 1, "suffix:s") var charge_time := 8.0
 ## Speed that its charge gives the car, away from it.

@@ -314,7 +314,7 @@ func _is_down() -> bool:
 
 
 func _is_bedtime() -> bool:
-	return spec.sleep != null and TimeOfDay.brightness < DARK
+	return spec.sleep != null and (TimeOfDay.brightness < DARK) != spec.sleeps_by_day
 
 
 ## What it does while it lies or gets up. Only what comes close wakes it.
@@ -460,7 +460,7 @@ func _choose_way() -> void:
 			way = way * 0.6 + aside.normalized()
 	for other in _get_herd():
 		var gap := _flat(global_position - other.global_position)
-		if other != self and gap.length() < 2.0:
+		if other != self and gap.length() < maxf(2.0, spec.body_radius * 2.5):
 			way += gap.normalized() * 0.5 * maxf(way.length(), 1.0)
 	if way.length() < 0.1:
 		return
@@ -476,18 +476,23 @@ func _choose_way() -> void:
 
 func _is_free(heading: float) -> bool:
 	var direction := Vector3(sin(heading), 0.0, cos(heading))
-	var reach := 3.0 + _speed * 0.5
+	var reach := 3.0 + _speed * 0.5 + spec.body_length / 2.0
 	var height := global_position.y
 	for distance: float in [reach * 0.5, reach]:
 		var ground := _find_ground(global_position + direction * distance)
 		if ground == null or ground.wet or absf(ground.height - height) > MAX_SLOPE * distance:
 			return false
-	var from := global_position + Vector3.UP * 0.8
-	# Without terrain there are walls and houses in the way, too.
-	var query := PhysicsRayQueryParameters3D.create(from, from + direction * reach, 2 if is_instance_valid(terrain) else 3)
-	if _car:
-		query.exclude = [_car.get_rid()]
-	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+	# Big animals look ahead with both flanks.
+	var flank := Vector3(direction.z, 0.0, -direction.x) * spec.body_radius * 0.7
+	for side: float in ([-1.0, 1.0] if spec.body_length > 0.0 else [0.0]):
+		var from := global_position + Vector3.UP * 0.8 + flank * side
+		# Without terrain there are walls and houses in the way, too.
+		var query := PhysicsRayQueryParameters3D.create(from, from + direction * reach, 2 if is_instance_valid(terrain) else 3)
+		if _car:
+			query.exclude = [_car.get_rid()]
+		if not get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+			return false
+	return true
 
 
 func _move(delta: float) -> void:
@@ -528,7 +533,10 @@ func _update_pose(weight: float) -> void:
 
 
 func _touch_car() -> void:
-	var local := _car.to_local(global_position)
+	# The place along its body that is nearest to the car.
+	var forward := Vector3(sin(_heading), 0.0, cos(_heading))
+	var along := forward * clampf((_car.global_position - global_position).dot(forward), -spec.body_length / 2.0, spec.body_length / 2.0)
+	var local := _car.to_local(global_position + along)
 	if absf(local.y) > 2.0:
 		return
 	var half := CAR_HALF + Vector2.ONE * spec.body_radius
@@ -558,7 +566,7 @@ func _touch_car() -> void:
 	else:
 		edge.z = out.z * half.y
 	var place := _car.to_global(edge)
-	_step_to(Vector3(place.x, global_position.y, place.z))
+	_step_to(Vector3(place.x - along.x, global_position.y, place.z - along.z))
 
 
 func _tumble(velocity: Vector3, by: RigidBody3D) -> void:

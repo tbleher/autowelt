@@ -1,5 +1,16 @@
 [gd_scene format=3]
 
+[ext_resource type="Resource" path="res://nature/animals/species/t_rex.tres" id="a_t_rex"]
+[ext_resource type="Resource" path="res://nature/animals/species/apatosaurus.tres" id="a_apatosaurus"]
+[ext_resource type="Resource" path="res://nature/animals/species/stegosaurus.tres" id="a_stegosaurus"]
+[ext_resource type="Resource" path="res://nature/animals/species/parasaurolophus.tres" id="a_parasaurolophus"]
+[ext_resource type="Resource" path="res://nature/animals/species/triceratops.tres" id="a_triceratops"]
+[ext_resource type="Resource" path="res://nature/animals/species/velociraptor.tres" id="a_velociraptor"]
+[ext_resource type="Script" path="res://nature/animals/animal_herd.gd" id="herd"]
+[ext_resource type="Resource" path="res://nature/animals/species/elephant.tres" id="a_elephant"]
+[ext_resource type="Resource" path="res://nature/animals/species/giraffe.tres" id="a_giraffe"]
+[ext_resource type="Resource" path="res://nature/animals/species/zebra.tres" id="a_zebra"]
+[ext_resource type="Resource" path="res://nature/animals/species/lion.tres" id="a_lion"]
 [ext_resource type="PackedScene" path="res://world/savanna/plants/acacia_1.scn" id="p_acacia_1"]
 [ext_resource type="PackedScene" path="res://world/savanna/plants/acacia_2.scn" id="p_acacia_2"]
 [ext_resource type="PackedScene" path="res://world/savanna/plants/baobab.scn" id="p_baobab"]
@@ -102,6 +113,113 @@ shore_height = 1.75
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -10, 2.75, -320)
 script = ExtResource("bridge")
 rise = -0.6
+
+[node name="Animals" type="Node3D" parent="."]
+
+[node name="Elephants" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -136, 7, 174)
+script = ExtResource("herd")
+species = ExtResource("a_elephant")
+count = 4
+roam_radius = 24.0
+
+[node name="ElephantsNorth" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -184, 7, -339)
+script = ExtResource("herd")
+species = ExtResource("a_elephant")
+count = 2
+roam_radius = 18.0
+
+[node name="Giraffes" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -308, 7, 151)
+script = ExtResource("herd")
+species = ExtResource("a_giraffe")
+count = 3
+roam_radius = 26.0
+
+[node name="GiraffesNorth" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -110, 7, -86)
+script = ExtResource("herd")
+species = ExtResource("a_giraffe")
+count = 2
+roam_radius = 24.0
+
+[node name="Zebras" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -284, 7, -100)
+script = ExtResource("herd")
+species = ExtResource("a_zebra")
+count = 7
+roam_radius = 26.0
+
+[node name="ZebrasSouth" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -154, 7, 269)
+script = ExtResource("herd")
+species = ExtResource("a_zebra")
+count = 5
+roam_radius = 22.0
+
+[node name="Lions" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -258, 7, -48)
+script = ExtResource("herd")
+species = ExtResource("a_lion")
+count = 3
+roam_radius = 12.0
+
+[node name="LionsNorth" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -389, 7, -256)
+script = ExtResource("herd")
+species = ExtResource("a_lion")
+count = 2
+roam_radius = 10.0
+
+[node name="TRexValley" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 187, 7, 170)
+script = ExtResource("herd")
+species = ExtResource("a_t_rex")
+count = 1
+roam_radius = 24.0
+
+[node name="TRexEast" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 413, 7, 107)
+script = ExtResource("herd")
+species = ExtResource("a_t_rex")
+count = 1
+roam_radius = 22.0
+
+[node name="Apatosaurus" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 270, 7, -25)
+script = ExtResource("herd")
+species = ExtResource("a_apatosaurus")
+count = 2
+roam_radius = 24.0
+
+[node name="Triceratops" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 353, 7, 364)
+script = ExtResource("herd")
+species = ExtResource("a_triceratops")
+count = 3
+roam_radius = 20.0
+
+[node name="Stegosaurus" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 232, 7, 374)
+script = ExtResource("herd")
+species = ExtResource("a_stegosaurus")
+count = 3
+roam_radius = 20.0
+
+[node name="Parasaurolophus" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 7, 248)
+script = ExtResource("herd")
+species = ExtResource("a_parasaurolophus")
+count = 4
+roam_radius = 24.0
+
+[node name="Velociraptors" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 257, 7, 287)
+script = ExtResource("herd")
+species = ExtResource("a_velociraptor")
+count = 4
+roam_radius = 18.0
 
 [node name="Plants" type="Node3D" parent="."]
 

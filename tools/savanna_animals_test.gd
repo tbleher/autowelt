@@ -1,0 +1,172 @@
+extends SceneTree
+## Tests the animals of the Dino-Savanne: who runs away, who charges, whom a car cannot move,
+## who sleeps when, and that all stay on their side of the river. Run it like the drive test;
+## kinds as arguments test only those (-- lion zebra).
+
+const LEVEL := 6
+const SIDES := {"elephant": -1, "giraffe": -1, "zebra": -1, "lion": -1, "t_rex": 1, "apatosaurus": 1, "stegosaurus": 1,
+	"parasaurolophus": 1, "triceratops": 1, "velociraptor": 1}
+
+var car: Car
+var game: Game
+var failed := false
+
+
+func _initialize() -> void:
+	_run()
+
+
+func _run() -> void:
+	seed(4)
+	change_scene_to_file("res://root.tscn")
+	await create_timer(0.5).timeout
+	game = current_scene
+	await game.change_level(LEVEL)
+	car = get_first_node_in_group("player")
+	car.freeze = true
+	await _wait(0.5)
+	var kinds := {}
+	for animal: Animal in get_nodes_in_group(Animal.GROUP):
+		kinds.get_or_add(_kind(animal), []).append(animal)
+	var chosen := OS.get_cmdline_user_args()
+	for kind: String in SIDES:
+		if chosen and kind not in chosen:
+			continue
+		var herd: Array = kinds.get(kind, [])
+		_check("%s: there are some, on dry land and on their side" % kind, not herd.is_empty() and herd.all(func(animal: Animal) -> bool:
+				return signf(animal.global_position.x - _river_at(animal.global_position.z)) == SIDES[kind] and not animal._is_wet(animal.global_position)), "%d" % herd.size())
+		if herd.is_empty():
+			continue
+		match kind:
+			"zebra": await _test_shy(herd[0], true)
+			"giraffe", "parasaurolophus": await _test_shy(herd[0], false)
+			"elephant", "apatosaurus", "stegosaurus": await _test_strong(herd[0])
+			"triceratops", "velociraptor": await _test_attack(herd[0], kind == "triceratops")
+			"lion": await _test_lion(herd[0])
+	if not chosen or "night" in chosen:
+		# Beside the car they would only lie down after a while.
+		_put(Vector3(-20, 0, 440))
+		game.time_of_day.hour = 23.0
+		await _wait(1.0)
+		for kind: String in ["zebra", "lion", "elephant"]:
+			var down := (kinds[kind] as Array).filter(func(animal: Animal) -> bool: return animal._is_down()).size()
+			_check("%s at night" % kind, down == (kinds[kind].size() if kind == "zebra" else 0), "%d of %d lie" % [down, kinds[kind].size()])
+	print("FAIL savanna animals" if failed else "PASS savanna animals")
+	quit(1 if failed else 0)
+
+
+## Runs from a car that comes near; a small one is thrown, a big one is not.
+func _test_shy(animal: Animal, small: bool) -> void:
+	# A standing car is only noticed from close by.
+	await _put_near(animal, 6.0)
+	var from := animal.global_position
+	var fled := false
+	for i in 240:
+		await physics_frame
+		fled = fled or animal.state == Animal.State.FLEE
+	_check("%s flees" % _kind(animal), fled and _flat(animal.global_position - from).length() > 8.0, "%.0f m" % _flat(animal.global_position - from).length())
+	await _drive_into(animal)
+	_check("%s is %s" % [_kind(animal), "thrown" if small else "not thrown"], thrown == small, "")
+
+
+func _test_strong(animal: Animal) -> void:
+	await _put_near(animal, 14.0)
+	await _drive_into(animal)
+	_check("a car bounces off the %s" % _kind(animal), not thrown and speed_after < 4.0, "%.1f m/s afterwards" % speed_after)
+
+
+## Runs after a car that drives slowly past, and charges into it or not.
+func _test_attack(animal: Animal, charges: bool) -> void:
+	await _put_near(animal, 14.0)
+	car.freeze = false
+	var seen := false
+	var hit := false
+	for i in 900:
+		car.linear_velocity = Vector3(5.0, car.linear_velocity.y, 0.0)
+		await physics_frame
+		seen = seen or animal.state == (Animal.State.CHARGE if charges else Animal.State.CHASE)
+		hit = hit or animal._player.current_animation == "Attack_Headbutt"
+		if seen and hit == charges and i > 300:
+			break
+	_check("%s %s" % [_kind(animal), "charges" if charges else "chases"], seen and hit == charges, "seen %s, hit %s" % [seen, hit])
+
+
+func _test_lion(animal: Animal) -> void:
+	_check("the lion sleeps by day", animal.state == Animal.State.SLEEP, "")
+	await _put_near(animal, 10.0)
+	car.freeze = false
+	var charged := false
+	var hit := false
+	for i in 900:
+		car.linear_velocity = car.linear_velocity.limit_length(6.0)
+		await physics_frame
+		charged = charged or animal.state == Animal.State.CHARGE
+		hit = hit or animal._player.current_animation == "Attack_Headbutt"
+		if hit:
+			break
+	_check("the lion wakes and charges", charged and hit, "charged %s, hit %s" % [charged, hit])
+	_put(animal.global_position + Vector3(90, 0, 0))
+	await _wait(14.0)
+	_check("the lion lets go", animal.state != Animal.State.CHARGE, "")
+	await _wait(35.0)
+	_check("the lion lies down again", animal._is_down(), Animal.State.keys()[animal.state])
+
+
+var thrown := false
+var speed_after := 0.0
+
+
+## Drives the car at 10 m/s into the animal's side, held in place so that it cannot step away.
+func _drive_into(animal: Animal) -> void:
+	car.freeze = false
+	thrown = false
+	var side := animal.global_basis.x
+	var place := animal.global_position + side * 9.0
+	car.global_transform = Transform3D(Basis.looking_at(-side, Vector3.UP, true), place + Vector3.UP * 0.7)
+	car.linear_velocity = -side * 10.0
+	car.angular_velocity = Vector3.ZERO
+	var stay := animal.global_position
+	for i in 70:
+		if animal.state != Animal.State.THROWN and not thrown:
+			animal.global_position = stay
+		await physics_frame
+		thrown = thrown or animal.state == Animal.State.THROWN
+	speed_after = car.linear_velocity.dot(-side)
+	car.freeze = true
+	await _wait(3.0)
+
+
+func _put_near(animal: Animal, distance: float) -> void:
+	_put(animal.global_position + Vector3(distance, 0, 0))
+	await _wait(0.3)
+
+
+func _put(place: Vector3) -> void:
+	car.freeze = true
+	var terrain: Terrain3D = game.find_children("*", "Terrain3D", true, false)[0]
+	place.y = terrain.data.get_height(place) + 0.8
+	car.global_transform = Transform3D(Basis(), place)
+	car.linear_velocity = Vector3.ZERO
+
+
+## The middle of the river (see tools/savanna/shape.py), roughly.
+func _river_at(z: float) -> float:
+	return lerpf(-10.0, 10.0, clampf((z + 320.0) / 380.0, 0.0, 1.0)) if z < 60.0 else lerpf(10.0, 90.0, clampf((z - 60.0) / 400.0, 0.0, 1.0))
+
+
+func _wait(time: float) -> void:
+	for i in roundi(time * 60.0):
+		await physics_frame
+
+
+func _kind(animal: Animal) -> String:
+	return animal.spec.resource_path.get_file().get_basename()
+
+
+func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+
+func _check(what: String, good: bool, detail: String) -> void:
+	failed = failed or not good
+	print("%s %s: %s" % ["ok  " if good else "BAD ", what, detail])

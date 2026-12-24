@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AnimalSpec" format=3]
+
+[ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://nature/animals/models/giraffe.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+model_scale = 1.0
+reaction = 0
+reaction_distance = 20.0
+walk_speed = 1.4
+run_speed = 9.0
+fearless = true
+body_radius = 0.8
+body_length = 2.0
+fade_near = 2.0
+walk_stride = 0.92
+run_stride = 5.2

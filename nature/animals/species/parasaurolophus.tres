@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AnimalSpec" format=3]
+
+[ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://nature/animals/models/parasaurolophus.glb" id="2"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/stag_1.ogg" id="s0"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/stag_2.ogg" id="s1"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/stag_3.ogg" id="s2"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+model_scale = 0.65
+reaction = 0
+reaction_distance = 24.0
+walk_speed = 1.8
+run_speed = 11.0
+body_radius = 0.9
+body_length = 3.0
+walk_stride = 3.8
+run_stride = 16.0
+voice_pitch = 0.6
+voice_volume_db = 5.0
+calm_pause = 28.0
+fright_calls = 0.5
+fearless = true
+fade_near = 3.0
+calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])

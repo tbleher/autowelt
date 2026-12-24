@@ -411,6 +411,12 @@ changed, update it in the same commit.
   gets away. It comes up beside the car (`charge_beside`), as from behind the camera was inside it, and what is
   very close to the camera fades (`fade_near`). `AnimalSpec.fearless` keeps cars from frightening or throwing it: they bounce off. Without
   Terrain3D animals also walk around walls and houses. Its roar is the bear's, played much lower.
+- The animals of the Dino-Savanne: Polyfork's (CC BY, `tools/make_african_animals.py` adds what they lack) in the west,
+  Quaternius' dinosaurs (`tools/make_animals.py`) in the east. Elephants, Stegosaurus and Apatosaurus are calm, giraffes,
+  zebras and Parasaurolophus flee, Velociraptors chase, lions, Triceratops and T. rex charge. The big ones are `fearless`;
+  `body_length` lets cars bounce off along the whole trunk. Lions sleep by day (`sleeps_by_day`). Herds graze at least 8 m
+  beside the tracks, so that nobody blocks them. No free lion was found, so lions have the bear's voice;
+  the dinosaurs' voices are cows, stags and foxes played lower. They cost 0.6-1.3 ms physics per step and no measurable GPU time.
 - Sheep (five, in the empty north-east corner of the hills) and pigs (four, at their wallow in the
   flat valley north of the middle) come from another Quaternius pack that has only "Idle" and "Jump":
   `tools/make_farm_animals.gd` adds walk, gallop (the pig trots) and grazing by turning the bones;
@@ -728,6 +734,8 @@ each kind wakes when the car comes close and lies down again, and that all are u
 `tools/ferry_test.gd` takes every vehicle over with the ferry, calls it from the other side, pushes against the
 flap and rescues the car on the way. `-- 1 2 3 4` tests only those vehicles, to run halves at once; `savanna` tests
 the one in the Dino-Savanne.
+`tools/savanna_animals_test.gd` tests each kind in the Dino-Savanne: who flees, chases, charges, sleeps, and whom a car
+cannot move. `-- lion zebra night` tests only those, to run parts at once. `drive_test.gd` removes these animals.
 `tools/t_rex_test.gd` tests the T. rex: whom it catches, who gets away, and that cars bounce off.
 
 `$G --headless --fixed-fps 60 --path . -s tools/tunnel_test.gd` drives every vehicle through

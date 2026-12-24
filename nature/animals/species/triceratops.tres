@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="AnimalSpec" format=3]
+
+[ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://nature/animals/models/triceratops.glb" id="2"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/cow_2.ogg" id="s0"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/cow_5.ogg" id="s1"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+model_scale = 0.38
+reaction = 3
+reaction_distance = 22.0
+walk_speed = 1.3
+run_speed = 10.0
+body_radius = 1.4
+body_length = 3.0
+charge_time = 9.0
+charge_push = 4.0
+charge_beside = 4.0
+walk_stride = 2.7
+run_stride = 14.0
+voice_pitch = 0.5
+voice_volume_db = 8.0
+calm_pause = 35.0
+excited_pause = 4.0
+fearless = true
+fade_near = 3.0
+calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1")])
