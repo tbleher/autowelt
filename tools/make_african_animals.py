@@ -5,7 +5,9 @@
 
 "Run" becomes "Gallop", as the game calls it, and the animations that the models lack are added by
 turning the bones ("Run" also gets a wider stride): "Eating" (the zebra grazes, the elephant puts its trunk to its mouth, the giraffe
-chews high up) and "Attack_Headbutt" (the lion strikes, the crocodile snaps). The coats become matt.
+chews high up) and "Attack_Headbutt" (the lion strikes, the crocodile snaps, the buffalo tosses its horns). The coats become matt.
+The buffalo is Polyfork's Asian water buffalo (https://polyfork.dev/asset/water-buffalo-base, here buffalo.glb), made into
+an African one: dark brown, and with horns that meet on the forehead, hang down and turn up at the ends.
 Tracks that move nothing are left out, which makes the files much smaller.
 """
 import json
@@ -28,10 +30,24 @@ NEW = {
     "lion": {"Attack_Headbutt": (1.0, {"Chest": [0, -16, 6, 0, 0], "Neck": [0, -18, 22, 6, 0], "Head": [0, -10, 0, 0, 0],
                                        "Jaw": [0, 34, 30, 4, 0]})},
     "crocodile": {"Attack_Headbutt": (0.9, {"Neck": [0, -14, 4, 0, 0], "Head": [0, -18, 6, 0, 0], "Jaw": [0, 42, 0, 0, 0]})},
+    "buffalo": {"Eating": (3.5, {"Chest": [6, 6], "LeftFrontUpLeg": [-6, -6], "RightFrontUpLeg": [-6, -6],
+                                   "Neck": [52, 50, 53, 51, 52], "Head": [-12, -12], "Jaw": [0, 8, 0, 8, 0, 8, 0, 8, 0]}),
+                "Attack_Headbutt": (1.0, {"Chest": [0, 6, -8, 0, 0], "Neck": [0, 30, -20, -4, 0], "Head": [0, 16, -22, -4, 0]})},
 }
 
 # How much further the upper legs swing in the gallop, as the animals run faster here than their steps are long.
-WIDER = {"zebra": 1.5, "giraffe": 1.5, "lion": 1.5}
+WIDER = {"zebra": 1.5, "giraffe": 1.5, "lion": 1.5, "buffalo": 2.0}
+# The same for the walk.
+WIDER_WALK = {"buffalo": 1.7}
+
+# The buffalo's coat and horns (linear), and the middle line of its left horn from the forehead to the tip with the
+# horn's radius there.
+BUFFALO_COAT = np.array([0.075, 0.052, 0.040])
+BUFFALO_HORN = np.array([0.150, 0.125, 0.098])
+BUFFALO_HORNS = np.array([[0.000, 1.150, 0.690, 0.075], [0.060, 1.165, 0.690, 0.092], [0.150, 1.150, 0.675, 0.088],
+                          [0.250, 1.090, 0.645, 0.070], [0.340, 1.030, 0.610, 0.058], [0.420, 1.015, 0.570, 0.049],
+                          [0.480, 1.060, 0.535, 0.041], [0.500, 1.130, 0.510, 0.032], [0.480, 1.200, 0.500, 0.022],
+                          [0.440, 1.250, 0.500, 0.011], [0.410, 1.270, 0.500, 0.002]])
 
 
 class Model:
@@ -117,11 +133,68 @@ def smooth(values, count):
     return values[low] + (values[low + 1] - values[low]) * t * t * (3 - 2 * t)
 
 
+def along(line, share):
+    """The place at a share (0 to 1) of a line's points, and the direction there."""
+    at = np.clip(share, 0, 1) * (len(line) - 1)
+    low = np.minimum(at.astype(int), len(line) - 2)
+    step = line[low + 1] - line[low]
+    return line[low] + step * (at - low)[:, None], step
+
+
+def turn_between(a, b, vectors):
+    """Turns the vectors as a turns into b."""
+    a = a / np.linalg.norm(a, axis=1, keepdims=True)
+    b = b / np.linalg.norm(b, axis=1, keepdims=True)
+    cross, dot = np.cross(a, b), (a * b).sum(1, keepdims=True)
+    return vectors + np.cross(cross, vectors) + np.cross(cross, np.cross(cross, vectors)) / (1 + dot)
+
+
+def make_african(model, attributes):
+    """Turns the water buffalo into an African one. Its triangles share no vertices."""
+    accessors = model.gltf["accessors"]
+    places = model.read(attributes["POSITION"])
+    colors = model.read(attributes["COLOR_0"])
+    normals = model.read(attributes["NORMAL"])
+    # The horns are tubes of their own, in a colour of their own; ten rings of vertices each.
+    horn = np.abs(colors - [0.14, 0.15, 0.17]).max(1) < 0.006
+    assert horn.sum() == 768
+    old_line = np.array([[0.029, 1.055, 0.690], [0.058, 1.064, 0.697], [0.159, 1.068, 0.680], [0.274, 1.067, 0.631], [0.379, 1.074, 0.573],
+                         [0.446, 1.095, 0.519], [0.475, 1.133, 0.479], [0.469, 1.170, 0.447], [0.447, 1.203, 0.420],
+                         [0.416, 1.231, 0.399], [0.385, 1.254, 0.383]])
+    old_radius = np.array([0.068, 0.068, 0.079, 0.079, 0.066, 0.050, 0.039, 0.031, 0.023, 0.014, 0.005])
+    side = np.where(places[horn][:, :1] < 0, -1.0, 1.0)
+    points = places[horn] * np.hstack([side, np.ones((768, 2))])
+    # Where along the horn each vertex is: the nearest place of its middle line.
+    shares = np.linspace(0, 1, 1001)
+    middles, _ = along(old_line, shares)
+    share = shares[np.linalg.norm(points[:, None] - middles[None], axis=2).argmin(1)]
+    old, old_way = along(old_line, share)
+    new, new_way = along(BUFFALO_HORNS[:, :3], share)
+    grow = np.interp(share, np.linspace(0, 1, 11), BUFFALO_HORNS[:, 3] / old_radius)[:, None]
+    points = new + turn_between(old_way, new_way, points - old) * np.minimum(grow, 1.6)
+    points[:, 0] = np.maximum(points[:, 0], 0.004)
+    places[horn] = points * np.hstack([side, np.ones((768, 2))])
+    triangles = places[horn].reshape(-1, 3, 3)
+    flat = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
+    flat /= np.maximum(np.linalg.norm(flat, axis=1, keepdims=True), 1e-12)
+    normals[horn] = np.repeat(flat, 3, axis=0)
+    # The coat keeps its lighter and darker parts; eyes and mouth stay as they are.
+    coat = ~horn & (colors[:, 2] > 0.1)
+    light = colors.mean(1, keepdims=True) / 0.22
+    colors[coat] = (light * BUFFALO_COAT)[coat]
+    colors[horn] = BUFFALO_HORN
+    changed = {"POSITION": places, "COLOR_0": colors, "NORMAL": normals}
+    for name, values in changed.items():
+        model.moved[attributes[name]] = model.write(values.astype("<f4"), accessors[attributes[name]], {"target": 34962})
+
+
 def convert(name, path):
     model = Model(path)
     gltf = model.gltf
     for mesh in gltf["meshes"]:
         for primitive in mesh["primitives"]:
+            if name == "buffalo":
+                make_african(model, primitive["attributes"])
             primitive["attributes"] = {k: model.keep(v) for k, v in primitive["attributes"].items()}
             if "indices" in primitive:
                 primitive["indices"] = model.keep(primitive["indices"])
@@ -141,8 +214,9 @@ def convert(name, path):
             if np.abs(keys - np.asarray(rest)).max() < 1e-4:
                 continue
             bone = gltf["nodes"][target["node"]].get("name", "")
-            if animation["name"] == "Run" and name in WIDER and bone.endswith("UpLeg") and target["path"] == "rotation":
-                output = model.write(widen(keys, WIDER[name]), {"componentType": 5126, "type": "VEC4"})
+            wider = {"Run": WIDER, "Walk": WIDER_WALK}.get(animation["name"], {}).get(name)
+            if wider and bone.endswith("UpLeg") and target["path"] == "rotation":
+                output = model.write(widen(keys, wider), {"componentType": 5126, "type": "VEC4"})
             else:
                 output = model.keep(sampler["output"])
             samplers.append({"input": model.keep(sampler["input"]), "output": output,

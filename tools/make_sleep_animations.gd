@@ -36,6 +36,7 @@ const ANIMALS := {
 	"sheep": {"paws": false, "curl": 30.0, "limb": 0.25, "neck": 45.0},
 	"pig": {"paws": false, "curl": 0.0, "limb": 0.3},
 	"zebra": {"paws": false, "curl": 40.0, "limb": 0.08},
+	"buffalo": {"paws": false, "curl": 40.0, "limb": 0.11},
 	"lion": {"paws": true, "curl": 20.0, "limb": 0.09, "neck": 60.0, "snout": 25.0},
 }
 

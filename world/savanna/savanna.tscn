@@ -13,6 +13,7 @@
 [ext_resource type="Resource" path="res://nature/animals/species/giraffe.tres" id="a_giraffe"]
 [ext_resource type="Resource" path="res://nature/animals/species/zebra.tres" id="a_zebra"]
 [ext_resource type="Resource" path="res://nature/animals/species/lion.tres" id="a_lion"]
+[ext_resource type="Resource" path="res://nature/animals/species/buffalo.tres" id="a_buffalo"]
 [ext_resource type="PackedScene" path="res://world/savanna/plants/acacia_1.scn" id="p_acacia_1"]
 [ext_resource type="PackedScene" path="res://world/savanna/plants/acacia_2.scn" id="p_acacia_2"]
 [ext_resource type="PackedScene" path="res://world/savanna/plants/baobab.scn" id="p_baobab"]
@@ -175,6 +176,13 @@ script = ExtResource("herd")
 species = ExtResource("a_lion")
 count = 2
 roam_radius = 10.0
+
+[node name="Buffalos" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -262, 7, 262)
+script = ExtResource("herd")
+species = ExtResource("a_buffalo")
+count = 6
+roam_radius = 22.0
 
 [node name="TRexValley" type="Marker3D" parent="Animals"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 187, 7, 170)

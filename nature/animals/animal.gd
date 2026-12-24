@@ -332,7 +332,7 @@ func _is_bedtime() -> bool:
 ## What it does while it lies or gets up. Only what comes close wakes it.
 func _decide_lying(distance: float, noticed: float, coming: bool) -> void:
 	if state == State.GET_UP:
-		_flee_when_up = _flee_when_up or coming
+		_flee_when_up = _flee_when_up or coming and not spec.fearless
 		if _time_left <= 0.0:
 			if _flee_when_up:
 				_start_fleeing(false, _threat)
@@ -344,7 +344,7 @@ func _decide_lying(distance: float, noticed: float, coming: bool) -> void:
 	if ball:
 		_wake_up(true, true, ball)
 	elif coming or distance < maxf(noticed * SLEEP_ALERTNESS, WAKE_DISTANCE):
-		_wake_up(shy or coming, shy, _car)
+		_wake_up(shy or coming and not spec.fearless, shy, _car)
 	elif not _is_bedtime():
 		# In the morning one after the other.
 		if randf() < 0.04:

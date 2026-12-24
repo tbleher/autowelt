@@ -25,6 +25,7 @@ const ENTRIES := [
 	["Eisbär: aus dem Wolf des Ultimate Animated Animal Pack", "Quaternius", "https://quaternius.com/packs/ultimateanimatedanimals.html", "CC0 1.0", "Umgeformt und umgefärbt, neue Ohren und neuer Schwanz, Angriff ergänzt", "res://nature/animals"],
 	["Einhorn: Unicorn", "Polyfork", "https://polyfork.dev/asset/unicorn-base", "CC BY 4.0", "Weiterer Schritt beim Rennen, mattes, leicht leuchtendes Fell", "res://nature/animals"],
 	["Elefant, Giraffe, Zebra, Löwe und Krokodil", "Polyfork", "https://polyfork.dev/asset/elephant-base", "CC BY 4.0", "Fressen, Angriff und Schlafen ergänzt, weiterer Schritt beim Rennen, Oberflächen matt", "res://world/savanna"],
+	["Afrikanischer Büffel: aus dem Wasserbüffel", "Polyfork", "https://polyfork.dev/asset/water-buffalo-base", "CC BY 4.0", "Umgefärbt, Hörner umgeformt, Fressen, Angriff und Schlafen ergänzt, weiterer Schritt, Oberflächen matt", "res://world/savanna"],
 	["Dinosaurier: Animated Dinosaur Pack", "Quaternius", "https://quaternius.com/packs/animateddinosaurs.html", "CC0 1.0", "Unbenutzte Animationen entfernt, Oberflächen matt", "res://nature/animals"],
 	["Schaf und Schwein: LowPoly Animated Animals", "Quaternius", "https://quaternius.itch.io/lowpoly-animated-animals", "CC0 1.0", "Gehen, Galopp oder Trab und Grasen ergänzt, Oberflächen matt", "res://nature/animals"],
 	["Bodentexturen", "ambientCG", "https://ambientcg.com", "CC0 1.0", "Für Terrain3D zusammengefasst, Erde und Eis umgefärbt", "res://world/textures"],

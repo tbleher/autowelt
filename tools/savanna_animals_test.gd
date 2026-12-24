@@ -4,7 +4,7 @@ extends SceneTree
 ## kinds as arguments test only those (-- lion zebra).
 
 const LEVEL := 6
-const SIDES := {"elephant": -1, "giraffe": -1, "zebra": -1, "lion": -1, "t_rex": 1, "apatosaurus": 1, "stegosaurus": 1,
+const SIDES := {"elephant": -1, "giraffe": -1, "zebra": -1, "buffalo": -1, "lion": -1, "t_rex": 1, "apatosaurus": 1, "stegosaurus": 1,
 	"parasaurolophus": 1, "triceratops": 1, "velociraptor": 1}
 
 var car: Car
@@ -42,6 +42,11 @@ func _run() -> void:
 			"giraffe", "parasaurolophus": await _test_shy(herd[0], false)
 			"elephant", "apatosaurus", "stegosaurus": await _test_strong(herd[0])
 			"triceratops", "velociraptor": await _test_attack(herd[0], kind == "triceratops")
+			"buffalo":
+				await _test_attack(herd[0], true)
+				await _wait(10.0)
+				await _test_strong(herd[0])
+				await _test_escape(herd[0])
 			"lion": await _test_lion(herd[0])
 	if not chosen or "crocodile" in chosen:
 		await _test_crocodiles(kinds["crocodile"])
@@ -50,9 +55,9 @@ func _run() -> void:
 		_put(Vector3(-20, 0, 440))
 		game.time_of_day.hour = 23.0
 		await _wait(1.0)
-		for kind: String in ["zebra", "lion", "elephant"]:
+		for kind: String in ["zebra", "buffalo", "lion", "elephant"]:
 			var down := (kinds[kind] as Array).filter(func(animal: Animal) -> bool: return animal._is_down()).size()
-			_check("%s at night" % kind, down == (kinds[kind].size() if kind == "zebra" else 0), "%d of %d lie" % [down, kinds[kind].size()])
+			_check("%s at night" % kind, down == (kinds[kind].size() if kind in ["zebra", "buffalo"] else 0), "%d of %d lie" % [down, kinds[kind].size()])
 	print("FAIL savanna animals" if failed else "PASS savanna animals")
 	quit(1 if failed else 0)
 
@@ -91,6 +96,27 @@ func _test_attack(animal: Animal, charges: bool) -> void:
 		if seen and hit == charges and i > 300:
 			break
 	_check("%s %s" % [_kind(animal), "charges" if charges else "chases"], seen and hit == charges, "seen %s, hit %s" % [seen, hit])
+
+
+## A car that drives off at 15 m/s is not caught, and the animal gives up.
+func _test_escape(animal: Animal) -> void:
+	# Out of its sight first, until it has calmed down.
+	_put(animal.global_position + Vector3(90, 0, 0))
+	await _wait(12.0)
+	await _put_near(animal, 5.0)
+	var charged := false
+	for i in 120:
+		await physics_frame
+		charged = charged or animal.state == Animal.State.CHARGE
+		if charged:
+			break
+	var place := car.global_position
+	for i in 60 * 9:
+		place.x += 15.0 / 60.0 if i < 60 * 3 else 0.0
+		_put(place)
+		await physics_frame
+	_check("one gets away from the %s" % _kind(animal), charged and animal.state != Animal.State.CHARGE,
+			"charged %s, now %s" % [charged, Animal.State.keys()[animal.state]])
 
 
 ## They stay in the river and on its low banks, and snap at a car that stands there.

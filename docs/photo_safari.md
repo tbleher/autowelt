@@ -78,7 +78,7 @@ extra button now and then, and never has to press it.
 
 - **Hügelland, 15:** horse, white horse, husky, Shiba Inu, cow, bull, alpaca, doe, stag, donkey, fox,
   sheep, pig, wolf, polar bear.
-- **Dino-Savanne, 11:** elephant, giraffe, zebra, lion, crocodile, T. rex, Apatosaurus, Stegosaurus,
+- **Dino-Savanne, 12:** elephant, giraffe, zebra, African buffalo, lion, crocodile, T. rex, Apatosaurus, Stegosaurus,
   Parasaurolophus, Triceratops, Velociraptor.
 - **The two secret ones** (purple cow and unicorn) stay secret: the album does not mention or count them.
   Whoever photographs one gets an extra page "Geheime Tiere". Until now nothing rewards finding them.
