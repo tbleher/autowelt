@@ -65,6 +65,9 @@ var _raft: GroundBody
 ## Flap, its collision shape and how far it is open (0 up, 1 down), for Z -1 and 1.
 var _flaps: Dictionary[float, Node3D] = {}
 var _flap_shapes: Dictionary[float, CollisionShape3D] = {}
+## The bars that keep waiting cars from rolling into the river while the raft is away.
+var _bars: Dictionary[float, Node3D] = {}
+var _bar_shapes: Dictionary[float, CollisionShape3D] = {}
 var _open: Dictionary[float, float] = {-1.0: 1.0, 1.0: 0.0}
 var _stood := 0.0
 ## The car that was just carried over must first leave the raft.
@@ -179,7 +182,27 @@ func _place_flap(at_side: float) -> void:
 	var hinge := Transform3D(Basis(Vector3.RIGHT, angle * at_side), Vector3(0, deck_height, at_side * deck_size.y / 2.0))
 	_flaps[at_side].transform = hinge
 	_flap_shapes[at_side].transform = hinge.translated_local(Vector3(0, -0.04, at_side * FLAP_LENGTH / 2.0))
+	if _bars.has(at_side):
+		_bars[at_side].rotation.z = smoothstep(0.0, 1.0, _open[at_side]) * deg_to_rad(80.0)
+		_bar_shapes[at_side].disabled = _open[at_side] > 0.5
 
+
+## Bars across the ends of the landings, which open together with the flap.
+func _build_bars(body: GroundBody) -> void:
+	for at_side: float in [-1.0, 1.0]:
+		var at := Vector3(-deck_size.x / 2.0 - 0.1, deck_height + 0.85, at_side * (width / 2.0 + 1.0))
+		var posts := Boxes.new()
+		posts.add(Vector3(0.28, 1.5, 0.28), at + Vector3(0, -0.45, 0), 0.8)
+		posts.add(Vector3(0.28, 1.2, 0.28), at + Vector3(deck_size.x + 0.2, -0.6, 0), 0.8)
+		_add_mesh(body, posts, rail_color)
+		var bar := Boxes.new()
+		var parts := 6
+		for i in parts:
+			bar.add(Vector3(deck_size.x / parts, 0.16, 0.12), Vector3(0.1 + deck_size.x * (i + 0.5) / parts, 0, 0), 1.0 if i % 2 else 3.4)
+		_bars[at_side] = _add_mesh(body, bar, rail_color.lightened(0.1))
+		_bars[at_side].position = at
+		_bar_shapes[at_side] = _add_shape(body, Vector3(deck_size.x, 1.8, 0.25), Vector3(0, deck_height + 0.8, at.z))
+		_place_flap(at_side)
 
 func _rebuild() -> void:
 	if not is_node_ready():
@@ -247,6 +270,7 @@ func _build_landings() -> void:
 			for z: float in [0.3, LANDING_FLAT - 0.3]:
 				wood.add(Vector3(0.35, 5.0, 0.35), Vector3(x * (deck_size.x / 2.0 + 0.1), top - 1.8, end + at_side * z), 0.6)
 	_add_mesh(body, wood, wood_color)
+	_build_bars(body)
 
 
 ## Two ropes from bank to bank, at the raft's sides, which pull it.
@@ -283,33 +307,3 @@ func _add_mesh(parent: Node3D, boxes: Boxes, color: Color) -> MeshInstance3D:
 	instance.mesh = boxes.commit(color)
 	parent.add_child(instance, false, INTERNAL_MODE_BACK)
 	return instance
-
-
-## Collects boxes in one mesh, each a little lighter or darker.
-class Boxes:
-	var _tool := SurfaceTool.new()
-
-	func _init() -> void:
-		_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-
-	func add(size: Vector3, at: Vector3, shade := 1.0, turned := Basis()) -> void:
-		_tool.set_color(Color(shade, shade, shade))
-		for axis in 3:
-			for direction: float in [-1, 1]:
-				var normal := Vector3.ZERO
-				normal[axis] = direction
-				var u := Vector3.ZERO
-				u[(axis + 1) % 3] = 1.0
-				var v := normal.cross(u)
-				_tool.set_normal(turned * normal)
-				for corner: Vector2 in [Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-					_tool.add_vertex(at + turned * ((normal + u * corner.x + v * corner.y) * size / 2.0))
-
-	func commit(color: Color) -> ArrayMesh:
-		var material := StandardMaterial3D.new()
-		material.albedo_color = color
-		material.vertex_color_use_as_albedo = true
-		material.roughness = 0.9
-		var mesh := _tool.commit()
-		mesh.surface_set_material(0, material)
-		return mesh

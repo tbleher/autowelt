@@ -51,7 +51,8 @@ changed, update it in the same commit.
   the ground; set that instead of scaling.
 - `world/tunnel/`: the road tunnel through the ridge east of the ball in the hills.
 - `world/waterfall/`: the waterfall at the lake in the hills; it washes cars.
-- `world/ferry/`: the cable ferry, so far in the test area.
+- `world/ferry/`: the cable ferry, in the Dino-Savanne and the test area.
+- `world/savanna/`: the seventh level, the Dino-Savanne (Terrain3D), laid out by `tools/savanna/`. Desktop only for now.
 - `world/car_wash/`: the drive-through car wash in the town.
 - `world/time_of_day.gd`: morning, noon, evening or night for every level.
 - `world/building/`: what players build (`Building`, `BuiltObject`, `BuildMode`).
@@ -486,6 +487,19 @@ changed, update it in the same commit.
   everything loose on its deck by the same distance: for the wheels the deck stands still, no vehicle slides
   more than 1 cm, and one can drive around on it on the way.
 - `GroundBody.moving` tells tyre marks and the rescue trail to leave it out. The flaps are barriers when up.
+- A bar closes each landing while the raft is away: waiting cars rolled down the slope into the gap.
+
+### Dino-Savanne (`world/savanna/`, being built)
+- A river splits it: African animals and the start in the west, dinosaurs and the volcano in the east. Ferry in
+  the middle, `WoodBridge` in the north. The dinosaurs stay on their side (the user's wish).
+- `tools/savanna/shape.py` lays out heights, ground types and tracks (also into `tools/routes.json`), and
+  `build_terrain.gd` makes Terrain3D data of it. **Only until the user has accepted the landscape**; then the saved
+  terrain is the original and is only edited.
+- Its own `terrain_assets.tres` keeps the hills' order, so grip, sound and dirt need no new ground types:
+  grass is withered grass, dirt red earth, gravel volcanic ash, forest jungle floor, cobblestone cracked mud, asphalt
+  lava rock. `Level.dust_colors` gives the red earth its dust.
+- The river is one flat `Water` below higher ground. It is 40 m wide or more, 4.5 m deep; cars that drive in are rescued.
+- Measured without plants and animals: as fast as the hills on the UHD 630.
 
 ### Car wash (`world/car_wash/`, in the town west of the road leading north)
 - `CarWash` is built in code from its settings, also in the editor, like the waterfall. It stands on flat
@@ -700,8 +714,11 @@ fails now and then by chance; run it again.
 `$G --headless --fixed-fps 60 --path . -s tools/sleep_test.gd` tests the animals at night: who sleeps, that
 each kind wakes when the car comes close and lies down again, and that all are up in the morning.
 
+`tools/savanna_test.gd` tries to leave the Dino-Savanne over its cliffs and to jump the river. `drive_test.gd -- savanna`
+(over the bridge, 98 s), `dinos` (58 s) and `volcano` (up to the rim, 114 s) drive its tracks.
 `tools/ferry_test.gd` takes every vehicle over with the ferry, calls it from the other side, pushes against the
-flap and rescues the car on the way. `-- 1 2 3 4` tests only those vehicles, to run halves at once.
+flap and rescues the car on the way. `-- 1 2 3 4` tests only those vehicles, to run halves at once; `savanna` tests
+the one in the Dino-Savanne.
 `tools/t_rex_test.gd` tests the T. rex: whom it catches, who gets away, and that cars bounce off.
 
 `$G --headless --fixed-fps 60 --path . -s tools/tunnel_test.gd` drives every vehicle through

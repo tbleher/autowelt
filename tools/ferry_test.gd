@@ -1,7 +1,8 @@
 extends SceneTree
 ## Tests the ferry in the test area: each vehicle drives on, is carried over without sliding,
 ## drives off, and is fetched again; pushing against the flap and a rescue on the way.
-## Run it like the drive test. `-- 1 2 3` tests only those vehicles.
+## Run it like the drive test. `-- 1 2 3` tests only those vehicles, `savanna` the ferry
+## in the Dino-Savanne.
 
 var car: Car
 var ferry: Ferry
@@ -16,11 +17,13 @@ func _run() -> void:
 	change_scene_to_file("res://root.tscn")
 	await create_timer(0.5).timeout
 	var game: Game = current_scene
-	game.change_level(game.levels.size() - 1)
+	var args := Array(OS.get_cmdline_user_args())
+	await game.change_level(6 if args.has("savanna") else game.levels.size() - 1)
+	args.erase("savanna")
 	await create_timer(1.0).timeout
 	ferry = game.find_child("Ferry", true, false)
 	car = get_first_node_in_group("player")
-	var some := Array(OS.get_cmdline_user_args()).map(func(a: String) -> int: return int(a) - 1)
+	var some := args.map(func(a: String) -> int: return int(a) - 1)
 	for index in car.vehicles.size() if some.is_empty() else 0:
 		some.append(index)
 	for index: int in some:
@@ -85,8 +88,10 @@ func _misbehave() -> void:
 ## Facing the ferry, on the given side, so many metres before the end of the landing.
 func _put(side: float, distance: float) -> void:
 	var place := ferry.to_global(Vector3(0, 0, side * (ferry.width / 2.0 + distance)))
-	place.y = 0.6
-	car.start_again_at(Transform3D(Basis(Vector3.UP, PI if side > 0.0 else 0.0), place))
+	var query := PhysicsRayQueryParameters3D.create(place + Vector3.UP * 30.0, place + Vector3.DOWN * 5.0, 1)
+	var hit := car.get_world_3d().direct_space_state.intersect_ray(query)
+	place.y = (hit.position.y if hit else 0.0) + 0.6
+	car.start_again_at(Transform3D(ferry.global_basis * Basis(Vector3.UP, PI if side > 0.0 else 0.0), place))
 
 
 func _drive_until(from: float, done: Callable, limit: float) -> bool:
@@ -95,7 +100,7 @@ func _drive_until(from: float, done: Callable, limit: float) -> bool:
 		var speed := car.get_speed_kmh()
 		_press("accelerate", speed < 14.0)
 		var x := ferry.to_local(car.global_position).x * from
-		var heading := car.global_basis.z.x * from
+		var heading := (ferry.global_basis.inverse() * car.global_basis.z).x * from
 		var turn := -x * 0.15 - heading * 1.5
 		_press("steer_left", turn < -0.03)
 		_press("steer_right", turn > 0.03)

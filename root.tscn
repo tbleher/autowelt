@@ -8,7 +8,7 @@
 
 [node name="Main" type="Node3D" unique_id=362197231]
 script = ExtResource("5")
-levels = Array[String](["res://world/hills_world.tscn", "res://world/race_track/race_track.tscn", "res://world/town/town.tscn", "res://world/megacity/megacity.tscn", "res://world/tokyo/tokyo.tscn", "res://world/circuit/circuit.tscn", "res://world/test_world.tscn"])
+levels = Array[String](["res://world/hills_world.tscn", "res://world/race_track/race_track.tscn", "res://world/town/town.tscn", "res://world/megacity/megacity.tscn", "res://world/tokyo/tokyo.tscn", "res://world/circuit/circuit.tscn", "res://world/savanna/savanna.tscn", "res://world/test_world.tscn"])
 
 [node name="World" parent="." instance=ExtResource("1")]
 

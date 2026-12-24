@@ -30,6 +30,7 @@ extends Node3D
 var _emitters := {}
 var _copies := {}
 var _active := {}
+var _level_colors: Dictionary[WheelGround.Ground, Color] = {}
 
 @onready var _car: Car = get_parent()
 @onready var _ground: WheelGround = $"../WheelGround"
@@ -40,6 +41,11 @@ func _ready() -> void:
 		$"../WheelRearLeft": $Left,
 		$"../WheelRearRight": $Right,
 	}
+
+
+## Levels can have earth of their own colour.
+func enter_world(world: Node3D) -> void:
+	_level_colors = (world as Level).dust_colors if world is Level else {} as Dictionary[WheelGround.Ground, Color]
 
 
 func _physics_process(_delta: float) -> void:
@@ -68,13 +74,14 @@ func _physics_process(_delta: float) -> void:
 
 func _get_emitter(wheel: VehicleWheel3D, ground: int) -> GPUParticles3D:
 	var original: GPUParticles3D = _emitters[wheel]
-	if not colors.has(ground):
+	if not colors.has(ground) and not _level_colors.has(ground):
 		return original
-	var key := [wheel, ground]
+	var color: Color = _level_colors.get(ground, colors.get(ground))
+	var key := [wheel, color]
 	if not _copies.has(key):
 		var copy := original.duplicate() as GPUParticles3D
 		copy.process_material = original.process_material.duplicate()
-		(copy.process_material as ParticleProcessMaterial).color = colors[ground]
+		(copy.process_material as ParticleProcessMaterial).color = color
 		copy.emitting = false
 		add_child(copy)
 		_copies[key] = copy

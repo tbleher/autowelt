@@ -27,6 +27,7 @@ const ENTRIES := [
 	["T. rex: Animated Dinosaur Pack", "Quaternius", "https://quaternius.com/packs/animateddinosaurs.html", "CC0 1.0", "Unbenutzte Animationen entfernt, Oberflächen matt", "res://nature/animals"],
 	["Schaf und Schwein: LowPoly Animated Animals", "Quaternius", "https://quaternius.itch.io/lowpoly-animated-animals", "CC0 1.0", "Gehen, Galopp oder Trab und Grasen ergänzt, Oberflächen matt", "res://nature/animals"],
 	["Bodentexturen", "ambientCG", "https://ambientcg.com", "CC0 1.0", "Für Terrain3D zusammengefasst, Erde und Eis umgefärbt", "res://world/textures"],
+	["Böden der Dino-Savanne", "Poly Haven", "https://polyhaven.com/textures", "CC0 1.0", "Zusammengepackt für Terrain3D", "res://world/savanna"],
 	["Tunnel: Stein- und Betontexturen von Poly Haven", "Rob Tuytel, Dario Barresi, Charlotte Baglioni", "https://polyhaven.com/a/castle_wall_slates", "CC0 1.0", "Umgewandelt und verkleinert", "res://world/tunnel"],
 	["Motorgeräusch: „car engine revving up to 7000 rpm (Rover 216 GSi)“", "Tomlija (Matt), aufgenommen von Nata", "https://freesound.org/people/Tomlija/sounds/106553/", "CC BY 3.0", "In Schleifen mit fester Drehzahl geschnitten, Lautstärke angeglichen", "res://car/engine"],
 	["Kuh und Stier: „Boerlaedje vatches“", "Lucyin", "https://commons.wikimedia.org/wiki/File:Boerlaedje_vatches.ogg", "CC BY-SA 4.0", "Geschnitten, Lautstärke angeglichen", "res://nature/animals"],

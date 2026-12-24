@@ -7,6 +7,9 @@ extends Node3D
 ## Shown in the game, so in German.
 @export var display_name := "Strecke"
 
+## Colours of the dust where they differ from the usual ones, such as on red earth.
+@export var dust_colors: Dictionary[WheelGround.Ground, Color] = {}
+
 ## Picture of the level from above for the minimap, north (-Z) up, drawn by
 ## tools/make_minimap.gd. Without one the level has no minimap.
 @export_group("Map")

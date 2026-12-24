@@ -1,0 +1,123 @@
+[gd_resource type="Terrain3DAssets" format=3]
+
+[ext_resource type="Texture2D" path="res://world/savanna/textures/rock_face_03_alb_ht.webp" id="rock_face_03_a"]
+[ext_resource type="Texture2D" path="res://world/savanna/textures/rock_face_03_nrm_rgh.webp" id="rock_face_03_n"]
+[ext_resource type="Texture2D" path="res://world/savanna/textures/withered_grass_alb_ht.webp" id="withered_grass_a"]
+[ext_resource type="Texture2D" path="res://world/savanna/textures/withered_grass_nrm_rgh.webp" id="withered_grass_n"]
+[ext_resource type="Texture2D" path="res://world/savanna/textures/red_mud_stones_alb_ht.webp" id="red_mud_stones_a"]
+[ext_resource type="Texture2D" path="res://world/savanna/textures/red_mud_stones_nrm_rgh.webp" id="red_mud_stones_n"]
+[ext_resource type="Texture2D" path="res://world/textures/ground054_alb_ht.webp" id="sand_a"]
+[ext_resource type="Texture2D" path="res://world/textures/ground054_nrm_rgh.webp" id="sand_n"]
+[ext_resource type="Texture2D" path="res://world/savanna/textures/terrain_red_01_alb_ht.webp" id="terrain_red_01_a"]
+[ext_resource type="Texture2D" path="res://world/savanna/textures/terrain_red_01_nrm_rgh.webp" id="terrain_red_01_n"]
+[ext_resource type="Texture2D" path="res://world/textures/ground050_alb_ht.webp" id="mud_a"]
+[ext_resource type="Texture2D" path="res://world/textures/ground050_nrm_rgh.webp" id="mud_n"]
+[ext_resource type="Texture2D" path="res://world/savanna/textures/forrest_ground_01_alb_ht.webp" id="forrest_ground_01_a"]
+[ext_resource type="Texture2D" path="res://world/savanna/textures/forrest_ground_01_nrm_rgh.webp" id="forrest_ground_01_n"]
+[ext_resource type="Texture2D" path="res://world/savanna/textures/mud_cracked_dry_03_alb_ht.webp" id="mud_cracked_dry_03_a"]
+[ext_resource type="Texture2D" path="res://world/savanna/textures/mud_cracked_dry_03_nrm_rgh.webp" id="mud_cracked_dry_03_n"]
+[ext_resource type="Texture2D" path="res://world/savanna/textures/coast_land_rocks_01_alb_ht.webp" id="coast_land_rocks_01_a"]
+[ext_resource type="Texture2D" path="res://world/savanna/textures/coast_land_rocks_01_nrm_rgh.webp" id="coast_land_rocks_01_n"]
+
+[sub_resource type="Terrain3DTextureAsset" id="t0"]
+name = "Rock"
+id = 0
+albedo_color = Color(1, 0.8, 0.68, 1)
+albedo_texture = ExtResource("rock_face_03_a")
+normal_texture = ExtResource("rock_face_03_n")
+ao_strength = 1.0
+uv_scale = 0.09
+detiling_rotation = 0.16
+
+[sub_resource type="Terrain3DTextureAsset" id="t1"]
+name = "Dry Grass"
+id = 1
+albedo_color = Color(1, 0.86, 0.55, 1)
+albedo_texture = ExtResource("withered_grass_a")
+normal_texture = ExtResource("withered_grass_n")
+ao_strength = 1.0
+uv_scale = 0.12
+detiling_rotation = 0.16
+
+[sub_resource type="Terrain3DTextureAsset" id="t2"]
+name = "Red Earth"
+id = 2
+albedo_color = Color(1, 0.86, 0.8, 1)
+albedo_texture = ExtResource("red_mud_stones_a")
+normal_texture = ExtResource("red_mud_stones_n")
+ao_strength = 1.0
+uv_scale = 0.13
+detiling_rotation = 0.16
+
+[sub_resource type="Terrain3DTextureAsset" id="t3"]
+name = "Sand"
+id = 3
+albedo_color = Color(1, 0.95, 0.85, 1)
+albedo_texture = ExtResource("sand_a")
+normal_texture = ExtResource("sand_n")
+ao_strength = 1.0
+uv_scale = 0.12
+detiling_rotation = 0.16
+
+[sub_resource type="Terrain3DTextureAsset" id="t4"]
+name = "Ash"
+id = 4
+albedo_color = Color(0.8, 0.8, 0.85, 1)
+albedo_texture = ExtResource("terrain_red_01_a")
+normal_texture = ExtResource("terrain_red_01_n")
+ao_strength = 1.0
+uv_scale = 0.14
+detiling_rotation = 0.16
+
+[sub_resource type="Terrain3DTextureAsset" id="t5"]
+name = "Mud"
+id = 5
+albedo_color = Color(1, 1, 1, 1)
+albedo_texture = ExtResource("mud_a")
+normal_texture = ExtResource("mud_n")
+ao_strength = 1.0
+uv_scale = 0.12
+detiling_rotation = 0.16
+
+[sub_resource type="Terrain3DTextureAsset" id="t6"]
+name = "Jungle Floor"
+id = 6
+albedo_color = Color(0.62, 0.8, 0.5, 1)
+albedo_texture = ExtResource("forrest_ground_01_a")
+normal_texture = ExtResource("forrest_ground_01_n")
+ao_strength = 1.0
+uv_scale = 0.12
+detiling_rotation = 0.16
+
+[sub_resource type="Terrain3DTextureAsset" id="t7"]
+name = "Unused"
+id = 7
+albedo_color = Color(1, 1, 1, 1)
+albedo_texture = ExtResource("sand_a")
+normal_texture = ExtResource("sand_n")
+ao_strength = 1.0
+uv_scale = 0.12
+detiling_rotation = 0.16
+
+[sub_resource type="Terrain3DTextureAsset" id="t8"]
+name = "Cracked Mud"
+id = 8
+albedo_color = Color(1, 0.95, 0.88, 1)
+albedo_texture = ExtResource("mud_cracked_dry_03_a")
+normal_texture = ExtResource("mud_cracked_dry_03_n")
+ao_strength = 1.0
+uv_scale = 0.1
+detiling_rotation = 0.16
+
+[sub_resource type="Terrain3DTextureAsset" id="t9"]
+name = "Lava Rock"
+id = 9
+albedo_color = Color(0.62, 0.6, 0.66, 1)
+albedo_texture = ExtResource("coast_land_rocks_01_a")
+normal_texture = ExtResource("coast_land_rocks_01_n")
+ao_strength = 1.0
+uv_scale = 0.1
+detiling_rotation = 0.16
+
+[resource]
+texture_list = Array[Terrain3DTextureAsset]([SubResource("t0"), SubResource("t1"), SubResource("t2"), SubResource("t3"), SubResource("t4"), SubResource("t5"), SubResource("t6"), SubResource("t7"), SubResource("t8"), SubResource("t9")])

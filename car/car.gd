@@ -96,6 +96,7 @@ var _driven_wheels := 2
 @onready var _blue_lights: BlueLights = $Model/BlueLights
 @onready var _ground: WheelGround = $WheelGround
 @onready var _tire_marks: TireMarks = $TireMarks
+@onready var _dust: WheelDust = $WheelDust
 @onready var _landing_marks: LandingMarks = $LandingMarks
 @onready var _wheelbase: float = absf($WheelFrontLeft.position.z - $WheelRearLeft.position.z)
 
@@ -150,6 +151,7 @@ func enter_world(world: Node3D, start: Transform3D) -> void:
 	_ground.find_terrain(world)
 	_tire_marks.enter_world(world)
 	_landing_marks.enter_world(world)
+	_dust.enter_world(world)
 	# The old water is gone and can no longer tell that the car has left it.
 	water_depth = 0.0
 	water_muddy = false

@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/level.gd" id="level"]
+[ext_resource type="Terrain3DMaterial" path="res://world/terrain_material.tres" id="material"]
+[ext_resource type="Terrain3DAssets" path="res://world/savanna/terrain_assets.tres" id="assets"]
+[ext_resource type="PackedScene" path="res://world/lake/water.tscn" id="water"]
+[ext_resource type="Script" path="res://world/ferry/ferry.gd" id="ferry"]
+[ext_resource type="Script" path="res://world/savanna/bridge/wood_bridge.gd" id="bridge"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.27, 0.5, 0.76, 1)
+sky_horizon_color = Color(0.93, 0.83, 0.66, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.45, 0.34, 0.24, 1)
+ground_horizon_color = Color(0.93, 0.83, 0.66, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+tonemap_mode = 2
+
+[node name="Savanna" type="Node3D"]
+script = ExtResource("level")
+display_name = "Dino-Savanne"
+dust_colors = Dictionary[int, Color]({
+0: Color(0.72, 0.55, 0.42, 1),
+2: Color(0.78, 0.5, 0.33, 1),
+4: Color(0.38, 0.36, 0.36, 1)
+})
+
+[node name="Start" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -130, 6, 60)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.766, 0.492, -0.413, 0, 0.643, 0.766, 0.643, -0.587, 0.492, 0, 30, 0)
+light_color = Color(1, 0.94, 0.84, 1)
+shadow_enabled = true
+directional_shadow_max_distance = 250.0
+
+[node name="Terrain3D" type="Terrain3D" parent="."]
+data_directory = "res://world/savanna/terrain_data"
+material = ExtResource("material")
+assets = ExtResource("assets")
+collision_mode = 3
+cast_shadows = 0
+displacement_sharpness = 0.5
+top_level = true
+metadata/_edit_lock_ = true
+
+[node name="River" parent="." instance=ExtResource("water")]
+size = Vector2(340, 1000)
+shallow_color = Color(0.34, 0.42, 0.3, 1)
+deep_color = Color(0.07, 0.17, 0.15, 1)
+visible_depth = 2.0
+
+[node name="Waterhole" parent="." instance=ExtResource("water")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -190, 2.65, 190)
+size = Vector2(70, 70)
+shallow_color = Color(0.45, 0.4, 0.25, 1)
+deep_color = Color(0.16, 0.19, 0.12, 1)
+visible_depth = 1.0
+
+[node name="Ferry" type="Node3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 10, 0, 60)
+script = ExtResource("ferry")
+width = 36.0
+shore_height = 1.75
+
+[node name="Bridge" type="Node3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -10, 2.75, -320)
+script = ExtResource("bridge")
+rise = -0.6

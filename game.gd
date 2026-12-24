@@ -26,6 +26,7 @@ signal level_changed(level: Level)
 	"res://world/megacity/megacity.tscn": "Großstadt",
 	"res://world/tokyo/tokyo.tscn": "Tokio",
 	"res://world/circuit/circuit.tscn": "Grand-Prix-Kurs",
+	"res://world/savanna/savanna.tscn": "Dino-Savanne",
 	"res://world/test_world.tscn": "Testgelände",
 }
 
