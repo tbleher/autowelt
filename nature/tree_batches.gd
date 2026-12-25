@@ -78,11 +78,12 @@ static func _merge(tree: Node3D) -> ArrayMesh:
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.vertex_color_is_srgb = true
 	material.roughness = 1.0
-	mesh.surface_set_material(0, material)
-	return mesh
+	# With simpler versions for the distance, which Godot chooses by the size on the screen.
+	var mesh := ImporterMesh.new()
+	mesh.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, material)
+	mesh.generate_lods(60.0, 25.0, [])
+	return mesh.get_mesh()

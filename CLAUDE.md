@@ -578,7 +578,8 @@ changed, update it in the same commit.
   lava rock. `Level.dust_colors` gives the red earth its dust.
 - The river is one flat `Water` below higher ground. It is 40 m wide or more, 4.5 m deep; cars that drive in are rescued.
 - In the web build since December 2026 (12 MB more to download before compression, its textures reduced like the hills'). Browser's
-  renderer, UHD 630: 11-15 ms GPU, up to 27 ms in tall grass (the hills 12-13); Chrome 18-21 ms per frame. Not yet measured on a tablet.
+  renderer, UHD 630: 11-15 ms GPU, up to 27 ms in tall grass (the hills 12-13); Chrome 18-21 ms per frame. iPad (December 2026,
+  before the LODs and the smaller shadow map): 25 fps at 50 %, of which about 25 ms per frame do not depend on the resolution.
 - Measured without animals: 16.3 ms GPU on the UHD 630, the hills 14.9 ms in the same measurement. Without shadows
   3.4 ms less, without plants 2.2, water 1.1, smoke 0.6. A shorter reach of the shadows did not help.
 
@@ -882,7 +883,9 @@ WAYLAND_DISPLAY=wl-test $G --display-driver wayland --audio-driver Dummy \
 
 `TreeBatches` (`nature/`) replaces the visible parts of all trees at start by one
 `MultiMesh` per kind and 120 m area: 1570 draw calls became 320 in the hills. The scenes
-keep single trees. A new kind of tree goes into its `KINDS`.
+keep single trees. A new kind of tree goes into its `KINDS`. It also makes simpler versions of each
+plant (LODs, `ImporterMesh.generate_lods`) for the distance: half as many triangles in the whole
+picture of the Dino-Savanne, 0.2-0.9 ms GPU on the UHD 630 in the browser's renderer.
 
 ### Web export
 
@@ -953,7 +956,8 @@ depth texture must convert it (see `water.gdshader`; without it the lake vanishe
 Test shaders with `--rendering-method gl_compatibility` too. It also adds a sun with
 shadows after gamma correction, about twice too bright: `Level` dims and tints the sun
 there (`sun_energy_factor`, `sun_tint`). Such a sun also draws everything a second
-time, so `Level` shortens its reach there (`shadow_distance`) and uses two splits. `use_hdr_2d` and glow do not help.
+time, so `Level` shortens its reach (`shadow_distance`), uses two splits and a shadow map of 2048 instead of 4096 pixels (1.0-1.7 ms less; its
+cost does not depend on the 3D resolution, so `AdaptiveResolution` cannot lower it). `use_hdr_2d` and glow do not help.
 All materials work in screen colours there (no conversion to linear), so scripts must not
 hand shaders linear colours (`to_light_color` in `ground_mark.gdshaderinc` converts where
 needed; otherwise tyre tracks were nearly black), and unshaded shaders that calculate light

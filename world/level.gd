@@ -28,11 +28,16 @@ extends Node3D
 ## and two shadow maps instead of four save much time on phones and tablets.
 @export_range(0, 500, 10, "suffix:m") var shadow_distance := 120.0
 
+## Pixels per side of the sun's shadow map in the Compatibility renderer; Godot's own 4096
+## cost the same at every 3D resolution, so AdaptiveResolution could not make it cheaper.
+const SHADOW_MAP_SIZE := 2048
+
 
 func _ready() -> void:
 	TreeBatches.add_to(self)
 	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
 		return
+	RenderingServer.directional_shadow_atlas_set_size(SHADOW_MAP_SIZE, true)
 	for node in find_children("*", "DirectionalLight3D", true, false):
 		var sun := node as DirectionalLight3D
 		if sun.shadow_enabled:
