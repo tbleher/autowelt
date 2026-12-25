@@ -547,6 +547,7 @@ changed, update it in the same commit.
 ### Ferry (`world/ferry/`)
 - `Ferry` is built in code from its settings, like the tunnel; its node stands on the water halfway between
   the landings, the raft moves along its Z. Drive on and stop: it crosses. Waiting at the other landing calls it.
+  Only the end behind the car must be clear (its flap closes): players drive right up to the front flap and stop there.
 - Godot's wheels do not hold on moving ground. So the raft is a static body that is moved, and each step it moves
   everything loose on its deck by the same distance: for the wheels the deck stands still, no vehicle slides
   more than 1 cm, and one can drive around on it on the way.

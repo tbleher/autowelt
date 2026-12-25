@@ -117,7 +117,8 @@ func _wait_for(car: Car, delta: float) -> void:
 		return
 	if is_aboard(car):
 		var place := _raft.to_local(car.global_position)
-		var ready_to_go := absf(place.z) < deck_size.y / 2.0 - CAR_HALF_LENGTH \
+		# Only the flap behind the car closes; it may stand right at the other one, which is up.
+		var ready_to_go := place.z * side < deck_size.y / 2.0 - CAR_HALF_LENGTH \
 				and car.linear_velocity.length() < STANDING and not _delivered
 		_stood = _stood + delta if ready_to_go else 0.0
 		if _stood >= patience:

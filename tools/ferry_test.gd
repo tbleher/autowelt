@@ -1,6 +1,6 @@
 extends SceneTree
 ## Tests the ferry in the test area: each vehicle drives on, is carried over without sliding,
-## drives off, and is fetched again; pushing against the flap and a rescue on the way.
+## drives off, and is fetched again, also when it drove on right up to the front flap; pushing against the flap and a rescue on the way.
 ## Run it like the drive test. `-- 1 2 3` tests only those vehicles, `savanna` the ferry
 ## in the Dino-Savanne.
 
@@ -28,17 +28,24 @@ func _run() -> void:
 		some.append(index)
 	for index: int in some:
 		car.select_vehicle(index)
-		await _cross(-1.0 if ferry.side < 0.0 else 1.0)
+		await _cross(-1.0 if ferry.side < 0.0 else 1.0, false)
+		await _cross(-1.0 if ferry.side < 0.0 else 1.0, true)
 	await _misbehave()
 	print("FAIL ferry" if failed else "PASS ferry")
 	quit()
 
 
-func _cross(from: float) -> void:
-	var title := car.spec.display_name
+## With `to_the_flap` it does not stop in the middle, but drives on until the front flap stops it.
+func _cross(from: float, to_the_flap: bool) -> void:
+	var title := car.spec.display_name + (" at the front flap" if to_the_flap else "")
 	_put(from, 22.0)
 	var aboard := await _drive_until(from, func() -> bool: return absf(ferry.get_raft().to_local(car.global_position).z) < 1.0, 15.0)
-	aboard = aboard and await _stop_and_wait(Ferry.Phase.CROSSING, 6.0)
+	if to_the_flap:
+		# Against the flap it bounces back a little, so the accelerator stays down for a while.
+		Input.action_press("accelerate")
+		await create_timer(2.0).timeout
+		Input.action_release("accelerate")
+	aboard = aboard and (ferry.phase == Ferry.Phase.CROSSING or await _stop_and_wait(Ferry.Phase.CROSSING, 6.0))
 	var start := ferry.get_raft().to_local(car.global_position)
 	var time := 0.0
 	var worst := 0.0
