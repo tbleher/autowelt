@@ -28,4 +28,4 @@ calm_pause = 40.0
 calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1")])
 display_name = "Ankylosaurus"
 hint = "Lebt zwischen den Felsen, wo keine Straße hinführt"
-fact = "Mit der Keule am Schwanz konnte er sich sogar gegen einen T. rex wehren."
+fact = "Mit der Keule am Schwanz konnte er kräftig zuschlagen, vielleicht sogar gegen einen T. rex."

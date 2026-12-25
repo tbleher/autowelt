@@ -32,4 +32,4 @@ calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s
 sleep = ExtResource("sleep")
 display_name = "Afrikanischer Büffel"
 hint = "Die Herde südlich vom Wasserloch lässt sich nichts gefallen"
-fact = "Büffel halten zusammen: Greift ein Löwe an, geht oft die ganze Herde auf ihn los."
+fact = "Büffel halten zusammen: Greift ein Löwe an, verteidigen sie sich oft gemeinsam."
