@@ -349,7 +349,49 @@ func _test_album() -> void:
 	album._show_photo(first)
 	await create_timer(0.2).timeout
 	await _picture("album_photo")
+	await _test_emptying(menu, photo.get_image())
 	menu.close()
+
+
+## Emptying asks first, keeps everything after "no" and leaves nothing after "yes".
+func _test_emptying(menu: GameMenu, photo: Image) -> void:
+	PhotoAlbum.save(PhotoAlbum.SECRET[0], photo)
+	var before := PhotoAlbum.count_all()
+	menu._show_page(GameMenu.Page.ALBUM)
+	await process_frame
+	await process_frame
+	menu._scroll.scroll_vertical = 100000
+	await _picture("empty_button")
+	_press(menu, "Album leeren")
+	await process_frame
+	_check("emptying the album asks first", PhotoAlbum.count_all() == before)
+	_check("the harmless answer has the focus", (root.gui_get_focus_owner() as Button).text.begins_with("Nein"))
+	await _picture("empty_question")
+	_press(menu, "Nein")
+	_check("no: every photo stays", PhotoAlbum.count_all() == before)
+	_press(menu, "Album leeren")
+	_mode._ignored = 5
+	_press(menu, "Ja")
+	_check("yes: no photo is left", PhotoAlbum.is_empty() and DirAccess.get_files_at(PhotoAlbum.get_folder()).is_empty())
+	_check("yes: the camera is offered loudly again", _mode._ignored == 0)
+	_check("an empty album offers no emptying and no secret page",
+			_find_button(menu, "Album leeren") == null and _find_button(menu, AlbumView.SECRET_PAGE) == null)
+	await _picture("emptied")
+	_check("a new photo goes into the emptied album", PhotoAlbum.save(_page()[0], photo) == OK and PhotoAlbum.has(_page()[0]))
+
+
+func _find_button(menu: GameMenu, start: String) -> Button:
+	for button: Button in menu._content.find_children("*", "Button", true, false):
+		if button.text.begins_with(start):
+			return button
+	return null
+
+
+func _press(menu: GameMenu, start: String) -> void:
+	var button := _find_button(menu, start)
+	_check("there is a button \"%s\"" % start, button != null)
+	if button:
+		button.pressed.emit()
 
 
 ## Puts the car near an animal of that kind, looking at it.

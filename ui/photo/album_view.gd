@@ -2,6 +2,10 @@ class_name AlbumView
 extends PanelContainer
 ## The animal album in the menu: a page for each level, with the player's own photos and
 ## the silhouettes of the animals that are still missing. A tap on a photo shows it large.
+## Below, players who share a device can empty the album and start afresh, after a question.
+
+## All photos are gone.
+signal emptied
 
 const PAPER := Color(0.95, 0.9, 0.79)
 const EMPTY := Color(0.88, 0.82, 0.69)
@@ -9,6 +13,8 @@ const LINE := Color(0.72, 0.63, 0.48)
 const INK := Color(0.25, 0.18, 0.12)
 const SHADOW := Color(0.42, 0.38, 0.32)
 const GOLD := Color(0.85, 0.62, 0.12)
+const BROWN := Color(0.6, 0.5, 0.37)
+const RED := Color(0.72, 0.2, 0.14)
 const SECRET_PAGE := "Geheime Tiere"
 const CELL := Vector2(230, 144)
 
@@ -64,7 +70,7 @@ func _show_page(index: int) -> void:
 		var text: String = _pages[i][0]
 		if text != SECRET_PAGE:
 			text += "  %d von %d" % [PhotoAlbum.count(_pages[i][1]), _pages[i][1].size()]
-		var tab := _make_button(text, _show_page.bind(i), PhotoMode.GREEN if i == index else Color(0.6, 0.5, 0.37))
+		var tab := _make_button(text, _show_page.bind(i), PhotoMode.GREEN if i == index else BROWN)
 		tabs.add_child(tab)
 	var grid := HFlowContainer.new()
 	grid.alignment = FlowContainer.ALIGNMENT_CENTER
@@ -74,6 +80,10 @@ func _show_page(index: int) -> void:
 	_rows.add_child(grid)
 	for kind: String in kinds:
 		grid.add_child(_make_cell(kind))
+	if PhotoAlbum.count_all() > 0:
+		var afresh := _make_button("Album leeren und neu anfangen …", _ask_to_empty, BROWN)
+		afresh.size_flags_horizontal = Control.SIZE_SHRINK_END
+		_rows.add_child(afresh)
 	_draw_silhouettes()
 
 
@@ -124,7 +134,7 @@ func _show_photo(kind: String) -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 20)
 	_rows.add_child(top)
-	var back := _make_button("Zurück zum Album", _show_page.bind(_page), Color(0.6, 0.5, 0.37))
+	var back := _make_button("Zurück zum Album", _show_page.bind(_page), BROWN)
 	top.add_child(back)
 	var title := _make_label(spec.display_name, 28, INK)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -140,6 +150,33 @@ func _show_photo(kind: String) -> void:
 	_rows.add_child(picture)
 	_rows.add_child(_make_label(spec.fact, 20, INK))
 	back.grab_focus()
+
+
+## Asks before everything is deleted; the harmless answer comes first and has the focus.
+func _ask_to_empty() -> void:
+	_clear()
+	_rows.add_child(_make_label("Album wirklich leeren?", 28, INK))
+	var photos := PhotoAlbum.count_all()
+	_rows.add_child(_make_label("Dann %s gelöscht. Das lässt sich nicht rückgängig machen. Bauwerke und Bestzeiten bleiben."
+			% ("wird 1 Foto" if photos == 1 else "werden %d Fotos" % photos), 20, INK))
+	var buttons := HFlowContainer.new()
+	buttons.alignment = FlowContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("h_separation", 40)
+	buttons.add_theme_constant_override("v_separation", 18)
+	_rows.add_child(buttons)
+	var keep := _make_button("Nein, alles behalten", _show_page.bind(_page), PhotoMode.GREEN)
+	buttons.add_child(keep)
+	buttons.add_child(_make_button("Ja, alle Fotos löschen", _empty, RED))
+	keep.grab_focus()
+
+
+func _empty() -> void:
+	if PhotoAlbum.clear():
+		emptied.emit()
+		return
+	_clear()
+	_rows.add_child(_make_label("Einige Fotos konnten nicht gelöscht werden.", 24, INK))
+	_rows.add_child(_make_button("Zurück zum Album", _show_page.bind(_page), BROWN))
 
 
 func _clear() -> void:

@@ -68,6 +68,9 @@ func _ready() -> void:
 		game.level_changed.connect(_on_level_changed)
 	_menu.setup(game, car)
 	_menu.update_found.connect(_show_title.bind("Neue Version im Menü", true))
+	_menu.album_emptied.connect(func() -> void:
+		_photo.start_afresh()
+		_photo_card.close())
 	_build.car = car
 	add_child(_build)
 	_menu.build_mode = _build

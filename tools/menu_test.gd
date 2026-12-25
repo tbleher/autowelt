@@ -40,6 +40,10 @@ func _run() -> void:
 					for i in 4:
 						await process_frame
 					_check_page(menu, "%s, %s, a photo" % [level, size_name])
+					album._ask_to_empty()
+					for i in 4:
+						await process_frame
+					_check_page(menu, "%s, %s, emptying the album" % [level, size_name])
 		menu.close()
 	print("FAIL menu" if _failed else "PASS menu")
 	quit(1 if _failed else 0)

@@ -171,6 +171,14 @@ func _look_around(delta: float) -> void:
 			_withdraw()
 
 
+## Someone else plays: the button may call attention to itself again.
+func start_afresh() -> void:
+	_ignored = 0
+	# On the web this also makes the browser store that the photos are gone.
+	Settings.write("photo", "ignored", 0)
+	_withdraw()
+
+
 func _withdraw() -> void:
 	offer = Offer.NONE
 	_seen = 0.0

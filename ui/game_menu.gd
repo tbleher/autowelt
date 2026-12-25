@@ -6,6 +6,8 @@ extends CanvasLayer
 
 ## A newer version of the web build is ready to be loaded.
 signal update_found
+## The player has deleted all photos.
+signal album_emptied
 
 enum Page { MAIN, CREDITS, DEVICE, REPORT, KEYS, ALBUM }
 
@@ -242,6 +244,9 @@ func _show_page(page: Page) -> void:
 			_title.text = "Mein Tieralbum"
 			var album := AlbumView.new()
 			album.setup(_game, _game.get_level_path())
+			album.emptied.connect(func() -> void:
+				album_emptied.emit()
+				_show_page(Page.ALBUM))
 			_content.add_child(album)
 	_fit_width()
 	if page != Page.MAIN:

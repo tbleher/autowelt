@@ -79,6 +79,24 @@ static func get_picture(kind: String) -> ImageTexture:
 	return _pictures[kind]
 
 
+## Deletes all photos for good. Returns whether none is left.
+static func clear() -> bool:
+	if DirAccess.dir_exists_absolute(get_folder()):
+		for file in DirAccess.get_files_at(get_folder()):
+			if file.get_extension() == "jpg":
+				DirAccess.remove_absolute(get_folder().path_join(file))
+	forget()
+	return is_empty()
+
+
+## The number of photos on all pages.
+static func count_all() -> int:
+	var sum := count(SECRET)
+	for page: Array in PAGES.values():
+		sum += count(page)
+	return sum
+
+
 ## Reads everything from the files again.
 static func forget() -> void:
 	_pictures.clear()

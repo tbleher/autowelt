@@ -485,6 +485,8 @@ changed, update it in the same commit.
   "Zu nah", "Versteckt"); pressing then takes nothing. No points or ratings, on purpose.
 - The photo is the players' own (480 x 300 in `user://tieralbum/<kind>.jpg`, never sent anywhere; WebP since December 2026 despite the name). A known
   animal's photo is only replaced when the player says so. Tests use a folder of their own.
+- "Album leeren und neu anfangen" below the album is for players who share a device: after a question it deletes all
+  photos and nothing else (Bauwerke, best times and settings stay). Same in `../underwater`.
 - `AnimalSpec` has `display_name`, `hint` and `fact` (German). `PhotoAlbum.PAGES` lists the kinds per level,
   as the menu must not load a level: **a new kind of animal goes in there**; `tools/photo_test.gd` compares it.
 - Purple cow, unicorn and dragon (`SECRET`) are never mentioned or counted. One photo of them opens a page "Geheime Tiere".
@@ -800,6 +802,9 @@ each kind wakes when the car comes close and lies down again, and that all are u
 `$G --headless --fixed-fps 60 --path . -s tools/photo_test.gd -- hills` (or `savanna`) tests the photo safari: when
 the camera is offered, viewfinder, card, album, and that every kind can be photographed. Add `offer`, `kinds` or
 `album` to run parts at once; `pictures=<folder>` without `--headless` saves what it shows.
+
+`tools/album_web_test.mjs` empties the album in the web build (invisible Chrome, run by `../underwater/tools/web_picture.sh`, see its top)
+and checks that it stays empty after loading the page again. It clicks at fixed places: look at its pictures when the menu changes.
 
 `tools/ibex_test.gd` tests the ibexes: calm beside a standing car, up to the ledge from a fast one, no car follows, and back home.
 
