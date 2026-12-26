@@ -75,6 +75,8 @@ var water_muddy := false
 var ground_grip := 1.0
 
 var _trail := RescueTrail.new()
+## Steers for small children; used while AutoSteer.enabled.
+var _auto_steer := AutoSteer.new(self)
 ## Direction away from the wall the car took off from, or zero.
 ## The ramp a car flew up from, or null; its wall and the distance at take-off.
 var _vert_air_ramp: SkateRamp
@@ -127,15 +129,13 @@ func _physics_process(delta: float) -> void:
 		_place_at(_above_objects(_trail.start))
 		rescued.emit("fell out of the world")
 	elif driver == null and Input.is_action_just_pressed("reset_car"):
-		if _is_tipped_over_on_good_ground():
-			_set_upright()
-			rescued.emit("set upright")
-		else:
-			_rescue()
-			rescued.emit("by the player")
+		free_from_trouble("by the player")
 
 	if driver:
 		driver.drive(delta)
+	elif AutoSteer.enabled:
+		_auto_steer.drive(delta, Input.get_axis("steer_right", "steer_left"),
+				Input.get_action_strength("accelerate"), Input.get_action_strength("brake_reverse"))
 	_update_water(delta)
 	_update_suspension()
 	_press_on_objects()
@@ -233,6 +233,12 @@ func has_right_of_way() -> bool:
 	return _siren.active
 
 
+## Whether it stands on something that carries it along, such as a ferry.
+func is_on_moving_ground() -> bool:
+	return _ground.wheels.any(func(wheel: WheelGround.WheelInfo) -> bool:
+		return wheel.touching and wheel.body != null and wheel.body.moving)
+
+
 func get_wheelbase() -> float:
 	return _wheelbase
 
@@ -250,14 +256,24 @@ func get_max_steering() -> float:
 
 func _update_steering(delta: float) -> void:
 	# Positive steering turns left.
-	var stick := driver.steer if driver else Input.get_axis("steer_right", "steer_left")
+	var stick := Input.get_axis("steer_right", "steer_left")
+	if driver:
+		stick = driver.steer
+	elif AutoSteer.enabled:
+		stick = _auto_steer.steer
 	var target := stick * get_max_steering()
 	steering = move_toward(steering, target, deg_to_rad(spec.steer_speed) * delta)
 
 
 func _update_pedals() -> void:
-	var throttle := driver.throttle if driver else Input.get_action_strength("accelerate")
-	var reverse := driver.brake if driver else Input.get_action_strength("brake_reverse")
+	var throttle := Input.get_action_strength("accelerate")
+	var reverse := Input.get_action_strength("brake_reverse")
+	if driver:
+		throttle = driver.throttle
+		reverse = driver.brake
+	elif AutoSteer.enabled:
+		throttle = _auto_steer.throttle
+		reverse = _auto_steer.brake
 	var speed := get_forward_speed()
 	var force := 0.0
 	var brake_force := 0.0
@@ -414,6 +430,16 @@ func _rescue() -> void:
 	_place_at(_above_objects(_trail.rescue(global_position)).translated(Vector3.UP * 0.5))
 
 
+## Set upright where it lies on flat ground, else put back.
+func free_from_trouble(reason: String) -> void:
+	if _is_tipped_over_on_good_ground():
+		_set_upright()
+		rescued.emit("set upright, " + reason)
+	else:
+		_rescue()
+		rescued.emit(reason)
+
+
 ## For things in a level that no car may touch, such as lava.
 func rescue_from(reason: String) -> void:
 	_rescue()
@@ -476,6 +502,7 @@ func _place_at(new_transform: Transform3D) -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	steering = 0.0
+	_auto_steer.reset()
 	_vert_air_ramp = null
 	_last_ramp = null
 	_landing_marks.cancel_jump()

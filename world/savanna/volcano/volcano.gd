@@ -23,6 +23,7 @@ var _strength := 0.0
 
 
 func _ready() -> void:
+	add_to_group(AutoSteer.HAZARDS)
 	_next = randf_range(15.0, pause.x)
 	var lake := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
@@ -74,6 +75,12 @@ func _physics_process(_delta: float) -> void:
 		var at := to_local(car.global_position)
 		if at.y < TOUCH and at.y > -6.0 and Vector2(at.x, at.z).length() < lava_radius:
 			car.rescue_from("lava")
+
+
+## Asked by AutoSteer, which keeps out of the lava.
+func is_dangerous(place: Vector3) -> bool:
+	var at := to_local(place)
+	return at.y < 1.0 and at.y > -20.0 and Vector2(at.x, at.z).length() < lava_radius + 2.0
 
 
 func _make_smoke() -> GPUParticles3D:

@@ -230,6 +230,21 @@ func get_closest_point(to: Vector3) -> Vector3:
 	return to_global(to_local(to).clamp(body.position, body.end))
 
 
+## Places that cars cannot drive through, for AutoSteer: position and radius (w). The feet of
+## giants, or some places along the body, as in _touch_car.
+func get_obstacles() -> Array[Vector4]:
+	var places: Array[Vector4] = []
+	for foot in _feet:
+		var at := _skeleton.global_transform * _skeleton.get_bone_global_pose(foot).origin
+		places.append(Vector4(at.x, global_position.y, at.z, spec.leg_radius))
+	if places.is_empty():
+		var forward := Vector3(sin(_heading), 0.0, cos(_heading))
+		for share: float in ([-0.5, 0.0, 0.5] if spec.body_length > 0.0 else [0.0]):
+			var at := global_position + forward * (spec.body_middle + spec.body_length * share)
+			places.append(Vector4(at.x, at.y, at.z, spec.body_radius))
+	return places
+
+
 ## The box around its body, in the animal's own space; half as high when it sleeps.
 func get_body() -> AABB:
 	var body := _body

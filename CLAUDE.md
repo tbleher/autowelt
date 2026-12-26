@@ -125,6 +125,21 @@ changed, update it in the same commit.
   30 m away goes further back, at last to the start, so no trap is final. Only a
   car that tipped over on flat ground is set upright where it is.
 
+### Steering help (`car/auto_steer.gd`)
+- For small children who hold the pedal but cannot steer yet (the user's son is 2). "Lenkhilfe" in the menu
+  (`Settings`), off by default; off, the driving is unchanged. While nobody steers, the car drives straight on,
+  forwards or backwards, and steers around obstacles; then it goes on straight in its new direction. Any steering
+  by the player counts fully.
+- `AutoSteer` tries 11 ways ten times a second (a bend, then straight) and takes the clearest. It feels the ground
+  with rays and trees with the car's own box; it avoids steep slopes (cars rolled over there), drops, water deeper
+  than 0.5 m, `fearless` animals (`Animal.get_obstacles`) and nodes in its group `HAZARDS` (lava). Other animals get
+  out of the way themselves. Animals that charge still catch the car.
+- It brakes when the way ends, drives at most 65 km/h (faster, it could not get around things in time), backs out
+  of dead ends while the pedal is held, and does what R does when the car lies on its side or stays stuck.
+  Not on a ferry, which must be waited for.
+- Measured (desktop): 0.2 ms per plan, 1.3 ms at worst. Not yet measured on a phone or tablet.
+- Tuned for the hills and the Dino-Savanne; it runs in all levels, but is not tested in the others.
+
 ### Marks on the ground (`car/marks/`)
 - Tyre tracks and craters are meshes painted over the ground, never changes to the
   terrain: its 1 m grid is too coarse, and nothing may end up in the saved data.
@@ -802,6 +817,10 @@ each kind wakes when the car comes close and lies down again, and that all are u
 `$G --headless --fixed-fps 60 --path . -s tools/photo_test.gd -- hills` (or `savanna`) tests the photo safari: when
 the camera is offered, viewfinder, card, album, and that every kind can be photographed. Add `offer`, `kinds` or
 `album` to run parts at once; `pictures=<folder>` without `--headless` saves what it shows.
+
+`$G --headless --fixed-fps 60 --path . -s tools/auto_steer_test.gd -- hills part=1/4` (or `savanna`) tests the steering help:
+the pedal held from 24 places in all directions, a quarter of them per part (run all four at once, 30 s). `-- hills passages`
+and `-- savanna passages`: tunnel, bridge and ferry. `off` measures without the help: 36 instead of 2 s of standing per minute.
 
 `tools/album_web_test.mjs` empties the album in the web build (invisible Chrome, run by `../underwater/tools/web_picture.sh`, see its top)
 and checks that it stays empty after loading the page again. It clicks at fixed places: look at its pictures when the menu changes.

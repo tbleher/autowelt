@@ -334,6 +334,13 @@ func _fill_main() -> void:
 			if mode == CarLights.mode:
 				button.add_theme_stylebox_override("normal", _make_box(Color(0.16, 0.36, 0.6)))
 			lights.add_child(button)
+		_content.add_child(_make_heading("Lenkhilfe für kleine Kinder: lenkt von selbst um Hindernisse herum"))
+		var help := _make_grid(4)
+		for on: bool in [false, true]:
+			var button := _make_button("An" if on else "Aus", _choose_auto_steer.bind(on))
+			if on == AutoSteer.enabled:
+				button.add_theme_stylebox_override("normal", _make_box(Color(0.16, 0.36, 0.6)))
+			help.add_child(button)
 	_content.add_child(_make_heading("Mehr"))
 	var more := _make_grid(3)
 	more.add_child(_make_button("Über das Spiel", _show_page.bind(Page.CREDITS)))
@@ -458,6 +465,11 @@ func _choose_time(hour: float) -> void:
 
 func _choose_lights(mode: int) -> void:
 	CarLights.choose(mode as CarLights.Mode)
+	_show_page(Page.MAIN)
+
+
+func _choose_auto_steer(on: bool) -> void:
+	AutoSteer.choose(on)
 	_show_page(Page.MAIN)
 
 
