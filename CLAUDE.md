@@ -272,7 +272,9 @@ changed, update it in the same commit.
   not connect that way in the home Wi-Fi, so `meet.py` adds the address each request came from to the letter. On the
   internet that only helps if both devices reach the server by IPv6, and the site has no IPv6 address (December 2026):
   solve that (IPv6, or an own STUN server) before `meet.py` goes onto the server.
-- Measured on one computer (Chrome, Firefox): 1-3 ms there and back. The added address is not yet tried on the iPad.
+- Measured in the home Wi-Fi with that (December 2026, laptop with Firefox and iPad with Chrome, without the game running):
+  8-9 ms there and back, 95 % under 35 ms, nothing lost of 780 packets, pauses between packets up to 129 ms instead of 50.
+  So show the other cars about 100-150 ms late and move them smoothly between the poses that have arrived.
 
 ### Levels
 - A level is a scene with `level.gd` on its root and a `Start` marker. Only one
