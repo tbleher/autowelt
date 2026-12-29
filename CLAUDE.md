@@ -909,7 +909,7 @@ It saves in `user://bauten_test`, never in the player's Bauwerk.
 
 `$G --headless --path . -s tools/together_test.gd` (60 s, in real time) starts a second game and connects both through a link as bad as a poor
 Wi-Fi: following, crashes, pushing, menu, vehicles, nonsense, silence, levels. `node tools/together_web_test.mjs <folder>` (100 s) does
-it with the web build in two invisible Chromes and saves pictures; `ADDRESS=https://...` tests the published game, `NO_NAMES=1` with
+it with the web build in two invisible Chromes and saves pictures; `ADDRESS=https://...` tests the published game (`LOCAL_FILES=1` spares a slow line the big files), `NO_NAMES=1` with
 names that cannot be looked up.
 
 `node tools/net_test/test.mjs` (30 s) connects invisible Chromes and a Firefox with the connection test page;

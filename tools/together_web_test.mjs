@@ -1,11 +1,12 @@
 // Two invisible Chromes on this computer drive together in the web build (needs build/web; about 100 s).
 //   node tools/together_web_test.mjs <folder for pictures>
 //   ADDRESS=https://... tests the published game with its own meeting point instead.
+//   LOCAL_FILES=1 then takes the big files from build/web, for a slow line (they must be the same).
 //   NO_NAMES=1: as in networks where the hidden names (abc.local) of other devices cannot be looked up.
 // The code is taken from what the meeting point answers.
 // It clicks at fixed places of the menu: look at the pictures when that changes.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,7 +50,8 @@ async function openGame(name, address) {
 	delete env.DISPLAY;
 	start('dbus-run-session', ['--', 'gnome-shell', '--headless', '--wayland', '--no-x11', '--wayland-display=' + display,
 		'--virtual-monitor', '1280x800'], { ...env, WAYLAND_DISPLAY: '' });
-	await sleep(4);
+	for (let i = 0; i < 100 && !existsSync(join(process.env.XDG_RUNTIME_DIR, display)); i++) await sleep(0.2);
+	await sleep(1);
 	const chrome = start('google-chrome', ['--ozone-platform=wayland', '--no-first-run', '--password-store=basic', '--start-maximized',
 		'--remote-debugging-port=0', `--user-data-dir=${join(folder, name)}`, 'about:blank'], env);
 	const port = (await read(chrome, /ws:\/\/127\.0\.0\.1:(\d+)/))[1];
@@ -68,6 +70,17 @@ async function openGame(name, address) {
 	await send('Runtime.enable');
 	await send('Page.enable');
 	await send('Page.addScriptToEvaluateOnNewDocument', { source: WATCH });
+	if (process.env.LOCAL_FILES) {
+		socket.addEventListener('message', ({ data }) => {
+			const m = JSON.parse(data);
+			if (m.method !== 'Fetch.requestPaused') return;
+			const file = new URL(m.params.request.url).pathname.split('/').at(-1);
+			send('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, body: readFileSync(join(root, 'build/web', file)).toString('base64'),
+				responseHeaders: [{ name: 'Content-Type', value: file.endsWith('.wasm') ? 'application/wasm' : file.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' },
+					{ name: 'Cross-Origin-Resource-Policy', value: 'same-origin' }] });
+		});
+		await send('Fetch.enable', { patterns: ['*.pck*', '*.wasm*', '*index.js*'].map((urlPattern) => ({ urlPattern })) });
+	}
 	await send('Page.navigate', { url: address });
 	const run = async (expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }))?.result?.value;
 	const until = async (what, expression, seconds = 40) => {
@@ -95,7 +108,7 @@ async function openGame(name, address) {
 	};
 	let shot = 0;
 	const picture = async (title) => writeFileSync(join(pictures, `${name}_${++shot}_${title}.png`), Buffer.from((await send('Page.captureScreenshot')).data, 'base64'));
-	await until('the game runs', "(e => !e || e.classList.contains('done'))(document.getElementById('status'))", 60);
+	await until('the game runs', "(e => !e || e.classList.contains('done'))(document.getElementById('status'))", address.includes('localhost') ? 60 : 180);
 	await sleep(3);
 	return { run, until, key, click, picture };
 }
