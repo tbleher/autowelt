@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Verbindungstest</title>
+<!-- Connects two browsers directly (WebRTC) and measures how well data as in a game with two cars gets
+through. They find each other by a code (tools/server/meet.py). In the address:
+  ?join=1234     joins at once
+  ?stun=host:port  asks such a server for the public address, too; without it only the own network works -->
+<style>
+	:root { color-scheme: dark; }
+	* { box-sizing: border-box; }
+	body { margin: 0 auto; max-width: 620px; padding: 18px; background: #10151c; color: #f2f4f7; font: 18px/1.45 system-ui, sans-serif; }
+	h1 { font-size: 26px; margin: 0 0 6px; }
+	button, input { font: inherit; border: 0; border-radius: 8px; padding: 14px 20px; color: inherit; background: #384252; }
+	button { background: #1f7f40; cursor: pointer; }
+	button.quiet { background: #384252; }
+	input { width: 7em; font-size: 24px; letter-spacing: .2em; text-align: center; }
+	.row { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0; align-items: center; }
+	#code { font-size: 64px; font-weight: 700; letter-spacing: .15em; }
+	canvas { width: 100%; aspect-ratio: 16 / 9; background: #2f5d34; border-radius: 8px; touch-action: none; display: block; }
+	pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #1a212b; border-radius: 8px; padding: 14px; font-size: 14px; user-select: text; }
+	[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Verbindungstest</h1>
+<p id="status">Zwei Geräte im selben WLAN: eines zeigt einen Code, das andere gibt ihn ein.</p>
+<div id="start">
+	<div class="row"><button id="open">Code zeigen</button></div>
+	<form class="row" id="join">
+		<input id="typed" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="Code" aria-label="Code" required>
+		<button>Verbinden</button>
+	</form>
+</div>
+<div id="code" hidden></div>
+<div id="play" hidden>
+	<canvas id="field" width="960" height="540"></canvas>
+	<p>Ziehe dein blaues Auto mit dem Finger. Das rote gehört dem anderen Gerät.</p>
+</div>
+<pre id="report" hidden></pre>
+<div class="row" id="after" hidden>
+	<button id="copy">Ergebnis kopieren</button>
+	<button id="again" class="quiet">Neuer Test</button>
+</div>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const options = new URLSearchParams(location.search);
+/** Like a car's position and pose, sent as often as a game would. */
+const PACKET_BYTES = 160;
+const PACKETS_PER_SECOND = 20;
+const MEASURE_SECONDS = 20;
+const CONNECT_SECONDS = 25;
+/** Time to collect the own addresses; some browsers never say that they are done. */
+const GATHER_SECONDS = 4;
+const CAR = 0, ECHO = 1;
+
+let peer, cars, talk, role, joinedAt, sender, over = false, connected = false;
+const own = { x: 0.25, y: 0.5 }, other = { x: 0.75, y: 0.5 };
+const results = {};
+const numbers = { sent: 0, trips: [], gaps: [], first: -1, last: -1, received: 0, arrived: 0 };
+
+const say = (text) => { $('status').textContent = text; };
+const sleep = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
+
+async function ask(request) {
+	const answer = await fetch('/treffpunkt', { method: 'POST', body: JSON.stringify(request) });
+	const content = await answer.json().catch(() => ({}));
+	if (!answer.ok) {
+		throw new Error(answer.status === 404 ? 'Diesen Code gibt es nicht (mehr).'
+			: answer.status === 429 ? 'Zu viele Versuche – bitte eine Minute warten.'
+			: `Der Treffpunkt antwortet nicht richtig (${answer.status} ${content.error ?? ''}).`);
+	}
+	return content;
+}
+
+function makePeer() {
+	if (!window.RTCPeerConnection) {
+		throw new Error('Dieser Browser kann keine direkten Verbindungen (WebRTC).');
+	}
+	const stun = options.get('stun');
+	peer = new RTCPeerConnection({ iceServers: stun ? [{ urls: 'stun:' + stun }] : [] });
+	// Lost positions are not sent again: the next one is already newer.
+	cars = peer.createDataChannel('cars', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
+	talk = peer.createDataChannel('talk', { negotiated: true, id: 2 });
+	cars.binaryType = 'arraybuffer';
+	cars.onmessage = ({ data }) => receive(new DataView(data));
+	talk.onmessage = ({ data }) => { results.other = data; showResults(); };
+	const start = () => { if (cars.readyState === 'open' && talk.readyState === 'open') measure(); };
+	cars.onopen = start;
+	talk.onopen = start;
+	talk.onclose = lost;
+	peer.onconnectionstatechange = () => { if (['failed', 'closed'].includes(peer.connectionState)) lost(); };
+}
+
+/** The own letter with all addresses in it, so that one letter each way is enough. */
+async function makeLetter(description) {
+	await peer.setLocalDescription(description);
+	await Promise.race([sleep(GATHER_SECONDS), new Promise((done) => {
+		const check = () => { if (peer.iceGatheringState === 'complete') done(); };
+		peer.addEventListener('icegatheringstatechange', check);
+		check();
+	})]);
+	return peer.localDescription.sdp;
+}
+
+function begin(as) {
+	role = as;
+	$('start').hidden = true;
+}
+
+async function open() {
+	begin('zeigt den Code');
+	say('Einen Moment …');
+	makePeer();
+	const room = await ask({ do: 'open', offer: await makeLetter(await peer.createOffer()) });
+	$('code').textContent = room.code;
+	$('code').hidden = false;
+	say('Gib diesen Code auf dem anderen Gerät ein. Er gilt zehn Minuten.');
+	let answer = null;
+	while (!answer) {
+		await sleep(1);
+		answer = (await ask({ do: 'wait', ...room })).answer;
+	}
+	$('code').hidden = true;
+	expectConnection();
+	await peer.setRemoteDescription({ type: 'answer', sdp: answer });
+}
+
+async function join(code) {
+	begin('gibt den Code ein');
+	say('Einen Moment …');
+	makePeer();
+	const room = await ask({ do: 'join', code });
+	await peer.setRemoteDescription({ type: 'offer', sdp: room.offer });
+	const answer = await makeLetter(await peer.createAnswer());
+	expectConnection();
+	await ask({ do: 'answer', code, key: room.key, answer });
+}
+
+function expectConnection() {
+	say('Verbinde …');
+	joinedAt = performance.now();
+	setTimeout(() => { if (!connected) lost(); }, CONNECT_SECONDS * 1000);
+}
+
+/** Never connected, or no longer. */
+async function lost() {
+	if (over) return;
+	over = true;
+	clearInterval(sender);
+	if (connected) {
+		say(results.own ? 'Fertig. Das andere Gerät ist weg.' : 'Die Verbindung ist abgebrochen.');
+	} else {
+		say('Keine direkte Verbindung möglich. Sind beide Geräte im selben WLAN? Gast-WLANs trennen die Geräte oft voneinander.');
+	}
+	if (!results.own) results.own = await describe(connected ? 'abgebrochen' : 'NICHT VERBUNDEN');
+	showResults();
+}
+
+function measure() {
+	connected = true;
+	results.time = performance.now() - joinedAt;
+	say(`Verbunden! Messe ${MEASURE_SECONDS} Sekunden …`);
+	$('play').hidden = false;
+	draw();
+	sender = setInterval(() => {
+		if (cars.readyState !== 'open') return;
+		const packet = new DataView(new ArrayBuffer(PACKET_BYTES));
+		packet.setUint8(0, CAR);
+		packet.setUint32(1, numbers.sent++);
+		packet.setFloat64(5, performance.now());
+		packet.setFloat32(13, own.x);
+		packet.setFloat32(17, own.y);
+		cars.send(packet);
+	}, 1000 / PACKETS_PER_SECOND);
+	setTimeout(async () => {
+		if (over) return;
+		results.own = await describe('verbunden');
+		talk.send(results.own);
+		say('Fertig. Die Autos fahren weiter, bis du die Seite schließt.');
+		showResults();
+	}, MEASURE_SECONDS * 1000);
+}
+
+function receive(packet) {
+	const now = performance.now();
+	if (packet.getUint8(0) === ECHO) {
+		numbers.trips.push(now - packet.getFloat64(1));
+		return;
+	}
+	const echo = new DataView(new ArrayBuffer(9));
+	echo.setUint8(0, ECHO);
+	echo.setFloat64(1, packet.getFloat64(5));
+	if (cars.readyState === 'open') cars.send(echo);
+	const number = packet.getUint32(1);
+	numbers.received++;
+	if (numbers.first < 0) numbers.first = number;
+	else numbers.gaps.push(now - numbers.arrived);
+	numbers.arrived = now;
+	if (number > numbers.last) {
+		numbers.last = number;
+		other.x = packet.getFloat32(13);
+		other.y = packet.getFloat32(17);
+	}
+}
+
+const ms = (value) => `${value < 10 ? value.toFixed(1).replace('.', ',') : Math.round(value)} ms`;
+function share(values, part) {
+	const sorted = [...values].sort((a, b) => a - b);
+	return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * part))];
+}
+
+async function describe(outcome) {
+	const lines = [`${outcome} (${role})`];
+	const { trips, gaps, first, last, received } = numbers;
+	if (trips.length && gaps.length) {
+		const missing = Math.max(0, 1 - received / (last - first + 1)) * 100;
+		lines.push(`Verbindungsaufbau: ${ms(results.time)}`,
+			`Hin und zurück: meist ${ms(share(trips, 0.5))}, 95 % unter ${ms(share(trips, 0.95))}, höchstens ${ms(Math.max(...trips))}`,
+			`Verloren: ${missing.toFixed(1).replace('.', ',')} % von ${last - first + 1} Paketen`,
+			`Pause zwischen Paketen (ideal ${1000 / PACKETS_PER_SECOND} ms): 95 % unter ${ms(share(gaps, 0.95))}, höchstens ${ms(Math.max(...gaps))}`);
+	}
+	lines.push(await describeRoute(), navigator.userAgent);
+	return lines.join('\n');
+}
+
+/** Which kind of addresses the two use: "host" is the own network, "srflx" the public address. No addresses. */
+async function describeRoute() {
+	const kinds = (sdp) => [...new Set([...(sdp ?? '').matchAll(/^a=candidate:\S+ \d+ (\S+) \d+ (\S+) \d+ typ (\S+)/gm)]
+		.map((m) => `${m[3]}/${m[1].toLowerCase()}${m[2].endsWith('.local') ? '/mDNS' : ''}`))].join(' ') || 'keine';
+	let used = 'keiner';
+	try {
+		const stats = [...(await peer.getStats()).values()];
+		const chosen = stats.find((s) => s.type === 'transport')?.selectedCandidatePairId;
+		const pair = stats.find((s) => s.id === chosen) ?? stats.find((s) => s.type === 'candidate-pair' && (s.selected || (s.nominated && s.state === 'succeeded')));
+		if (pair) {
+			const [here, there] = [pair.localCandidateId, pair.remoteCandidateId].map((id) => stats.find((s) => s.id === id));
+			used = `${here?.candidateType}/${here?.protocol} – ${there?.candidateType}`;
+		}
+	} catch { /* Only for information. */ }
+	return `Weg: ${used}; Adressen hier: ${kinds(peer.localDescription?.sdp)}, dort: ${kinds(peer.remoteDescription?.sdp)}`;
+}
+
+function showResults() {
+	if (!results.own && !results.other) return;
+	$('report').textContent = `Dieses Gerät: ${results.own ?? 'misst noch …'}\n\nAnderes Gerät: ${results.other ?? 'noch kein Ergebnis'}`;
+	$('report').hidden = false;
+	$('after').hidden = false;
+}
+
+function draw() {
+	const canvas = $('field'), context = canvas.getContext('2d');
+	context.clearRect(0, 0, canvas.width, canvas.height);
+	// Shown as it arrives, without smoothing, so that one sees what the network does.
+	for (const [car, color] of [[other, '#e0453a'], [own, '#3b82e0']]) {
+		context.fillStyle = color;
+		context.beginPath();
+		context.arc(car.x * canvas.width, car.y * canvas.height, 34, 0, 7);
+		context.fill();
+	}
+	requestAnimationFrame(draw);
+}
+
+const move = (event) => {
+	if (event.type === 'pointermove' && !event.buttons) return;
+	const area = $('field').getBoundingClientRect();
+	own.x = Math.min(1, Math.max(0, (event.clientX - area.left) / area.width));
+	own.y = Math.min(1, Math.max(0, (event.clientY - area.top) / area.height));
+};
+$('field').addEventListener('pointerdown', (event) => { $('field').setPointerCapture(event.pointerId); move(event); });
+$('field').addEventListener('pointermove', move);
+
+const attempt = (action) => action.catch((error) => {
+	over = true;
+	peer?.close();
+	$('code').hidden = true;
+	$('after').hidden = false;
+	$('copy').hidden = true;
+	say(error instanceof TypeError ? 'Der Treffpunkt ist nicht erreichbar.' : error.message);
+});
+$('open').onclick = () => attempt(open());
+$('join').onsubmit = (event) => { event.preventDefault(); attempt(join($('typed').value)); };
+$('again').onclick = () => { location.href = location.pathname + (options.has('stun') ? '?stun=' + encodeURIComponent(options.get('stun')) : ''); };
+$('copy').onclick = async () => {
+	try {
+		await navigator.clipboard.writeText($('report').textContent);
+		$('copy').textContent = 'Kopiert';
+	} catch { // Only allowed on HTTPS pages.
+		getSelection().selectAllChildren($('report'));
+		$('copy').textContent = document.execCommand('copy') ? 'Kopiert' : 'Markiert – bitte selbst kopieren';
+	}
+};
+if (options.has('join')) attempt(join(options.get('join')));
+</script>
+</body>
+</html>

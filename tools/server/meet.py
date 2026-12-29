@@ -1,0 +1,144 @@
+#!/usr/bin/python3 -I
+"""CGI script: lets two browsers find each other for a direct connection (WebRTC).
+
+It only passes on one letter each way (the SDP texts); the game's data never comes here.
+Every request is a POST with JSON, and so is the answer:
+
+    {"do": "open", "offer": "v=0..."}                  -> {"code": "4821", "key": "..."}
+    {"do": "wait", "code": "4821", "key": "..."}       -> {"answer": "v=0..." or null}
+    {"do": "join", "code": "4821"}                     -> {"offer": "v=0...", "key": "..."}
+    {"do": "answer", "code": "4821", "key": "...", "answer": "v=0..."} -> {}
+
+A code works for one guest and for ten minutes. The letters hold network addresses, so each is
+deleted once it was fetched. Codes are short, for children to type, so guesses are limited.
+"""
+import fcntl
+import json
+import os
+import re
+import secrets
+import sys
+import time
+from urllib.parse import urlsplit
+
+MAX_BYTES = 20_000
+LIFETIME = 600
+MAX_ROOMS = 100
+# Wrong codes per minute, of all players together.
+MAX_WRONG = 30
+STATUS = {200: "OK", 400: "Bad Request", 403: "Forbidden", 404: "Not Found", 405: "Method Not Allowed",
+          411: "Length Required", 413: "Content Too Large", 429: "Too Many Requests",
+          500: "Internal Server Error"}
+
+
+class Refused(Exception):
+    def __init__(self, status, reason):
+        super().__init__(reason)
+        self.status = status
+
+
+def read_request(env, stream):
+    if env.get("REQUEST_METHOD") != "POST":
+        raise Refused(405, "only POST")
+    try:
+        host = urlsplit(env.get("HTTP_ORIGIN", "")).hostname
+    except ValueError:
+        host = None
+    if host not in env["MEET_HOSTS"].split():
+        raise Refused(403, "wrong origin")
+    length = env.get("CONTENT_LENGTH", "")
+    if not (length.isascii() and length.isdigit()):
+        raise Refused(411, "no length")
+    if int(length) > MAX_BYTES:
+        raise Refused(413, "too large")
+    try:
+        request = json.loads(stream.read(int(length)))
+    except (ValueError, RecursionError):
+        raise Refused(400, "not JSON") from None
+    if not isinstance(request, dict):
+        raise Refused(400, "not an object")
+    return request
+
+
+def get_letter(request, key):
+    letter = request.get(key)
+    if not isinstance(letter, str) or not letter.startswith("v=0") or not re.fullmatch(r"[\x20-\x7e\r\n]+", letter):
+        raise Refused(400, f"bad {key}")
+    return letter
+
+
+def find_room(state, request, now, role):
+    """The room of a code, for its "host" or "guest" with their key, or for a "new" guest."""
+    code = request.get("code")
+    room = state["rooms"].get(code) if isinstance(code, str) else None
+    key = request.get("key")
+    if role == "new":
+        good = room is not None and room["guest"] is None
+    else:
+        expected = room and room[role]
+        good = isinstance(key, str) and bool(expected) and secrets.compare_digest(key.encode(), expected.encode())
+    if not good:
+        state["wrong"].append(now)
+        raise Refused(404, "unknown code")
+    return code, room
+
+
+def handle(request, state, now):
+    state["rooms"] = {c: r for c, r in state["rooms"].items() if now - LIFETIME < r["time"] <= now}
+    state["wrong"] = [t for t in state["wrong"] if now - 60 < t <= now]
+    if len(state["wrong"]) >= MAX_WRONG:
+        raise Refused(429, "too many wrong codes")
+    rooms = state["rooms"]
+    match request.get("do"):
+        case "open":
+            offer = get_letter(request, "offer")
+            if len(rooms) >= MAX_ROOMS:
+                raise Refused(429, "too many codes")
+            code = next(c for c in iter(lambda: f"{secrets.randbelow(10000):04}", None) if c not in rooms)
+            key = secrets.token_urlsafe(16)
+            rooms[code] = {"time": now, "host": key, "guest": None, "offer": offer, "answer": None}
+            return {"code": code, "key": key}
+        case "join":
+            _, room = find_room(state, request, now, "new")
+            room["guest"] = secrets.token_urlsafe(16)
+            offer, room["offer"] = room["offer"], None
+            return {"offer": offer, "key": room["guest"]}
+        case "answer":
+            answer = get_letter(request, "answer")
+            _, room = find_room(state, request, now, "guest")
+            room["answer"] = answer
+            return {}
+        case "wait":
+            code, room = find_room(state, request, now, "host")
+            if room["answer"]:
+                del rooms[code]
+            return {"answer": room["answer"]}
+    raise Refused(400, "unknown request")
+
+
+def main():
+    status = 200
+    try:
+        request = read_request(os.environ, sys.stdin.buffer)
+        with open(os.path.join(os.environ["MEET_STATE"], "meet.json"), "a+", encoding="ascii") as file:
+            os.fchmod(file.fileno(), 0o600)
+            fcntl.flock(file, fcntl.LOCK_EX)
+            file.seek(0)
+            state = json.loads(file.read() or '{"rooms": {}, "wrong": []}')
+            try:
+                answer = handle(request, state, time.time())
+            finally:  # Wrong codes are counted, too.
+                file.seek(0)
+                file.truncate()
+                file.write(json.dumps(state))
+    except Refused as error:
+        status, answer = error.status, {"error": str(error)}
+    except Exception as error:  # Goes to Apache's error log; the caller learns no details.
+        print(f"meet.py: {type(error).__name__}: {error}", file=sys.stderr)
+        status, answer = 500, {"error": "internal error"}
+    print(f"Status: {status} {STATUS[status]}\nContent-Type: application/json\nCache-Control: no-store\n")
+    print(json.dumps(answer))
+
+
+if __name__ == "__main__":
+    main()

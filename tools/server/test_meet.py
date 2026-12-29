@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Tests meet.py through dev_server.py: two players meeting, abuse and limits."""
+import json
+import tempfile
+import threading
+import time
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import meet
+from dev_server import make_server
+
+OFFER, ANSWER = "v=0\r\noffer", "v=0\r\nanswer"
+
+
+class MeetTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.state = Path(folder.name, "meet.json")
+        server = make_server(folder.name, 0, Path(folder.name, "mbox"), folder.name)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.url = f"http://127.0.0.1:{server.server_port}/treffpunkt"
+
+    def post(self, body, origin="http://localhost:8061"):
+        body = body if isinstance(body, bytes) else json.dumps(body).encode()
+        try:
+            with urllib.request.urlopen(urllib.request.Request(self.url, body, {"Origin": origin})) as answer:
+                return answer.status, json.load(answer)
+        except urllib.error.HTTPError as error:
+            with error:
+                return error.code, json.load(error)
+
+    def ask(self, **request):
+        status, answer = self.post(request)
+        self.assertEqual(status, 200, answer)
+        return answer
+
+    def test_meeting(self):
+        room = self.ask(do="open", offer=OFFER)
+        self.assertRegex(room["code"], r"^\d{4}$")
+        self.assertIsNone(self.ask(do="wait", **room)["answer"])
+        guest = self.ask(do="join", code=room["code"])
+        self.assertEqual(guest["offer"], OFFER)
+        self.ask(do="answer", code=room["code"], key=guest["key"], answer=ANSWER)
+        self.assertEqual(self.ask(do="wait", **room)["answer"], ANSWER)
+        # Nothing is left of the two.
+        self.assertNotIn("v=0", self.state.read_text())
+        self.assertEqual(self.state.stat().st_mode & 0o777, 0o600)
+
+    def test_strangers(self):
+        room = self.ask(do="open", offer=OFFER)
+        code = room["code"]
+        self.assertEqual(self.post({"do": "wait", "code": code, "key": "guess"})[0], 404)
+        self.assertEqual(self.post({"do": "wait", "code": code})[0], 404)
+        # No answer before somebody has joined, whatever the key.
+        for key in (None, "", "None", room["key"]):
+            self.assertEqual(self.post({"do": "answer", "code": code, "key": key, "answer": ANSWER})[0], 404)
+        self.ask(do="join", code=code)
+        self.assertEqual(self.post({"do": "join", "code": code})[0], 404, "a second guest")
+
+    def test_bad_requests(self):
+        for body in (b"", b"[]", b"{", {}, {"do": "open"}, {"do": "open", "offer": "hello"},
+                     {"do": "open", "offer": "v=0\u0000"}, {"do": "open", "offer": 3}):
+            self.assertEqual(self.post(body)[0], 400, body)
+        self.assertEqual(self.post({"do": "join", "code": ["1"]})[0], 404)
+        self.assertEqual(self.post(b" " * (meet.MAX_BYTES + 1))[0], 413)
+        self.assertEqual(self.post({"do": "open", "offer": OFFER}, "https://example.org")[0], 403)
+
+    def test_limits(self):
+        now = time.time()
+        state = {"rooms": {}, "wrong": []}
+        room = meet.handle({"do": "open", "offer": OFFER}, state, now)
+        with self.assertRaises(meet.Refused):
+            meet.handle({"do": "join", "code": room["code"]}, state, now + meet.LIFETIME + 1)
+        for _ in range(meet.MAX_ROOMS):
+            meet.handle({"do": "open", "offer": OFFER}, state, now)
+        with self.assertRaises(meet.Refused) as caught:
+            meet.handle({"do": "open", "offer": OFFER}, state, now)
+        self.assertEqual(caught.exception.status, 429)
+        statuses = []
+        for i in range(meet.MAX_WRONG + 1):
+            with self.assertRaises(meet.Refused) as caught:
+                meet.handle({"do": "join", "code": "none"}, state, now)
+            statuses.append(caught.exception.status)
+        self.assertEqual(statuses, [404] * meet.MAX_WRONG + [429])
+
+
+if __name__ == "__main__":
+    unittest.main()
