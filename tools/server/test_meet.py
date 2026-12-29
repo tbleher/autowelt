@@ -52,6 +52,15 @@ class MeetTest(unittest.TestCase):
         self.assertNotIn("v=0", self.state.read_text())
         self.assertEqual(self.state.stat().st_mode & 0o777, 0o600)
 
+    def test_address(self):
+        hidden = "a=candidate:1 1 {} 2113937151 ab-12.local 51234 typ host generation 0\r\n"
+        letter = "v=0\r\n" + hidden.format("udp") + hidden.format("tcp") + "a=mid:0\r\n"
+        real = "a=candidate:19 1 udp 2113937151 {} 51234 typ host generation 0\r\n"
+        for address, written in (("192.168.1.7", "192.168.1.7"), ("::ffff:192.168.1.7", "192.168.1.7"), ("2003:d5::7", "2003:d5::7")):
+            self.assertEqual(meet.add_address(letter, address), "v=0\r\n" + hidden.format("udp")
+                             + real.format(written) + hidden.format("tcp") + "a=mid:0\r\n")
+        self.assertEqual(meet.add_address(letter, ""), letter)
+
     def test_strangers(self):
         room = self.ask(do="open", offer=OFFER)
         code = room["code"]

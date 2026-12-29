@@ -31,6 +31,10 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(404)
             return
         env = {"REQUEST_METHOD": "POST", "CONTENT_LENGTH": self.headers.get("Content-Length", ""), **self.environment}
+        env["REMOTE_ADDR"] = self.client_address[0]
+        if env["REMOTE_ADDR"] == "127.0.0.1":
+            # Browsers connect to each other by the address in the network, also on one computer.
+            env["REMOTE_ADDR"] = get_lan_address()
         for name in ("Origin", "Referer"):
             if name in self.headers:
                 env["HTTP_" + name.upper()] = self.headers[name]

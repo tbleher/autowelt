@@ -268,8 +268,11 @@ changed, update it in the same commit.
   for one guest and ten minutes, limits wrong codes, and deletes letters once fetched, as they hold addresses.
 - `tools/net_test/index.html` is a page to test which devices connect and how fast. It uses no STUN server, so no
   third party is asked and it works in the own network only (`?stun=host:port` to try one).
-- Measured on one computer (Chrome, Firefox): 1 ms there and back. Not yet tried in a real Wi-Fi, nor on the iPad;
-  `meet.py` is not on the server yet.
+- Browsers hide their addresses behind names (`abc.local`) looked up by multicast. A laptop (Firefox) and an iPad did
+  not connect that way in the home Wi-Fi, so `meet.py` adds the address each request came from to the letter. On the
+  internet that only helps if both devices reach the server by IPv6, and the site has no IPv6 address (December 2026):
+  solve that (IPv6, or an own STUN server) before `meet.py` goes onto the server.
+- Measured on one computer (Chrome, Firefox): 1-3 ms there and back. The added address is not yet tried on the iPad.
 
 ### Levels
 - A level is a scene with `level.gd` on its root and a `Start` marker. Only one

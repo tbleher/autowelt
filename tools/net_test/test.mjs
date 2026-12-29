@@ -1,5 +1,5 @@
 // Tests the connection page with two invisible browsers on this computer: Chrome shows the code, and
-// another Chrome and Firefox join. Takes 30 s.   node tools/net_test/test.mjs [folder for pictures]
+// another Chrome and Firefox join, and once the names of the devices cannot be looked up. Takes 30 s.   node tools/net_test/test.mjs [folder for pictures]
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -67,11 +67,15 @@ async function openChrome(name, address) {
 const text = (id) => `document.getElementById('${id}').textContent`;
 const seen = (id) => `!!document.getElementById('${id}') && !document.getElementById('${id}').hidden`;
 
+/** As in networks where the names (abc.local) of other devices cannot be looked up. */
+const BREAK_NAMES = `{ const real = makeLetter; makeLetter = async (d) => (await real(d)).replace(/[\\w-]+\\.local/g, 'nobody.local'); } 0`;
+
 /** One pair: Chrome shows the code, `join` opens the page with it in another browser. */
-async function testPair(title, address, joinWith) {
+async function testPair(title, address, joinWith, prepare = '') {
 	const host = await openChrome('host ' + title, address);
 	await host.until(seen('start'), 10);
 	await host.picture(title + '_start');
+	await host.run(prepare);
 	await host.run("document.getElementById('open').click()");
 	const code = await host.until(`${seen('code')} && ${text('code')}`, 10);
 	check(/^\d{4}$/.test(code), `${title}: code`);
@@ -101,6 +105,14 @@ try {
 	await Promise.all([
 		wrong(),
 		testPair('chrome', address, (page) => openChrome('guest', page)),
+		testPair('no names', address, async (page) => {
+			const [plain, code] = page.split('?join=');
+			const guest = await openChrome('guest no names', plain);
+			await guest.until(seen('start'), 10);
+			await guest.run(BREAK_NAMES);
+			await guest.run(`void attempt(join('${code}'))`);
+			return guest;
+		}, BREAK_NAMES),
 		testPair('firefox', address, async (page) => {
 			start('firefox', ['--headless', '--no-remote', '--profile', mkdtempSync(join(folder, 'firefox_')), page]);
 		}),

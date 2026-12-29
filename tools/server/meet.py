@@ -9,10 +9,15 @@ Every request is a POST with JSON, and so is the answer:
     {"do": "join", "code": "4821"}                     -> {"offer": "v=0...", "key": "..."}
     {"do": "answer", "code": "4821", "key": "...", "answer": "v=0..."} -> {}
 
+Browsers hide their addresses behind names (abc.local) that the other one must look up by multicast,
+which fails in some networks. So the address that a request came from is added to its letter. That is
+the right one if both devices and the server are in one network, or if they reach the server by IPv6.
+
 A code works for one guest and for ten minutes. The letters hold network addresses, so each is
 deleted once it was fetched. Codes are short, for children to type, so guesses are limited.
 """
 import fcntl
+import ipaddress
 import json
 import os
 import re
@@ -67,6 +72,18 @@ def get_letter(request, key):
     return letter
 
 
+def add_address(letter, address):
+    """Repeats each hidden UDP address with the real one."""
+    try:
+        address = ipaddress.ip_address(address)
+    except ValueError:
+        return letter
+    address = getattr(address, "ipv4_mapped", None) or address
+    return re.sub(r"^a=candidate:(\S+) (\d+) (udp) (\d+) \S+\.local (.*(?:\r?\n|$))",
+                  lambda m: f"{m[0]}a=candidate:{m[1]}9 {m[2]} {m[3]} {m[4]} {address} {m[5]}",
+                  letter, flags=re.MULTILINE | re.IGNORECASE)
+
+
 def find_room(state, request, now, role):
     """The room of a code, for its "host" or "guest" with their key, or for a "new" guest."""
     code = request.get("code")
@@ -83,7 +100,7 @@ def find_room(state, request, now, role):
     return code, room
 
 
-def handle(request, state, now):
+def handle(request, state, now, address=""):
     state["rooms"] = {c: r for c, r in state["rooms"].items() if now - LIFETIME < r["time"] <= now}
     state["wrong"] = [t for t in state["wrong"] if now - 60 < t <= now]
     if len(state["wrong"]) >= MAX_WRONG:
@@ -91,7 +108,7 @@ def handle(request, state, now):
     rooms = state["rooms"]
     match request.get("do"):
         case "open":
-            offer = get_letter(request, "offer")
+            offer = add_address(get_letter(request, "offer"), address)
             if len(rooms) >= MAX_ROOMS:
                 raise Refused(429, "too many codes")
             code = next(c for c in iter(lambda: f"{secrets.randbelow(10000):04}", None) if c not in rooms)
@@ -104,7 +121,7 @@ def handle(request, state, now):
             offer, room["offer"] = room["offer"], None
             return {"offer": offer, "key": room["guest"]}
         case "answer":
-            answer = get_letter(request, "answer")
+            answer = add_address(get_letter(request, "answer"), address)
             _, room = find_room(state, request, now, "guest")
             room["answer"] = answer
             return {}
@@ -126,7 +143,7 @@ def main():
             file.seek(0)
             state = json.loads(file.read() or '{"rooms": {}, "wrong": []}')
             try:
-                answer = handle(request, state, time.time())
+                answer = handle(request, state, time.time(), os.environ.get("REMOTE_ADDR", ""))
             finally:  # Wrong codes are counted, too.
                 file.seek(0)
                 file.truncate()

@@ -231,18 +231,21 @@ async function describe(outcome) {
 /** Which kind of addresses the two use: "host" is the own network, "srflx" the public address. No addresses. */
 async function describeRoute() {
 	const kinds = (sdp) => [...new Set([...(sdp ?? '').matchAll(/^a=candidate:\S+ \d+ (\S+) \d+ (\S+) \d+ typ (\S+)/gm)]
-		.map((m) => `${m[3]}/${m[1].toLowerCase()}${m[2].endsWith('.local') ? '/mDNS' : ''}`))].join(' ') || 'keine';
-	let used = 'keiner';
+		.map((m) => `${m[3]}/${m[1].toLowerCase()}${m[2].endsWith('.local') ? '/mDNS' : m[2].includes(':') ? '/IPv6' : '/IPv4'}`))].join(' ') || 'keine';
+	let used = 'keiner', tries = '';
 	try {
 		const stats = [...(await peer.getStats()).values()];
 		const chosen = stats.find((s) => s.type === 'transport')?.selectedCandidatePairId;
 		const pair = stats.find((s) => s.id === chosen) ?? stats.find((s) => s.type === 'candidate-pair' && (s.selected || (s.nominated && s.state === 'succeeded')));
+		const pairs = stats.filter((s) => s.type === 'candidate-pair');
+		const sum = (key) => pairs.reduce((total, s) => total + (s[key] ?? 0), 0);
+		tries = `; Versuche: ${pairs.length}, Anfragen gesendet ${sum('requestsSent')}, erhalten ${sum('requestsReceived')}, Antworten erhalten ${sum('responsesReceived')}`;
 		if (pair) {
 			const [here, there] = [pair.localCandidateId, pair.remoteCandidateId].map((id) => stats.find((s) => s.id === id));
 			used = `${here?.candidateType}/${here?.protocol} – ${there?.candidateType}`;
 		}
 	} catch { /* Only for information. */ }
-	return `Weg: ${used}; Adressen hier: ${kinds(peer.localDescription?.sdp)}, dort: ${kinds(peer.remoteDescription?.sdp)}`;
+	return `Weg: ${used}; Adressen hier: ${kinds(peer.localDescription?.sdp)}, dort: ${kinds(peer.remoteDescription?.sdp)}${tries}`;
 }
 
 function showResults() {
