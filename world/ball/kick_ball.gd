@@ -8,7 +8,11 @@ extends RigidBody3D
 ## It has a physics layer of its own, so that neither wheels nor camera take it
 ## for ground, and only the ball touches the crowns of trees.
 
+signal bounced
+
 const GROUP := &"ball"
+## The car of a second player (Together), who may be using the ball too.
+const OTHER_PLAYER := &"other_player"
 const GRAVITY := 9.8
 
 ## Use this instead of scaling the node. The mass stays the same; a bigger ball
@@ -46,6 +50,10 @@ const GRAVITY := 9.8
 ## Change of speed in one moment from which a bounce can be heard.
 @export_range(0.5, 10, 0.1, "suffix:m/s") var quietest_bounce := 1.2
 
+## Another player's device decides where the ball is (BallShare): it does not go home by itself,
+## and the animals of this device do not turn it away.
+var follows := false
+
 var _home := Transform3D()
 var _lost_time := 0.0
 var _last_velocity := Vector3.ZERO
@@ -72,13 +80,15 @@ func _physics_process(delta: float) -> void:
 	var change := (linear_velocity - _last_velocity).length()
 	if change > quietest_bounce:
 		_play_bounce(change)
+		bounced.emit()
 	_float()
 	# Animals can also walk into a resting ball, but that is no hurry.
 	if linear_velocity.length() > 0.5 or _steps % 6 == 0:
 		_touch_animals()
 	linear_velocity = linear_velocity.limit_length(top_speed)
 	_last_velocity = linear_velocity
-	_return_if_lost(delta)
+	if not follows:
+		_return_if_lost(delta)
 
 
 func _update_size() -> void:
@@ -91,11 +101,22 @@ func _update_size() -> void:
 ## Puts the ball back to its place.
 func return_home() -> void:
 	_lost_time = 0.0
-	linear_velocity = Vector3.ZERO
-	angular_velocity = Vector3.ZERO
-	_last_velocity = Vector3.ZERO
-	global_transform = _home
+	global_basis = _home.basis
+	put_at(_home.origin, Vector3.ZERO, Vector3.ZERO)
+
+
+func put_at(place: Vector3, velocity: Vector3, spin: Vector3) -> void:
+	global_position = place
+	linear_velocity = velocity
+	angular_velocity = spin
+	_last_velocity = velocity
 	reset_physics_interpolation()
+
+
+## Changes its speed without this sounding like a bounce.
+func push(change: Vector3) -> void:
+	linear_velocity += change
+	_last_velocity += change
 
 
 func _on_body_entered(body: Node) -> void:
@@ -138,7 +159,8 @@ func _touch_animals() -> void:
 		if closing < 0.0:
 			continue
 		var before := linear_velocity
-		apply_central_impulse(away * maxf(closing * (1.0 + animal_bounce), 1.0) * mass)
+		if not follows:
+			apply_central_impulse(away * maxf(closing * (1.0 + animal_bounce), 1.0) * mass)
 		if closing > tumble_speed:
 			animal.knock_over(before, self)
 
@@ -147,8 +169,9 @@ func _return_if_lost(delta: float) -> void:
 	if global_position.y < fall_height:
 		return_home()
 		return
-	var car := get_tree().get_first_node_in_group(&"player") as Node3D
-	var away := car == null or car.global_position.distance_to(global_position) > return_distance
+	var away := true
+	for car: Node3D in get_tree().get_nodes_in_group(&"player") + get_tree().get_nodes_in_group(OTHER_PLAYER):
+		away = away and car.global_position.distance_to(global_position) > return_distance
 	if linear_velocity.length() < 0.5 and away and global_position.distance_to(_home.origin) > 15.0:
 		_lost_time += delta
 		if _lost_time > return_time:

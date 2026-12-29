@@ -2,7 +2,7 @@ class_name Together
 extends Node
 ## Two players drive together, each on their own device ("Zusammen fahren" in the menu). Each
 ## device decides about its own car and tells the other 30 times a second where it is; there a
-## second car follows (RemoteDriver). Everything else (animals, ball, traffic, ferry, what was
+## second car follows (RemoteDriver). They share the ball (BallShare). Everything else (animals, traffic, ferry, what was
 ## built) each device has for itself. A child of Game, it goes on while the game is paused:
 ## a player in the menu does not stop the other one, whose car just stands still.
 
@@ -13,7 +13,7 @@ signal notice(text: String)
 enum Phase { OFF, OPENING, WAITING, JOINING, CONNECTED }
 
 ## Raise this when what the devices tell each other changes.
-const PROTOCOL := 1
+const PROTOCOL := 2
 ## A state is sent every so many physics steps.
 const SEND_EVERY := 2
 ## Without news for so long the other car vanishes, and after a while the connection is given up.
@@ -48,6 +48,7 @@ var _last_place := Vector3.INF
 var _their_level := ""
 var _their_visit := -1
 var _state: CarState
+var _ball: BallShare
 var _trail: Array[Transform3D] = []
 var _greeted := false
 var _repainted := false
@@ -157,6 +158,7 @@ static func _spread(values: PackedFloat32Array) -> String:
 func _begin(guest: bool) -> void:
 	leave()
 	_guest = guest
+	_ball = BallShare.new(_car, guest)
 	problem = ""
 	code = ""
 	phase = Phase.JOINING if guest else Phase.OPENING
@@ -201,6 +203,9 @@ func _finish(reason: String) -> void:
 	_their_level = ""
 	_their_visit = -1
 	_state = null
+	if _ball:
+		_ball.finish()
+		_ball = null
 	_trail.clear()
 	_greeted = false
 	_go_there = false
@@ -217,6 +222,8 @@ func _dispose(link: PeerLink) -> void:
 
 func _on_level_changed(_level: Level) -> void:
 	_visit += 1
+	if _ball:
+		_ball.enter()
 	_say_level()
 
 
@@ -240,6 +247,10 @@ func _physics_process(delta: float) -> void:
 		var state := CarState.from_bytes(data)
 		if state:
 			_take(state)
+			continue
+		var ball := BallState.from_bytes(data)
+		if ball and ball.visit == _their_visit and is_same_level() and not _going:
+			_ball.take(ball)
 	_silence += delta
 	if _silence > LOST_TIME:
 		_link.close()
@@ -250,10 +261,24 @@ func _physics_process(delta: float) -> void:
 	_note_jumps(delta)
 	if _greeted and Engine.get_physics_frames() % SEND_EVERY == 0:
 		_link.send_fast(_get_state().to_bytes())
+	_share_ball(delta)
 	_ping_wait -= delta
 	if _ping_wait <= 0.0:
 		_ping_wait = PING_INTERVAL
 		_say({"ping": Time.get_ticks_msec()})
+
+
+## While this game is paused its ball stands still, so the other device takes charge of it.
+func _share_ball(delta: float) -> void:
+	if get_tree().paused or _going:
+		return
+	var here := is_same_level() and is_instance_valid(other_car)
+	_ball.update(get_tree().get_first_node_in_group(KickBall.GROUP) as KickBall,
+			other_car.driver as RemoteDriver if here else null, delta)
+	if _greeted and is_same_level() and Engine.get_physics_frames() % SEND_EVERY == 0:
+		var state := _ball.get_state(_visit)
+		if state:
+			_link.send_fast(state.to_bytes())
 
 
 ## A message for certain arrival. It comes from another device: anything may be in it.
@@ -284,6 +309,8 @@ func _listen(text: String) -> void:
 		_remove_car()
 		var first := _their_level == ""
 		_their_level = message.level
+		if is_same_level():
+			_ball.welcome()
 		if first and _guest:
 			go_to_other()
 		elif not first and get_their_level_name():
@@ -367,6 +394,7 @@ func _make_car(state: CarState) -> void:
 	other_car = (load(_car.scene_file_path) as PackedScene).instantiate() as Car
 	other_car.name = "OtherCar"
 	other_car.remove_from_group(&"player")
+	other_car.add_to_group(KickBall.OTHER_PLAYER)
 	# Traffic keeps clear of it, and the minimap shows it, also at the edge.
 	other_car.add_to_group(Race.DOT_GROUP)
 	other_car.set_meta(Minimap.FRIEND, true)

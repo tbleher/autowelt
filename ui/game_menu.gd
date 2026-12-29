@@ -428,7 +428,7 @@ func _fill_together() -> void:
 				var button := _make_button(choice[0], choice[1])
 				button.add_theme_stylebox_override("normal", _make_box(Color(0.12, 0.5, 0.25)))
 				row.add_child(button)
-			_content.add_child(_make_text("Tiere, Ball, Fähre und Bauwerke hat jedes Gerät für sich."))
+			_content.add_child(_make_text("Den Ball habt ihr gemeinsam. Tiere, Fähre und Bauwerke hat jedes Gerät für sich."))
 
 
 func _make_code(text: String) -> Label:

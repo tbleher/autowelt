@@ -277,7 +277,11 @@ changed, update it in the same commit.
 - After a jump, when stuck behind something that only stands here (a Bauwerk) and just after appearing it is a `ghost`: it moves
   along but is not solid, until there is room.
 - The game still pauses in the menu: the player's car then stands still on the other device, whose game goes on.
-- Each device has its own animals, ball, traffic, ferry and Bauwerke, and only animals near its own player react. So the other car may drive on
+- The ball is shared (`BallShare`, `BallState`, 46 bytes, 30 times a second). The device whose car touched it last is in charge and says
+  where it is; on the other one it is a real ball too, pulled there, so both kick without delay. Taking charge raises `claim`: the higher
+  one counts, on a tie the host's. So of two kicks at the same moment one is lost. If the one in charge pauses or is silent for 0.5 s, the other
+  takes over; a browser that stalls while the second car appears does that too, which is harmless. Who comes into a level gets the ball of the one already there. Animals only turn it away on the device in charge.
+- Each device has its own animals, traffic, ferry and Bauwerke, and only animals near its own player react. So the other car may drive on
   a ferry that is elsewhere here. If both drive the same vehicle, the other one is turquoise here (`OTHER_COLOR`). Its dot stays on the minimap's ring.
 - Without news for 3 s the car vanishes, after 60 s the connection is given up. A reconnection needs a new code.
 - `meet.py` (CGI) passes on one letter (SDP) each way. A code works for one guest and ten minutes, wrong codes are limited, and letters
@@ -289,7 +293,8 @@ changed, update it in the same commit.
 - `tools/net_test/index.html` is a page to test which devices connect and how fast. Measured in the home Wi-Fi (December 2026,
   laptop with Firefox and iPad with Chrome, without the game): 8-9 ms there and back, 95 % under 35 ms, nothing lost of 780
   packets, pauses up to 129 ms. "Geräteinfo" shows the same for the running game ("Zusammen fahren").
-- Measured in the test with 5-15 ms delay, 5 % loss and pauses of 60 ms: usually 0.2 m off at up to 78 km/h, at most 0.6 m.
+- Measured in the test with 5-15 ms delay, 5 % loss and pauses of 60 ms: usually 0.2 m off at up to 78 km/h, at most 0.6 m;
+  the ball kicked at 60 km/h usually about 0.3 m, at most 1.2 m.
 - Not yet: more than two players, shared Bauwerke and ferry, races against each other.
 
 ### Levels
@@ -908,7 +913,8 @@ vehicle over a wedge, drops a heavy block on the car, pushes light and heavy blo
 It saves in `user://bauten_test`, never in the player's Bauwerk.
 
 `$G --headless --path . -s tools/together_test.gd` (60 s, in real time) starts a second game and connects both through a link as bad as a poor
-Wi-Fi: following, crashes, pushing, menu, vehicles, nonsense, silence, levels. `node tools/together_web_test.mjs <folder>` (100 s) does
+Wi-Fi: following, crashes, pushing, menu, vehicles, nonsense, silence, levels. `-- ball` (40 s, can run at the same time) tests the shared ball:
+kicks by either, squeezed between both, menu; `-- ball same` with both in one level from the start. `node tools/together_web_test.mjs <folder>` (100 s) does
 it with the web build in two invisible Chromes and saves pictures; `ADDRESS=https://...` tests the published game (`LOCAL_FILES=1` spares a slow line the big files), `NO_NAMES=1` with
 names that cannot be looked up.
 

@@ -75,10 +75,15 @@ func take(state: CarState) -> void:
 
 ## Seconds since the state was true on the other device, without the way here.
 func get_age() -> float:
+	return get_age_of(_state.step)
+
+
+## The same for anything else that the other device sent in this step of its clock.
+func get_age_of(step: int) -> float:
 	var offset := INF
 	for entry in _offsets:
 		offset = minf(offset, entry.y)
-	return maxf(Engine.get_physics_frames() - offset - _state.step, 0.0) / Engine.physics_ticks_per_second
+	return maxf(Engine.get_physics_frames() - offset - step, 0.0) / Engine.physics_ticks_per_second
 
 
 ## Where the other car should be by now.

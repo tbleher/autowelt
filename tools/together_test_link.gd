@@ -2,13 +2,15 @@ extends PeerLink
 ## Connects two games on this computer for together_test.gd, with the delays, pauses and losses of a
 ## bad Wi-Fi. It also carries the test's own messages.
 
-const PORT := 47811
 const LOSS := 0.05
 
 ## What the test in the other game says: `told` is called with a Dictionary.
 var told := Callable()
 ## Lets nothing through, like a tablet that is showing something else.
 var silent := false
+
+## Two tests at once need different ones.
+var port := 47811
 
 var _socket := PacketPeerUDP.new()
 var _connected := false
@@ -21,12 +23,12 @@ var _sure := PackedStringArray()
 
 
 func host() -> void:
-	_open(PORT, PORT + 1)
+	_open(port, port + 1)
 	code_ready.emit("0420")
 
 
 func join(_code: String) -> void:
-	_open(PORT + 1, PORT)
+	_open(port + 1, port)
 
 
 func close() -> void:

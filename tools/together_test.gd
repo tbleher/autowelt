@@ -2,6 +2,8 @@ extends SceneTree
 ## Tests playing together: starts a second game as the guest and connects both through a link as bad
 ## as a poor Wi-Fi (together_test_link.gd). In real time, about 60 s.
 ##   $G --headless --path . -s tools/together_test.gd
+## `-- ball` tests the shared ball instead (40 s); both can run at once.
+## `-- ball same`: both players are in the same level from the start.
 ## The guest does what the host's test tells it, and reports where the cars are on its side.
 
 const Link := preload("res://tools/together_test_link.gd")
@@ -18,6 +20,7 @@ var _reports: Array[Array] = []
 ## The same of this side.
 var _own: Array[Array] = []
 var _last_report := {}
+var _with_ball := "ball" in OS.get_cmdline_user_args()
 
 
 func _initialize() -> void:
@@ -29,11 +32,13 @@ func _run() -> void:
 	change_scene_to_file("res://root.tscn")
 	await create_timer(0.5).timeout
 	_game = current_scene as Game
-	await _enter("hills_world" if guest else "test_world")
+	await _enter("hills_world" if guest != _with_ball or _with_ball and "same" in OS.get_cmdline_user_args() else "test_world")
 	_car = get_first_node_in_group(&"player")
 	_together = _game.together
 	_together.make_link = func() -> PeerLink:
 		_link = Link.new()
+		if _with_ball:
+			_link.port += 20 if "same" in OS.get_cmdline_user_args() else 10
 		_link.told = _obey if guest else _note_report
 		return _link
 	physics_frame.connect(_report.bind(guest))
@@ -45,12 +50,16 @@ func _run() -> void:
 			await _wait(1.0)
 		quit()
 		return
-	_car.start_again_at(Transform3D(Basis.IDENTITY, FREE))
+	if not _with_ball:
+		_car.start_again_at(Transform3D(Basis.IDENTITY, FREE))
 	_together.host()
 	_check("a code is shown", _together.phase == Together.Phase.WAITING and _together.code == "0420")
 	var second := OS.create_process(OS.get_executable_path(),
-			["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "tools/together_test.gd", "--", "guest"])
-	await _test()
+			["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "tools/together_test.gd", "--", "guest"] + Array(OS.get_cmdline_user_args()))
+	if _with_ball:
+		await _test_ball()
+	else:
+		await _test()
 	await create_timer(0.5).timeout
 	if OS.is_process_running(second):
 		OS.kill(second)
@@ -137,7 +146,7 @@ func _test() -> void:
 	# Nonsense from the other device.
 	for data: PackedByteArray in [PackedByteArray(), PackedByteArray([1, 2, 3]), _nonsense(NAN), _nonsense(INF), _nonsense(1e30)]:
 		_together._link._fast.append(data)
-	for text: String in ["", "{", "[]", "{\"level\": 5, \"visit\": \"x\"}", "{\"hour\": \"nan\", \"ping\": []}", "{\"hello\": 1}"]:
+	for text: String in ["", "{", "[]", "{\"level\": 5, \"visit\": \"x\"}", "{\"hour\": \"nan\", \"ping\": []}", "{\"hello\": %d}" % Together.PROTOCOL]:
 		_together._listen(text)
 	await _wait(0.5)
 	_check("nonsense does no harm", _together.is_connected_to_other() and other.global_position.is_finite() and is_instance_valid(_together.other_car))
@@ -162,6 +171,139 @@ func _test() -> void:
 	_link.tell({"leave": true})
 	await _wait(1.0)
 	_check("the guest leaves", _together.phase == Together.Phase.OFF and _together.other_car == null and _together.problem != "")
+
+
+func _test_ball() -> void:
+	var ball := _ball()
+	# Not where the guest's level has it, to see whose ball counts.
+	ball.put_at(ball.global_position + Vector3(6, 0.5, 0), Vector3.ZERO, Vector3.ZERO)
+	await _until(func() -> bool: return is_instance_valid(_together.other_car), 25.0)
+	if not is_instance_valid(_together.other_car):
+		_check("connected", false)
+		return
+	await _wait(2.0)
+	var share := _together._ball
+	_check("the guest finds the ball where the host has it: %.2f m" % _ball_error(), _ball_error() < 0.3
+			and ball.global_position.distance_to(ball._home.origin) > 3.0 and share.in_charge and not _last_report.in_charge)
+
+	# Kicked by the guest, then by the host.
+	for by_guest: bool in [true, false, true]:
+		_reset_ball()
+		await _wait(1.0)
+		_line_up(by_guest, 14.0, PI)
+		_line_up(not by_guest, 25.0, 0.5 * PI)
+		await _wait(1.0)
+		var from := ball.global_position
+		_ball_errors.clear()
+		_throttle(by_guest, 1.0)
+		await _until(func() -> bool: return ball.global_position.distance_to(from) > 2.0, 6.0)
+		_throttle(by_guest, 0.0)
+		var top := 0.0
+		var begin := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - begin < 4000:
+			await physics_frame
+			top = maxf(top, ball.linear_velocity.length())
+			_ball_errors.append(_ball_error())
+		_ball_errors.sort()
+		_check("kicked by the %s: %.0f m away, %.0f km/h, usually %.2f m off, 95 %% under %.2f m, at most %.2f m" % [
+				"guest" if by_guest else "host", ball.global_position.distance_to(from), top * 3.6, _ball_errors[_ball_errors.size() / 2],
+				_ball_errors[int(_ball_errors.size() * 0.95)], _ball_errors[-1]],
+				top > 4.0 and _ball_errors[_ball_errors.size() / 2] < 0.7 and _ball_errors[-1] < 4.0)
+		_check("the one who kicked is in charge", share.in_charge != by_guest and _last_report.in_charge == by_guest)
+
+	# The ball between both cars.
+	_reset_ball()
+	await _wait(1.0)
+	_line_up(true, 10.0, PI)
+	_line_up(false, -10.0, 0.0)
+	await _wait(1.0)
+	_throttle(true, 0.6)
+	_throttle(false, 0.6)
+	var fastest := 0.0
+	var begin := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - begin < 4000:
+		await physics_frame
+		fastest = maxf(fastest, ball.linear_velocity.length())
+	_throttle(true, 0.0)
+	_throttle(false, 0.0)
+	await _until(func() -> bool: return ball.linear_velocity.length() < 0.3, 6.0)
+	await _wait(0.5)
+	_check("squeezed between both: fastest %.0f km/h, then %.2f m apart, one in charge" % [fastest * 3.6, _ball_error()],
+			fastest < ball.top_speed and _ball_error() < 0.5 and share.in_charge != _last_report.in_charge)
+
+	# The one in charge opens the menu: the ball goes on for the other.
+	# The cars out of its way, as touching it changes who is in charge.
+	_line_up(true, 30.0, PI)
+	_line_up(false, -30.0, 0.0)
+	await _wait(0.5)
+	_reset_ball()
+	await _wait(0.3)
+	_link.tell({"kick": Vector3(0, 0, -6)})
+	await _wait(0.5)
+	_check("the guest took charge", not share.in_charge)
+	_link.tell({"pause": true})
+	await _wait(0.8)
+	_check("the guest pauses, so the host takes charge", share.in_charge)
+	ball.put_at(ball.global_position + Vector3(0, 1, 0), Vector3(0, 0, 8), Vector3.ZERO)
+	await _wait(1.0)
+	_link.tell({"pause": false})
+	await _wait(1.0)
+	_check("and afterwards the guest follows: %.2f m" % _ball_error(), _ball_error() < 0.7 and share.in_charge and not _last_report.in_charge)
+
+	# Nonsense from the other device.
+	for value: float in [NAN, INF, 1e30]:
+		var state := BallState.new()
+		state.visit = _together._their_visit
+		state.claim = share.claim + 5
+		state.place.x = value
+		_together._link._fast.append(state.to_bytes())
+	await _wait(0.2)
+	_check("nonsense does no harm", share.in_charge and ball.global_position.is_finite())
+
+	_link.tell({"kick": Vector3(0, 0, -6)})
+	await _wait(0.3)
+	_link.tell({"leave": true})
+	await _wait(1.0)
+	_check("alone again, the ball is the host's own", _together.phase == Together.Phase.OFF and not ball.follows)
+
+
+var _ball_errors: Array[float] = []
+
+
+func _ball() -> KickBall:
+	return get_first_node_in_group(KickBall.GROUP)
+
+
+## Between where the ball is here and there, without the time the report took, so rather too much.
+func _ball_error() -> float:
+	return _ball().global_position.distance_to(_last_report.ball)
+
+
+## Puts a car so far from the ball, on its north-south line.
+func _line_up(guest: bool, distance: float, turn: float) -> void:
+	var at := _ball()._home.origin + Vector3(0, 3, distance)
+	var query := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 8.0, 1)
+	var hit := _car.get_world_3d().direct_space_state.intersect_ray(query)
+	at = (hit.position if hit else at) + Vector3.UP * 0.4
+	if guest:
+		_link.tell({"press": {}, "place": [at, turn]})
+	else:
+		_press({})
+		_car.start_again_at(Transform3D(Basis(Vector3.UP, turn), at))
+
+
+## Only the device in charge can put it back.
+func _reset_ball() -> void:
+	_together._ball._on_touched(_car)
+	_ball().return_home()
+
+
+func _throttle(guest: bool, value: float) -> void:
+	var actions := {"accelerate": value} if value > 0.0 else {}
+	if guest:
+		_link.tell({"press": actions})
+	else:
+		_press(actions)
 
 
 ## The guest drives into the host's car, or both into each other, from this distance.
@@ -213,6 +355,10 @@ func _obey(order: Dictionary) -> void:
 		_car.start_again_at(Transform3D(Basis(Vector3.UP, order.place[1]), order.place[0]))
 	if order.has("press"):
 		_press(order.press)
+	if order.has("kick"):
+		# As if its car had touched the ball.
+		_together._ball._on_touched(_car)
+		_ball().push(order.kick)
 	if order.has("pause"):
 		paused = order.pause
 	if order.has("vehicle"):
@@ -238,6 +384,7 @@ func _report(guest: bool) -> void:
 	var seen := other.global_position if is_instance_valid(other) else Vector3.INF
 	if guest:
 		_link.tell({"time": Time.get_unix_time_from_system(), "place": _car.global_position, "velocity": _car.linear_velocity, "seen": seen,
+				"ball": _ball().global_position if _ball() else Vector3.INF, "in_charge": _together._ball != null and _together._ball.in_charge,
 				"solid": is_instance_valid(other) and not (other.driver as RemoteDriver).ghost,
 				"vehicle": _car.selected, "emergency": _car.get_emergency_state()})
 	else:
