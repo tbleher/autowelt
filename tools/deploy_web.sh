@@ -33,7 +33,8 @@ test -s build/web/index.pck
 python3 tools/brotli_files.py build/web build/brotli-cache
 cp tools/pwa/htaccess build/web/.htaccess
 # --delete only inside the game's own folder. Upload the page last, so nobody
-# loads a new index.html with old data files.
-rsync -rtv --delete --chmod=D755,F644 --exclude index.html --exclude /treffpunkt build/web/ "$HOST:$ROOT/auto/"
+# loads a new index.html with old data files, and swap the files only once all have
+# arrived: a slow or broken connection must not leave a mixture.
+rsync -rtv --delay-updates --delete --chmod=D755,F644 --exclude index.html --exclude /treffpunkt build/web/ "$HOST:$ROOT/auto/"
 upload_meet
 rsync -rtv --chmod=F644 build/web/index.html "$HOST:$ROOT/auto/"
