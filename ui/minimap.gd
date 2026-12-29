@@ -34,6 +34,8 @@ const GHOST_COLOR := Color(0.35, 0.65, 1.0)
 const TRAFFIC_COLOR := Color(1.0, 1.0, 1.0)
 ## The same as TrafficCar.GROUP, but without needing the traffic, so that a build may leave it out.
 const TRAFFIC_GROUP := &"traffic_cars"
+## Set (as metadata) on the car of another player, whose bigger dot stays on the ring when it is outside.
+const FRIEND := &"friend"
 const WATER := Color(0.2, 0.5, 0.85)
 const NORTH_COLOR := Color(0.85, 0.15, 0.12)
 ## A car pointing up or down this steeply, or upside down in the loop, has no
@@ -203,8 +205,10 @@ func _move_traffic(radius: float) -> void:
 		dot.visible = false
 		if i < cars.size():
 			var at := _to_map(cars[i])
-			dot.visible = at.length() < radius - traffic_size
-			dot.position = size / 2.0 + at
+			var friend: bool = cars[i].has_meta(FRIEND)
+			dot.visible = friend or at.length() < radius - traffic_size
+			dot.position = size / 2.0 + (at.limit_length(radius) if friend else at)
+			dot.scale = Vector2.ONE * (1.7 if friend else 1.0)
 			# Opponents in a race have the colour of their paint.
 			dot.modulate = cars[i].get_meta(&"dot_color", Color.WHITE)
 

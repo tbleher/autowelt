@@ -24,5 +24,10 @@ static func write(section: String, key: String, value: Variant) -> void:
 
 
 static func _is_script_running() -> bool:
+	# A script that names classes of the game loads them, and static variables read their settings,
+	# before the script has become the main loop's.
+	var arguments := OS.get_cmdline_args()
+	if "-s" in arguments or "--script" in arguments:
+		return true
 	var tree := Engine.get_main_loop() as SceneTree
 	return tree != null and tree.get_script() != null

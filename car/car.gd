@@ -46,8 +46,14 @@ signal rescued(reason: String)
 ## The car is only put back to places that are not steeper than this.
 @export_range(5, 45, 1, "suffix:°") var max_rescue_slope := 18.0
 
-## A computer driver (see Race), or null for the player.
-var driver: RaceDriver
+## Drives instead of the player: a computer driver (see Race) or another device (see Together).
+var driver: CarDriver
+## Follows a car of another device, which alone decides about rescues.
+var remote := false
+## The pedals and the steering in this step, whoever works them; 1 is full left.
+var throttle_input := 0.0
+var brake_input := 0.0
+var steer_input := 0.0
 ## Kept standing, such as before a race: the engine can be revved, but the car does not move.
 var held := false
 
@@ -125,7 +131,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if global_position.y < fall_height:
+	if global_position.y < fall_height and not remote:
 		_place_at(_above_objects(_trail.start))
 		rescued.emit("fell out of the world")
 	elif driver == null and Input.is_action_just_pressed("reset_car"):
@@ -167,6 +173,11 @@ func start_again_at(place: Transform3D) -> void:
 	_trail.clear(place)
 	_place_at(place)
 	rescued.emit("new attempt")
+
+
+## Puts the car somewhere without changing where rescues lead.
+func put_at(place: Transform3D) -> void:
+	_place_at(place)
 
 
 ## Switches to another vehicle, even while driving.
@@ -211,6 +222,12 @@ func get_emergency_state() -> int:
 	if _siren.active:
 		return 2
 	return 1 if _blue_lights.active else 0
+
+
+## Sets what get_emergency_state() tells, as far as the vehicle can.
+func set_emergency_state(state: int) -> void:
+	_blue_lights.active = state > 0
+	_siren.active = state == 2 and _siren.stream != null
 
 
 func _next_emergency_state() -> void:
@@ -261,6 +278,7 @@ func _update_steering(delta: float) -> void:
 		stick = driver.steer
 	elif AutoSteer.enabled:
 		stick = _auto_steer.steer
+	steer_input = stick
 	var target := stick * get_max_steering()
 	steering = move_toward(steering, target, deg_to_rad(spec.steer_speed) * delta)
 
@@ -274,6 +292,8 @@ func _update_pedals() -> void:
 	elif AutoSteer.enabled:
 		throttle = _auto_steer.throttle
 		reverse = _auto_steer.brake
+	throttle_input = throttle
+	brake_input = reverse
 	var speed := get_forward_speed()
 	var force := 0.0
 	var brake_force := 0.0
@@ -316,7 +336,7 @@ func _update_pedals() -> void:
 	# Heavier vehicles need stronger brakes for the same effect.
 	var weight := mass / REFERENCE_MASS
 	brake = brake_force * bite * weight
-	handbrake_on = driver == null and Input.is_action_pressed("handbrake")
+	handbrake_on = driver.handbrake if driver else Input.is_action_pressed("handbrake")
 	if handbrake_on:
 		engine_force = 0.0
 		engine_load = 0.0
@@ -402,7 +422,7 @@ func _update_water(delta: float) -> void:
 		var immersed := clampf(water_depth, 0.0, 1.0)
 		apply_central_force(-linear_velocity * mass * water_drag * immersed)
 		_sunk_time = _sunk_time + delta if water_depth > rescue_depth else 0.0
-		if _sunk_time > rescue_delay:
+		if _sunk_time > rescue_delay and not remote:
 			_rescue()
 			rescued.emit("deep water")
 		return
@@ -442,6 +462,8 @@ func free_from_trouble(reason: String) -> void:
 
 ## For things in a level that no car may touch, such as lava.
 func rescue_from(reason: String) -> void:
+	if remote:
+		return
 	_rescue()
 	rescued.emit(reason)
 

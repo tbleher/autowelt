@@ -1,5 +1,5 @@
 class_name RaceDriver
-extends RefCounted
+extends CarDriver
 ## Drives a car around a RacingLine, for races. It uses the same pedals and steering as the
 ## player and works out its speeds from the vehicle's CarSpec, so it can drive all of them.
 
@@ -17,11 +17,6 @@ const STUCK_TIME := 2.0
 const REVERSE_TIME := 1.4
 ## Further from the line than this it is put back.
 const LOST_DISTANCE := 25.0
-
-var throttle := 0.0
-var brake := 0.0
-## 1 is full left, -1 full right, as from the player's stick.
-var steer := 0.0
 
 ## Share of the speed the vehicle could reach: 1 is as fast as this driver can.
 var pace := 1.0

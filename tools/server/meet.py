@@ -4,6 +4,7 @@
 It only passes on one letter each way (the SDP texts); the game's data never comes here.
 Every request is a POST with JSON, and so is the answer:
 
+    {"do": "stun"}                                     -> {"port": 3478}
     {"do": "open", "offer": "v=0..."}                  -> {"code": "4821", "key": "..."}
     {"do": "wait", "code": "4821", "key": "..."}       -> {"answer": "v=0..." or null}
     {"do": "join", "code": "4821"}                     -> {"offer": "v=0...", "key": "..."}
@@ -12,6 +13,8 @@ Every request is a POST with JSON, and so is the answer:
 Browsers hide their addresses behind names (abc.local) that the other one must look up by multicast,
 which fails in some networks. So the address that a request came from is added to its letter. That is
 the right one if both devices and the server are in one network, or if they reach the server by IPv6.
+On the internet, "stun" starts stun.py for some minutes, which tells browsers how their router shows
+them; most home routers lead that address back to the other device at home.
 
 A code works for one guest and for ten minutes. The letters hold network addresses, so each is
 deleted once it was fetched. Codes are short, for children to type, so guesses are limited.
@@ -22,6 +25,7 @@ import json
 import os
 import re
 import secrets
+import subprocess
 import sys
 import time
 from urllib.parse import urlsplit
@@ -34,6 +38,10 @@ MAX_WRONG = 30
 STATUS = {200: "OK", 400: "Bad Request", 403: "Forbidden", 404: "Not Found", 405: "Method Not Allowed",
           411: "Length Required", 413: "Content Too Large", 429: "Too Many Requests",
           500: "Internal Server Error"}
+
+
+class Done(Exception):
+    """The answer is ready without the rooms."""
 
 
 class Refused(Exception):
@@ -82,6 +90,15 @@ def add_address(letter, address):
     return re.sub(r"^a=candidate:(\S+) (\d+) (udp) (\d+) \S+\.local (.*(?:\r?\n|$))",
                   lambda m: f"{m[0]}a=candidate:{m[1]}9 {m[2]} {m[3]} {m[4]} {address} {m[5]}",
                   letter, flags=re.MULTILINE | re.IGNORECASE)
+
+
+def start_stun(folder):
+    """Starts stun.py, which ends by itself. If one is running, the new one sees that and ends at once."""
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stun.py")
+    port = int(os.environ.get("MEET_STUN_PORT", "3478"))
+    subprocess.Popen([sys.executable, "-I", script, folder, str(port)], stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, cwd="/")
+    return {"port": port}
 
 
 def find_room(state, request, now, role):
@@ -137,6 +154,9 @@ def main():
     status = 200
     try:
         request = read_request(os.environ, sys.stdin.buffer)
+        if request.get("do") == "stun":
+            answer = start_stun(os.environ["MEET_STATE"])
+            raise Done
         with open(os.path.join(os.environ["MEET_STATE"], "meet.json"), "a+", encoding="ascii") as file:
             os.fchmod(file.fileno(), 0o600)
             fcntl.flock(file, fcntl.LOCK_EX)
@@ -148,6 +168,8 @@ def main():
                 file.seek(0)
                 file.truncate()
                 file.write(json.dumps(state))
+    except Done:
+        pass
     except Refused as error:
         status, answer = error.status, {"error": str(error)}
     except Exception as error:  # Goes to Apache's error log; the caller learns no details.

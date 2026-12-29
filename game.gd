@@ -42,6 +42,8 @@ var _busy := false
 var _resolution := AdaptiveResolution.new()
 ## The light of the levels: morning, noon, evening or night, as the player chose.
 var time_of_day := TimeOfDay.new()
+## Driving with a player on another device.
+var together := Together.new()
 
 @onready var _world: Node3D = $World
 @onready var _car: Car = $Car
@@ -53,6 +55,8 @@ func _ready() -> void:
 		levels = lite_levels
 	add_child(_resolution)
 	add_child(time_of_day)
+	add_child(together)
+	together.setup(self, _car)
 	# Not DisplayServer.is_touchscreen_available(): it is also true while the mouse is turned
 	# into touches (touch controls, build mode), even on a desktop.
 	if OS.has_feature("web"):
@@ -91,6 +95,10 @@ func get_level_index() -> int:
 ## The scene of the current level.
 func get_level_path() -> String:
 	return _world.scene_file_path
+
+
+func get_level() -> Node3D:
+	return _world
 
 
 func get_level_name(index: int) -> String:

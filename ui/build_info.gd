@@ -49,6 +49,8 @@ static func get_report(game: Game, car: Car, frame_times: PackedFloat32Array,
 	if game:
 		lines.append("Tageszeit: " + game.time_of_day.get_name_shown())
 		lines.append("Lenkhilfe: " + ("an" if AutoSteer.enabled else "aus"))
+		if game.together.describe():
+			lines.append("Zusammen fahren: " + game.together.describe())
 		lines.append("Fahrzeuglicht: " + CarLights.MODE_NAMES[CarLights.mode])
 	if car:
 		var p := car.global_position

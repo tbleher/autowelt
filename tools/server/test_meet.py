@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Tests meet.py through dev_server.py: two players meeting, abuse and limits."""
 import json
+import os
+import socket
+import struct
 import tempfile
 import threading
 import time
@@ -10,9 +13,17 @@ import urllib.request
 from pathlib import Path
 
 import meet
+import stun
 from dev_server import make_server
 
 OFFER, ANSWER = "v=0\r\noffer", "v=0\r\nanswer"
+
+
+def read_command(process):
+    try:
+        return (process / "cmdline").read_text()
+    except OSError:
+        return ""
 
 
 class MeetTest(unittest.TestCase):
@@ -51,6 +62,46 @@ class MeetTest(unittest.TestCase):
         # Nothing is left of the two.
         self.assertNotIn("v=0", self.state.read_text())
         self.assertEqual(self.state.stat().st_mode & 0o777, 0o600)
+
+    def test_stun(self):
+        """The answer names the asker's own address; anything else gets none; one server at a time."""
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        folder = self.state.parent
+        os.environ["MEET_STUN_PORT"] = str(port)
+        self.addCleanup(os.environ.pop, "MEET_STUN_PORT")
+        self.assertEqual(meet.start_stun(str(folder)), {"port": port})
+        meet.start_stun(str(folder))
+        request = struct.pack("!HHI", 1, 0, stun.COOKIE) + b"twelve bytes"
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as browser:
+            browser.bind(("127.0.0.1", 0))
+            browser.settimeout(0.2)
+            for _ in range(25):
+                browser.sendto(request, ("127.0.0.1", port))
+                try:
+                    answer = browser.recv(100)
+                    break
+                except (TimeoutError, ConnectionError):
+                    continue
+            else:
+                self.fail("no answer")
+            self.assertEqual(answer[:20], struct.pack("!HHI", 0x101, 12, stun.COOKIE) + b"twelve bytes")
+            _, _, _, family, seen, host = struct.unpack("!HHBBHI", answer[20:])
+            self.assertEqual((family, seen ^ 0x2112), (1, browser.getsockname()[1]))
+            self.assertEqual(socket.inet_ntoa(struct.pack("!I", host ^ stun.COOKIE)), "127.0.0.1")
+            while True:  # late answers to repeated requests
+                try:
+                    browser.recv(100)
+                except TimeoutError:
+                    break
+            for bad in (b"", b"x" * 20, request + b"1234", request[:4] + b"\0" * 16, answer, request * 9):
+                browser.sendto(bad, ("127.0.0.1", port))
+            with self.assertRaises(TimeoutError):
+                browser.recv(100)
+        running = [p for p in Path("/proc").glob("[0-9]*") if str(folder) in read_command(p)]
+        self.assertEqual(len(running), 1)
+        os.kill(int(running[0].name), 15)
 
     def test_address(self):
         hidden = "a=candidate:1 1 {} 2113937151 ab-12.local 51234 typ host generation 0\r\n"

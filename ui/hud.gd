@@ -66,6 +66,7 @@ func _ready() -> void:
 			_photo_card.close()
 			_show_title("Lädt …", false))
 		game.level_changed.connect(_on_level_changed)
+		game.together.notice.connect(_show_title.bind(true))
 	_menu.setup(game, car)
 	_menu.update_found.connect(_show_title.bind("Neue Version im Menü", true))
 	_menu.album_emptied.connect(func() -> void:

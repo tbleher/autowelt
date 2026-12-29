@@ -1,0 +1,11 @@
+# Uploaded as .htaccess beside meet.py and stun.py: runs meet.py and serves nothing else.
+Options +ExecCGI -Indexes
+RewriteEngine Off
+Require all denied
+<Files "meet.py">
+	Require all granted
+	SetHandler cgi-script
+</Files>
+LimitRequestBody 30000
+SetEnv MEET_HOSTS spiele.fam-bleher.de
+SetEnv MEET_STATE /home/spiele-fam-bleher/treffpunkt

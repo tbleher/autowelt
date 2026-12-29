@@ -9,7 +9,7 @@ signal update_found
 ## The player has deleted all photos.
 signal album_emptied
 
-enum Page { MAIN, CREDITS, DEVICE, REPORT, KEYS, ALBUM }
+enum Page { MAIN, CREDITS, DEVICE, REPORT, KEYS, ALBUM, TOGETHER }
 
 ## What the keys do; also shown by the HUD at the start.
 const KEYS: Dictionary[String, String] = {
@@ -50,6 +50,9 @@ const FRAMES_SKIPPED := 60
 var build_mode: BuildMode
 var _game: Game
 var _car: Car
+## The code typed so far for joining another player, or null while none is asked for.
+var _typed_code: Variant = null
+var _was_together := false
 var _page := Page.MAIN
 var _frame_times: PackedFloat32Array = []
 var _next_frame := 0
@@ -99,6 +102,8 @@ func setup(game: Game, car: Car) -> void:
 	_car = car
 	_log.setup(game, car)
 	if game:
+		game.together.changed.connect(_on_together_changed)
+		game.together.notice.connect(func(text: String) -> void: _log.note("together: " + text))
 		game.level_loading.connect(func(level_name: String) -> void:
 			BuildInfo.set_stage("Laden von " + level_name))
 		game.level_changed.connect(func(level: Level) -> void:
@@ -138,6 +143,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_show_page(Page.MAIN)
 		get_viewport().set_input_as_handled()
+	elif visible and _page == Page.TOGETHER and _typed_code != null and event is InputEventKey \
+			and event.pressed and not event.echo:
+		if event.unicode >= 48 and event.unicode <= 57:
+			_type_code(char(event.unicode))
+		elif event.keycode == KEY_BACKSPACE:
+			_type_code("")
 
 
 ## Measures the frames while driving; the frame rate in the menu says little.
@@ -248,6 +259,9 @@ func _show_page(page: Page) -> void:
 				album_emptied.emit()
 				_show_page(Page.ALBUM))
 			_content.add_child(album)
+		Page.TOGETHER:
+			_title.text = "Zusammen fahren"
+			_fill_together()
 	_fit_width()
 	if page != Page.MAIN:
 		_back.grab_focus()
@@ -255,11 +269,15 @@ func _show_page(page: Page) -> void:
 
 ## On a phone held upright: narrower margins, and only as many buttons side by side as fit.
 func _fit_width() -> void:
+	# The frame grows with too many buttons side by side, but does not shrink back by itself.
+	_frame.set_anchors_and_offsets_preset.call_deferred(Control.PRESET_FULL_RECT)
 	var width := get_viewport().get_visible_rect().size.x
 	var side_margin := roundi(minf(margin, width * 0.025))
 	for side: String in ["left", "right"]:
 		_frame.add_theme_constant_override("margin_" + side, side_margin)
-	_title.add_theme_font_size_override("font_size", font_size * (6 if width < 700.0 else 8) / 5)
+	# The longest title only just fits between the two buttons there.
+	var narrow := 5 if _title.text.length() > 14 else 6
+	_title.add_theme_font_size_override("font_size", font_size * (narrow if width < 700.0 else 8) / 5)
 	# The scroll bar needs some room, too.
 	var room := width - side_margin * 2.0 - 12.0
 	for grid in _content.get_children():
@@ -297,6 +315,13 @@ func _fill_main() -> void:
 		album.add_theme_stylebox_override("normal", _make_box(Color(0.12, 0.5, 0.25)))
 		album.custom_minimum_size.x = 240.0
 		top.add_child(album)
+	if _game and Together.is_possible():
+		var together := _make_button("Zusammen fahren", func() -> void:
+			_typed_code = null
+			_show_page(Page.TOGETHER))
+		together.add_theme_stylebox_override("normal", _make_box(Color(0.12, 0.5, 0.25)))
+		together.custom_minimum_size.x = 240.0
+		top.add_child(together)
 	var race := get_tree().get_first_node_in_group(Race.GROUP) as Race
 	if race:
 		_content.add_child(_make_heading("Rennen gegen %d andere, %d Runden, alle mit deinem Fahrzeug" % [race.opponents, race.laps]))
@@ -348,6 +373,94 @@ func _fill_main() -> void:
 	more.add_child(_make_button("Fehler melden", _start_report))
 	if not DisplayServer.is_touchscreen_available():
 		more.add_child(_make_button("Tastatur", _show_page.bind(Page.KEYS)))
+
+
+## Connecting to another device; see Together.
+func _fill_together() -> void:
+	var together := _game.together
+	match together.phase:
+		Together.Phase.CONNECTED:
+			var there := together.get_their_level_name()
+			_content.add_child(_make_text("Du bist mit einem anderen Gerät verbunden."
+					+ (" Das andere Auto ist hier: %s." % there if there else "")))
+			var actions := _make_grid(2)
+			actions.add_child(_make_button("Zum anderen Auto", func() -> void:
+				close()
+				together.go_to_other()))
+			actions.add_child(_make_button("Aufhören", together.leave))
+		Together.Phase.OPENING:
+			_content.add_child(_make_text("Der Code kommt gleich …"))
+			_add_button_row([_make_button("Abbrechen", together.leave)])
+		Together.Phase.WAITING:
+			_content.add_child(_make_text("Drücke auf dem anderen Gerät im Menü „Zusammen fahren“ und "
+					+ "„Code eingeben“. Tippe dort diesen Code ein:"))
+			_content.add_child(_make_code(together.code))
+			_content.add_child(_make_text("Solange du wartest, kannst du weiterfahren."))
+			_add_button_row([_make_button("Abbrechen", together.leave)])
+		Together.Phase.JOINING:
+			_content.add_child(_make_text("Verbinde …"))
+			_add_button_row([_make_button("Abbrechen", together.leave)])
+		_ when _typed_code != null:
+			_content.add_child(_make_text("Welcher Code steht auf dem anderen Gerät?"))
+			_content.add_child(_make_code((_typed_code as String).rpad(4, "–")))
+			var keys := GridContainer.new()
+			keys.columns = 3
+			keys.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			keys.add_theme_constant_override("h_separation", 10)
+			keys.add_theme_constant_override("v_separation", 10)
+			_content.add_child(keys)
+			for digit: String in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0"]:
+				if digit:
+					var key := _make_button(digit, _type_code.bind(digit))
+					key.custom_minimum_size.x = 110.0
+					keys.add_child(key)
+				else:
+					keys.add_child(_make_button("Löschen", _type_code.bind("")))
+		_:
+			if together.problem:
+				_content.add_child(_make_text(together.problem))
+			_content.add_child(_make_text("Fahrt zu zweit mit zwei Geräten im selben WLAN. Auf dem einen Gerät "
+					+ "drückst du „Code anzeigen“, auf dem anderen „Code eingeben“."))
+			var row := _make_grid(2)
+			for choice: Array in [["Code anzeigen", together.host], ["Code eingeben", func() -> void:
+					_typed_code = ""
+					_show_page(Page.TOGETHER)]]:
+				var button := _make_button(choice[0], choice[1])
+				button.add_theme_stylebox_override("normal", _make_box(Color(0.12, 0.5, 0.25)))
+				row.add_child(button)
+			_content.add_child(_make_text("Tiere, Ball, Fähre und Bauwerke hat jedes Gerät für sich."))
+
+
+func _make_code(text: String) -> Label:
+	var label := Label.new()
+	label.text = " ".join(text.split(""))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", font_size * 3)
+	return label
+
+
+## Adds a digit, or takes the last one away; with four the connection is made.
+func _type_code(digit: String) -> void:
+	var typed: String = _typed_code
+	typed = typed + digit if digit else typed.left(-1)
+	if typed.length() == 4:
+		_typed_code = null
+		_game.together.join(typed)
+		return
+	_typed_code = typed
+	_show_page(Page.TOGETHER)
+
+
+func _on_together_changed() -> void:
+	var fresh := _game.together.is_connected_to_other() and not _was_together
+	_was_together = _game.together.is_connected_to_other()
+	if not visible or _page != Page.TOGETHER:
+		return
+	# Both can start driving at once.
+	if fresh:
+		close()
+	else:
+		_show_page(Page.TOGETHER)
 
 
 func _fill_keys() -> void:

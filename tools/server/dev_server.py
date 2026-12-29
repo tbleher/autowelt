@@ -17,7 +17,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-SCRIPTS = {"/fehlerbericht": "report.py", "/treffpunkt": "meet.py"}
+SCRIPTS = {"/fehlerbericht": "report.py", "/treffpunkt": "meet.py", "/treffpunkt/meet.py": "meet.py"}
 FAKE_SENDMAIL = """#!/bin/sh
 { echo "From test $(date -u '+%a %b %e %H:%M:%S %Y')"; sed 's/^From />From /'; echo; } >> "$REPORT_MBOX"
 """
@@ -57,6 +57,7 @@ def make_server(folder, port, mbox, state, address="127.0.0.1", **settings):
     environment = {"PATH": os.environ["PATH"], "REPORT_TO": "to@example.org", "REPORT_FROM": "games@example.org",
                    "REPORT_HOSTS": "localhost 127.0.0.1 spiele.fam-bleher.de", "REPORT_STATE": str(state),
                    "MEET_HOSTS": f"localhost 127.0.0.1 {address}", "MEET_STATE": str(state),
+                   "MEET_STUN_PORT": "47600",
                    "REPORT_SENDMAIL": str(sendmail), "REPORT_MBOX": str(mbox), **settings}
     handler = type("ConfiguredHandler", (Handler,), {"environment": environment})
     return ThreadingHTTPServer((address, port), partial(handler, directory=folder))

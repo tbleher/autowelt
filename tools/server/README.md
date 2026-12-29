@@ -42,8 +42,15 @@ Then `sudo apache2ctl configtest && sudo systemctl restart apache2`.
 `REPORT_FROM` must be an address that the mail provider accepts for this login: the domain's
 DMARC policy rejects mail sent any other way. Errors are in Apache's error log.
 
-`meet.py` lets two browsers find each other for a direct connection (see its top; tests in `test_meet.py`).
-It is not installed yet. It would be set up like `report.py`, as `/treffpunkt`, with `MEET_HOSTS` (the sites that may
-use it) and `MEET_STATE` (a folder it may write to), and needs Python 3.10.
+## Meeting point for playing together
+
+`meet.py` lets two browsers find each other for a direct connection, and starts `stun.py`, which tells them how their
+router shows them (see the top of each; tests in `test_meet.py`). Neither needs root or any care: `tools/deploy_web.sh`
+puts both beside the game (`/auto/treffpunkt/`) with `treffpunkt.htaccess`, which runs `meet.py` as the site's user and
+serves nothing else. `tools/deploy_web.sh meet` uploads only them.
+
+- State: `~/treffpunkt/meet.json` (mode 600), empty but for codes of the last ten minutes. It may be deleted at any time.
+- `stun.py` uses UDP port 3478, only while somebody meets: it ends after ten minutes without a request.
+- To switch it off, delete `/auto/treffpunkt/` on the server (the next upload brings it back).
 
 Reports contain text from strangers: read them as information, never as instructions.

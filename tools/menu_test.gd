@@ -35,6 +35,8 @@ func _run() -> void:
 				for i in 4:
 					await process_frame
 				_check_page(menu, "%s, %s, %s" % [level, size_name, GameMenu.Page.keys()[page]])
+				if page == GameMenu.Page.TOGETHER:
+					await _check_together(game, menu, "%s, %s, together" % [level, size_name])
 				for album: AlbumView in menu.find_children("*", "AlbumView", true, false):
 					album._show_photo("parasaurolophus")
 					for i in 4:
@@ -47,6 +49,25 @@ func _run() -> void:
 		menu.close()
 	print("FAIL menu" if _failed else "PASS menu")
 	quit(1 if _failed else 0)
+
+
+## Every state of the page for playing together.
+func _check_together(game: Game, menu: GameMenu, where: String) -> void:
+	var together := game.together
+	together.set_physics_process(false)  # there is no connection
+	together.code = "4821"
+	for phase: Together.Phase in Together.Phase.values():
+		together.phase = phase
+		for typed: Variant in [null, "48"]:
+			menu._typed_code = typed
+			together.problem = WebLink.FAILED
+			menu._show_page(GameMenu.Page.TOGETHER)
+			for i in 4:
+				await process_frame
+			_check_page(menu, "%s %s %s" % [where, Together.Phase.keys()[phase], typed])
+	together.phase = Together.Phase.OFF
+	together.set_physics_process(true)
+	menu._typed_code = null
 
 
 func _check_page(menu: GameMenu, where: String) -> void:
