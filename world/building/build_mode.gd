@@ -113,6 +113,7 @@ var _top_spacer: Control
 var _object_box: VBoxContainer
 var _stuff_buttons: Array[Button] = []
 var _fixed_button: Button
+var _turbo_button: Button
 var _stand_button: Button
 var _reset_one_button: Button
 var _color_row: HFlowContainer
@@ -929,6 +930,18 @@ func _toggle_fixed() -> void:
 	_after_property_change()
 
 
+## None, +10, +20, +40 km/h, and none again.
+func _next_turbo() -> void:
+	if not is_instance_valid(_selected):
+		return
+	_building.remember()
+	var turbos := BuiltObject.TURBOS
+	_selected.turbo = turbos[(turbos.find(_selected.turbo) + 1) % turbos.size()]
+	_selected.rebuild()
+	_after_property_change()
+	_flash("Turbo: Autos werden hier %d km/h schneller" % _selected.turbo if _selected.turbo else "Turbo aus", false)
+
+
 ## A movable object must stand clear of the ground: it is put back on its place again.
 func _after_property_change() -> void:
 	_selected.go_home()
@@ -1179,6 +1192,9 @@ func _update_buttons() -> void:
 		for i in _stuff_buttons.size():
 			_mark(_stuff_buttons[i], _selected.stuff == i)
 		_mark(_fixed_button, _selected.fixed)
+		_turbo_button.visible = _selected.can_have_turbo()
+		_turbo_button.text = "Turbo: +%d" % _selected.turbo if _selected.turbo else "Turbo: Aus"
+		_mark(_turbo_button, _selected.has_turbo())
 		_stand_button.visible = _selected.shape == BuiltObject.Shape.CYLINDER
 		_stand_button.text = "Hinlegen" if _is_upright() else "Aufstellen"
 
@@ -1415,6 +1431,10 @@ func _build_ui() -> void:
 	properties.add_child(_make_button("Farbe", func() -> void: _color_row.visible = not _color_row.visible))
 	_fixed_button = _make_button("Fest", _toggle_fixed)
 	properties.add_child(_fixed_button)
+	_turbo_button = _make_button("Turbo: Aus", _next_turbo)
+	# So that nothing moves when it changes.
+	_turbo_button.custom_minimum_size.x = font_size * 6.5
+	properties.add_child(_turbo_button)
 	var actions := _make_flow(_object_box)
 	var tilting := _make_group(actions)
 	var tilt_back := _make_button("Kippen", _tilt.bind(-TILT_STEP))

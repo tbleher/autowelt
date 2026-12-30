@@ -100,7 +100,8 @@ Later, as tools rather than shapes:
 - **Hinge ("Gelenk"):** tap two objects, and they are joined at that point. A seesaw needs it: a
   plank on a high hill rocks for a moment and then slides off sideways. The same tool gives
   drawbridges and swinging doors.
-- **Boost pad ("Turbo"), start, gates and finish** for own courses (see below).
+- **Start, gates and finish** for own courses (see below). The boost ("Turbo") is built: a property of fixed
+  cuboids, wedges and ramps rather than a shape of its own.
 
 ## Materials and colour
 

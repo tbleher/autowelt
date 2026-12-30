@@ -90,6 +90,8 @@ var _vert_air_distance := 0.0
 var _vert_air_time := 0.0
 ## The ramp the wheels touched last, or null.
 var _last_ramp: SkateRamp
+## Makes it faster on built objects with a turbo.
+var _turbo := Turbo.new(self)
 var _sunk_time := 0.0
 var _driven_wheels := 2
 
@@ -145,6 +147,9 @@ func _physics_process(delta: float) -> void:
 	_update_water(delta)
 	_update_suspension()
 	_press_on_objects()
+	# The other device decides how fast its car is.
+	if not remote and not held:
+		_turbo.drive(_front_wheels + _rear_wheels, delta)
 	_update_vert_air(delta)
 	_update_trail()
 	_update_steering(delta)
@@ -525,6 +530,7 @@ func _place_at(new_transform: Transform3D) -> void:
 	angular_velocity = Vector3.ZERO
 	steering = 0.0
 	_auto_steer.reset()
+	_turbo.reset()
 	_vert_air_ramp = null
 	_last_ramp = null
 	_landing_marks.cancel_jump()

@@ -700,6 +700,12 @@ changed, update it in the same commit.
   has been built since (`RescueTrail.is_free`), and puts the car on top of what stands on the start.
   The follow camera keeps out of fixed objects like out of the ground, but looks through movable ones:
   a foam block lying on the car's rear pulled it inside the car.
+- **Turbo** (`BuiltObject.turbo`, `car/turbo.gd`): fixed cuboids, wedges and ramps can make cars 10, 20 or 40 km/h faster than they
+  came, all vehicles alike (the user's wish, instead of one speed for all). Once per crossing, only along the arrows (`turbo.gdshader`,
+  +Z), and several in a row add up, to 180 km/h at most. It pushes along the ground until that speed is reached, and only once the
+  wheels at the back are on the part: earlier, cars ran their nose into the ramp. After such a part the car is kept
+  level in the air, as fast jumps ended on the roof; jumps without turbo are unchanged. Above about 50 km/h, cars still bump into
+  the foot of the steepest ramp, with or without turbo. Sound: `tools/make_turbo_sound.py`.
 - Saved as `user://bauten/<level>/<id>.json` with `current.txt` naming the one in the world: after each
   change, and while driving whenever pushed objects have come to rest. Undo keeps 20 whole copies,
   and starts anew with another Bauwerk. Objects that fall out of the world or sink go back to where
@@ -918,6 +924,8 @@ parts, lets a seesaw settle while building, switches between several Bauwerke, d
 hatchback through each lane of the example in the hills, drives every
 vehicle over a wedge, drops a heavy block on the car, pushes light and heavy blocks and tips a plank.
 It saves in `user://bauten_test`, never in the player's Bauwerk.
+`tools/turbo_test.gd` tests the turbo: `-- rules` (button, speed gained, arrows) and `-- ramps` (every vehicle, three ramps) can run at
+once; `-- edge` throws cars over the mountains around the hills, from where they must come back.
 
 `$G --headless --path . -s tools/together_test.gd` (60 s, in real time) starts a second game and connects both through a link as bad as a poor
 Wi-Fi: following, crashes, pushing, menu, vehicles, nonsense, silence, levels. `-- ball` (40 s, can run at the same time) tests the shared ball:

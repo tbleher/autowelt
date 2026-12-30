@@ -51,6 +51,11 @@ const LAYER := 1 | 32
 const OBJECT_LAYER := 32
 const MASK := 1 | 2 | 4 | 8
 
+## What a turbo adds to a car's speed, in km/h; the first is none.
+const TURBOS: Array[int] = [0, 10, 20, 40]
+const TURBO_COLORS: Array[Color] = [Color.BLACK, Color(1.0, 0.85, 0.2), Color(1.0, 0.5, 0.08), Color(1.0, 0.15, 0.3)]
+const TURBO_SHADER := preload("res://world/building/turbo.gdshader")
+
 const STONE_TEXTURE := "res://world/textures/rock023_alb_ht.png"
 
 const LOOK_COLORS := {
@@ -67,6 +72,8 @@ var size := Vector3(2.0, 1.0, 2.0)
 var stuff := Stuff.WOOD
 var color := 1
 var fixed := true
+## One of TURBOS. Works only while it is fixed; see Turbo.
+var turbo := 0
 ## Where it was built: position, turn about the vertical (degrees), and tilt about its X axis.
 var home_position := Vector3.ZERO
 var home_yaw := 0.0
@@ -82,6 +89,8 @@ var held := false:
 
 var _mesh := MeshInstance3D.new()
 var _collision := CollisionShape3D.new()
+## The arrows of a turbo, or null.
+var _arrows: MeshInstance3D
 ## Further convex pieces of a shape that is not convex (the ramp).
 var _more_collisions: Array[CollisionShape3D] = []
 
@@ -114,6 +123,16 @@ func rebuild() -> void:
 	physics_material_override = _get_physics_material(stuff)
 	continuous_cd = minf(minf(size.x, size.y), size.z) < CCD_BELOW
 	freeze = fixed or held
+	_update_arrows()
+
+
+## Whether this kind of object can have a turbo: it needs a way up or along.
+func can_have_turbo() -> bool:
+	return fixed and shape in [Shape.BOX, Shape.WEDGE, Shape.RAMP]
+
+
+func has_turbo() -> bool:
+	return turbo > 0 and can_have_turbo()
 
 
 func set_look(look: Look) -> void:
@@ -226,6 +245,8 @@ func to_data() -> Dictionary:
 		"fixed": fixed,
 		"home": [home_position.x, home_position.y, home_position.z, home_yaw, home_tilt],
 	}
+	if turbo > 0:
+		data["turbo"] = turbo
 	if not fixed and is_moved():
 		var q := global_basis.get_rotation_quaternion()
 		var p := global_position
@@ -247,6 +268,9 @@ static func from_data(data: Dictionary) -> BuiltObject:
 		object.size = Vector3(float(s[0]), float(s[1]), float(s[2]))
 	object.color = clampi(int(data.get("color", 0)), 0, COLORS.size() - 1)
 	object.fixed = bool(data.get("fixed", true))
+	object.turbo = int(data.get("turbo", 0))
+	if object.turbo not in TURBOS:
+		object.turbo = 0
 	var home: Array = data.get("home", [])
 	if home.size() != 5:
 		object.free()
@@ -336,6 +360,47 @@ func _make_mesh_and_shape() -> Array:
 	var box := BoxShape3D.new()
 	box.size = size
 	return [box_mesh, box]
+
+
+## Arrows along the top, towards +Z: up the wedge and the ramp.
+func _update_arrows() -> void:
+	if not has_turbo():
+		if _arrows:
+			_arrows.queue_free()
+			_arrows = null
+		return
+	if _arrows == null:
+		_arrows = MeshInstance3D.new()
+		_arrows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_arrows)
+	var profile := PackedVector2Array([Vector2(-size.z, size.y) / 2.0, Vector2(size.z, size.y) / 2.0])
+	if shape == Shape.WEDGE:
+		profile[0].y = -size.y / 2.0
+	elif shape == Shape.RAMP:
+		profile = ramp_profile(size.z, size.y)
+	# A margin shows the object's own colour.
+	var half := size.x / 2.0 - minf(0.15, size.x * 0.1)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var way := 0.0
+	for i in profile.size() - 1:
+		var step := profile[i + 1] - profile[i]
+		var lift := Vector2(-step.y, step.x).normalized() * 0.015
+		var a := profile[i] + lift
+		var b := profile[i + 1] + lift
+		for corner: Array in [[a, -1.0, way], [b, 1.0, way + step.length()], [b, -1.0, way + step.length()],
+				[a, -1.0, way], [a, 1.0, way], [b, 1.0, way + step.length()]]:
+			tool.set_normal(Vector3(0.0, lift.y, lift.x).normalized())
+			tool.set_uv(Vector2(corner[1] * half, corner[2]))
+			tool.add_vertex(Vector3(corner[1] * half, corner[0].y, corner[0].x))
+		way += step.length()
+	_arrows.mesh = tool.commit()
+	var material := ShaderMaterial.new()
+	material.shader = TURBO_SHADER
+	material.set_shader_parameter(&"color", TURBO_COLORS[TURBOS.find(turbo)])
+	material.set_shader_parameter(&"speed", 1.5 + turbo * 0.08)
+	material.set_shader_parameter(&"reach", minf(half * 0.8, 1.2))
+	_arrows.material_override = material
 
 
 ## A cylinder lying along Z.
