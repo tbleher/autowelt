@@ -261,8 +261,8 @@ changed, update it in the same commit.
 - Not yet: reporting at the next start that the browser ended the game.
 
 ### Playing together (`net/`, `tools/server/meet.py`, `tools/server/stun.py`)
-- "Zusammen fahren" in the menu, only in the web build: two devices in one network. One shows a code of four digits, the
-  other types it in and is put beside the first car. A browser cannot be a server and an HTTPS page may not open `ws://` to
+- "Zusammen fahren" in the menu, only in the web build: two to four devices (`MAX_PLAYERS`) in one network. One shows a code of four digits, the
+  other types it in and is put beside the first car; then the first can show a code for one more ("Noch ein Gerät"). A browser cannot be a server and an HTTPS page may not open `ws://` to
   a computer at home, so the browsers connect directly by WebRTC (`WebLink`, Godot's own classes); the web server only lets
   them find each other. The desktop build would need Godot's webrtc-native add-on.
 - `Together` (child of `Game`, `game.together`): each device decides about its own car and sends a `CarState` (65 bytes) 30 times
@@ -271,6 +271,11 @@ changed, update it in the same commit.
 - The other car (`other_car`, `Car.remote`) is a real `Car` with a `RemoteDriver`: it gets the other player's pedals and steering, so
   wheels, dust, tyre marks and sounds come by themselves, and is pulled towards the place received, carried on by its speed for
   the message's age. It is not shown late (an earlier plan), or crashes would not fit. Rescues are only the other device's business.
+- Every device is connected to every other one (`Partner`), so that crashes and kicks need no detour. The one with the lowest number invites: it
+  tells the others of the newcomer (`introduce`), each opens a code of its own with `meet.py`, which nobody sees, and the inviter passes it on (`meet`).
+  One more try if that fails; after that these two do not see each other. If the inviter leaves, the others go on and the next one invites.
+  Numbers are never used again: a higher one came later. Crashes between two other cars are left to their devices; here they do not touch each other.
+- With several others each gets its colour (turquoise, orange, purple; in the order they came, so each device has its own), as the menu calls them by it.
 - Crashes: on both devices both cars are solid with their real masses, and each one's own car is what counts. For 0.35 s after a new
   contact the pull is weak, as what the other device says does not know of the crash yet; with a weak pull during the
   whole contact, cars pushing each other drifted 1.3 m apart in the two pictures.
@@ -279,10 +284,10 @@ changed, update it in the same commit.
 - The game still pauses in the menu: the player's car then stands still on the other device, whose game goes on.
 - The ball is shared (`BallShare`, `BallState`, 46 bytes, 30 times a second). The device whose car touched it last is in charge and says
   where it is; on the other one it is a real ball too, pulled there, so both kick without delay. Taking charge raises `claim`: the higher
-  one counts, on a tie the host's. So of two kicks at the same moment one is lost. If the one in charge pauses or is silent for 0.5 s, the other
+  one counts, on a tie the lower player number. So of two kicks at the same moment one is lost. If the one in charge pauses or is silent for 0.5 s, another
   takes over; a browser that stalls while the second car appears does that too, which is harmless. Who comes into a level gets the ball of the one already there. Animals only turn it away on the device in charge.
 - Each device has its own animals, traffic, ferry and Bauwerke, and only animals near its own player react. So the other car may drive on
-  a ferry that is elsewhere here. If both drive the same vehicle, the other one is turquoise here (`OTHER_COLOR`). Its dot stays on the minimap's ring.
+  a ferry that is elsewhere here. If both drive the same vehicle, the other one is turquoise here (`COLORS`). Its dot stays on the minimap's ring.
 - Without news for 3 s the car vanishes, after 60 s the connection is given up. A reconnection needs a new code.
 - `meet.py` (CGI) passes on one letter (SDP) each way. A code works for one guest and ten minutes, wrong codes are limited, and letters
   are deleted once fetched, as they hold addresses. It runs from `.htaccess` in `/auto/treffpunkt/`, without root.
@@ -295,7 +300,9 @@ changed, update it in the same commit.
   packets, pauses up to 129 ms. "Geräteinfo" shows the same for the running game ("Zusammen fahren").
 - Measured in the test with 5-15 ms delay, 5 % loss and pauses of 60 ms: usually 0.2 m off at up to 78 km/h, at most 0.6 m;
   the ball kicked at 60 km/h usually about 0.3 m, at most 1.2 m.
-- Not yet: more than two players, shared Bauwerke and ferry, races against each other.
+- With four in the test (`together_four_test.gd`): the worst car usually 0.3 m off, at most 0.7 m. The time per frame with three other cars is measured
+  only for races (see there), not yet on a tablet.
+- Not yet: shared Bauwerke and ferry, races against each other.
 
 ### Levels
 - A level is a scene with `level.gd` on its root and a `Start` marker. Only one
@@ -914,8 +921,9 @@ It saves in `user://bauten_test`, never in the player's Bauwerk.
 
 `$G --headless --path . -s tools/together_test.gd` (60 s, in real time) starts a second game and connects both through a link as bad as a poor
 Wi-Fi: following, crashes, pushing, menu, vehicles, nonsense, silence, levels. `-- ball` (40 s, can run at the same time) tests the shared ball:
-kicks by either, squeezed between both, menu; `-- ball same` with both in one level from the start. `node tools/together_web_test.mjs <folder>` (100 s) does
-it with the web build in two invisible Chromes and saves pictures; `ADDRESS=https://...` tests the published game (`LOCAL_FILES=1` spares a slow line the big files), `NO_NAMES=1` with
+kicks by either, squeezed between both, menu; `-- ball same` with both in one level from the start. `tools/together_four_test.gd` (75 s) does it with four games: joining, a crash between
+two others, the ball, leaving, a failed connection, the inviter leaving. `node tools/together_web_test.mjs <folder>` (100 s) does
+it with the web build in two invisible Chromes (`PLAYERS=3`: three) and saves pictures; `ADDRESS=https://...` tests the published game (`LOCAL_FILES=1` spares a slow line the big files), `NO_NAMES=1` with
 names that cannot be looked up.
 
 `node tools/net_test/test.mjs` (30 s) connects invisible Chromes and a Firefox with the connection test page;

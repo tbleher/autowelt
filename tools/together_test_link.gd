@@ -9,8 +9,10 @@ var told := Callable()
 ## Lets nothing through, like a tablet that is showing something else.
 var silent := false
 
-## Two tests at once need different ones.
-var port := 47811
+## Added to the ports: two tests at once need different ones.
+var port_shift := 0
+## Every game in a test needs codes of its own.
+static var next_code := 420
 
 var _socket := PacketPeerUDP.new()
 var _connected := false
@@ -23,12 +25,14 @@ var _sure := PackedStringArray()
 
 
 func host() -> void:
-	_open(port, port + 1)
-	code_ready.emit("0420")
+	var code := "%04d" % next_code
+	next_code += 1
+	_open(_get_port(code), _get_port(code) + 1)
+	code_ready.emit(code)
 
 
-func join(_code: String) -> void:
-	_open(port + 1, port)
+func join(code: String) -> void:
+	_open(_get_port(code) + 1, _get_port(code))
 
 
 func close() -> void:
@@ -71,6 +75,10 @@ func _delay() -> float:
 
 func _now() -> float:
 	return Time.get_ticks_usec() / 1e6
+
+
+func _get_port(code: String) -> int:
+	return 47811 + port_shift + (int(code) - 420) * 2
 
 
 func _open(own: int, other: int) -> void:

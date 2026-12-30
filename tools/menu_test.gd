@@ -65,7 +65,31 @@ func _check_together(game: Game, menu: GameMenu, where: String) -> void:
 			for i in 4:
 				await process_frame
 			_check_page(menu, "%s %s %s" % [where, Together.Phase.keys()[phase], typed])
+	# With three others, and with two while a code is shown.
+	together.number = 0
+	for i in 3:
+		var partner := Partner.new(PeerLink.new(), Partner.Role.INVITED, i + 1)
+		partner.slot = i
+		partner.greeted = true
+		partner.level = game.get_level_path()
+		together.partners.append(partner)
+	together.phase = Together.Phase.CONNECTED
+	menu._typed_code = null
+	for count: int in [3, 2]:
+		if count == 2:
+			together.partners.pop_back().link.free()
+			together._link = PeerLink.new()
+		menu._show_page(GameMenu.Page.TOGETHER)
+		for i in 4:
+			await process_frame
+		_check_page(menu, "%s with %d others" % [where, count])
+	together._link.free()
+	together._link = null
+	for partner in together.partners:
+		partner.link.free()
+	together.partners.clear()
 	together.phase = Together.Phase.OFF
+	together.number = -1
 	together.set_physics_process(true)
 	menu._typed_code = null
 

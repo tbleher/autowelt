@@ -1,6 +1,6 @@
 class_name BallState
 extends RefCounted
-## What the device in charge of the ball tells the other about it: 46 bytes. Everything comes
+## What the device in charge of the ball tells the others about it: 46 bytes. Everything comes
 ## from another device, so `from_bytes` accepts nothing that could do harm.
 
 const KIND := 2
@@ -10,7 +10,7 @@ const SIZE := 46
 var step := 0
 ## See CarState.
 var visit := 0
-## Goes up each time the other device takes charge; the higher one counts.
+## Goes up each time another device takes charge; the higher one counts.
 var claim := 0
 var place := Vector3.ZERO
 var velocity := Vector3.ZERO

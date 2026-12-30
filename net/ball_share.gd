@@ -1,10 +1,10 @@
 class_name BallShare
 extends RefCounted
-## One ball for two players. The device whose car touched it last is in charge of it and tells
-## the other where it is. There it is a real ball too, so that both cars kick it without delay,
+## One ball for all players. The device whose car touched it last is in charge of it and tells
+## the others where it is. There it is a real ball too, so that all cars kick it without delay,
 ## but it is pulled towards the place received. Used by Together.
 
-## Seconds without news after which the other device takes charge: its player is in the menu.
+## Seconds without news after which another device takes charge: its player is in the menu.
 const QUIET_TIME := 0.5
 ## Seconds a state is carried on with its speed.
 const CARRY_ON := 0.25
@@ -19,51 +19,57 @@ const SOFT_TIME := 0.15
 const MAX_ERROR := 6.0
 
 var in_charge := true
+## The higher claim counts; of equal ones that of the lower player number.
 var claim := 0
+## This player's number, and that of the player whose device is in charge if it is not this one.
+var number := 0
+var chief := -1
 
 var _ball: KickBall
 var _car: Car
-var _is_guest := false
 var _state: BallState
 var _quiet := 0.0
 var _soft := 0.0
 
 
-func _init(car: Car, is_guest: bool) -> void:
+func _init(car: Car) -> void:
 	_car = car
-	_is_guest = is_guest
 
 
-## The player has come into a level. If the other one is there already, that ball counts.
+## The player has come into a level. If another one is there already, that ball counts.
 func enter() -> void:
 	_let_go()
 	in_charge = true
 	claim = 0
 
 
-## The other player has come into this level: the ball is where it is here.
+## Another player has come into this level: the ball is where it is here.
 func welcome() -> void:
-	_take_charge()
+	if in_charge:
+		_take_charge()
 
 
-## The connection has ended.
+## The connections have ended.
 func finish() -> void:
+	in_charge = true
 	_let_go()
 
 
-func take(state: BallState) -> void:
-	if state.claim < claim or state.claim == claim and in_charge and not _is_guest:
+func take(state: BallState, from: int) -> void:
+	if state.claim < claim or state.claim == claim and from > (number if in_charge else chief):
 		return
-	if state.claim == claim and _state and state.step <= _state.step:
+	# Each device has its own clock.
+	if state.claim == claim and from == chief and _state and state.step <= _state.step:
 		return
 	in_charge = false
+	chief = from
 	claim = state.claim
 	_state = state
 	_quiet = 0.0
 
 
-## Once per physics step while the game is running. `driver` is that of the other car, whose
-## clock tells how old a state is, or null while it is not here.
+## Once per physics step while the game is running. `driver` is that of the car whose
+## device is in charge: its clock tells how old a state is. Null while it is not here.
 func update(ball: KickBall, driver: RemoteDriver, delta: float) -> void:
 	if ball != _ball:
 		_let_go()
@@ -114,6 +120,7 @@ func _pull(age: float, delta: float) -> void:
 
 func _take_charge() -> void:
 	in_charge = true
+	chief = -1
 	claim += 1
 	_state = null
 	_quiet = 0.0

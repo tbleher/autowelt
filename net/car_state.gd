@@ -1,6 +1,6 @@
 class_name CarState
 extends RefCounted
-## What a device tells the other about its car, 30 times a second: 65 bytes. Everything
+## What a device tells the others about its car, 30 times a second: 65 bytes. Everything
 ## comes from another device, so `from_bytes` accepts nothing that could do harm.
 
 const KIND := 1

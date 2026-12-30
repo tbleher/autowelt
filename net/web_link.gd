@@ -4,7 +4,7 @@ extends PeerLink
 ## (tools/server/meet.py), which passes on one letter each way; the game's data goes from
 ## device to device. Only in the web build: the desktop would need Godot's webrtc-native add-on.
 
-const FAILED := ("Die Geräte haben sich nicht gefunden. Sind beide im selben WLAN? "
+const FAILED := ("Die Geräte haben sich nicht gefunden. Sind alle im selben WLAN? "
 		+ "Manche Gast-WLANs lassen Geräte nicht miteinander sprechen.")
 const NO_SERVER := "Keine Verbindung zum Server. Bist du online?"
 const WRONG_CODE := "Diesen Code gibt es nicht. Codes gelten zehn Minuten und nur für ein Gerät."

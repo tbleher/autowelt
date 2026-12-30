@@ -52,7 +52,8 @@ var _game: Game
 var _car: Car
 ## The code typed so far for joining another player, or null while none is asked for.
 var _typed_code: Variant = null
-var _was_together := false
+## A code was shown or typed and nobody has come yet.
+var _awaiting := false
 var _page := Page.MAIN
 var _frame_times: PackedFloat32Array = []
 var _next_frame := 0
@@ -380,14 +381,30 @@ func _fill_together() -> void:
 	var together := _game.together
 	match together.phase:
 		Together.Phase.CONNECTED:
-			var there := together.get_their_level_name()
-			_content.add_child(_make_text("Du bist mit einem anderen Gerät verbunden."
-					+ (" Das andere Auto ist hier: %s." % there if there else "")))
+			var count := together.partners.size()
+			var text := "Du bist mit %s verbunden." % ("einem anderen Gerät" if count == 1 else "%d anderen Geräten" % count)
+			for partner in together.partners:
+				var there := together.get_level_name(partner)
+				if there:
+					text += " Das %s Auto ist hier: %s." % [together.get_car_name(partner), there]
+			_content.add_child(_make_text(text))
 			var actions := _make_grid(2)
-			actions.add_child(_make_button("Zum anderen Auto", func() -> void:
-				close()
-				together.go_to_other()))
+			for partner in together.partners:
+				# "Zum anderen Auto", "Zum orangen Auto", "Zum lila Auto"
+				var name_ := together.get_car_name(partner)
+				actions.add_child(_make_button("Zum %s Auto" % (name_ + "n" if name_.ends_with("e") else name_), func() -> void:
+					close()
+					together.go_to(partner)))
+			if together.can_invite() and not together.is_inviting():
+				actions.add_child(_make_button("Noch ein Gerät", together.host))
 			actions.add_child(_make_button("Aufhören", together.leave))
+			if together.is_inviting():
+				_content.add_child(_make_text("Tippe auf dem nächsten Gerät diesen Code ein:" if together.code else "Der Code kommt gleich …"))
+				if together.code:
+					_content.add_child(_make_code(together.code))
+				_add_button_row([_make_button("Code ausblenden", together.stop_inviting)])
+			elif together.problem:
+				_content.add_child(_make_text(together.problem))
 		Together.Phase.OPENING:
 			_content.add_child(_make_text("Der Code kommt gleich …"))
 			_add_button_row([_make_button("Abbrechen", together.leave)])
@@ -419,8 +436,8 @@ func _fill_together() -> void:
 		_:
 			if together.problem:
 				_content.add_child(_make_text(together.problem))
-			_content.add_child(_make_text("Fahrt zu zweit mit zwei Geräten im selben WLAN. Auf dem einen Gerät "
-					+ "drückst du „Code anzeigen“, auf dem anderen „Code eingeben“."))
+			_content.add_child(_make_text("Fahrt zu zweit, zu dritt oder zu viert, jeder mit einem Gerät im selben WLAN. Auf dem ersten "
+					+ "Gerät drückst du „Code anzeigen“, auf dem zweiten „Code eingeben“. Danach können weitere dazukommen."))
 			var row := _make_grid(2)
 			for choice: Array in [["Code anzeigen", together.host], ["Code eingeben", func() -> void:
 					_typed_code = ""
@@ -452,11 +469,12 @@ func _type_code(digit: String) -> void:
 
 
 func _on_together_changed() -> void:
-	var fresh := _game.together.is_connected_to_other() and not _was_together
-	_was_together = _game.together.is_connected_to_other()
+	var together := _game.together
+	var fresh := _awaiting and together.is_connected_to_other() and not together.is_inviting() and not together.problem
+	_awaiting = together.is_inviting() or together.phase in [Together.Phase.OPENING, Together.Phase.WAITING, Together.Phase.JOINING]
 	if not visible or _page != Page.TOGETHER:
 		return
-	# Both can start driving at once.
+	# All can start driving at once.
 	if fresh:
 		close()
 	else:

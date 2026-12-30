@@ -38,7 +38,7 @@ func _run() -> void:
 	_together.make_link = func() -> PeerLink:
 		_link = Link.new()
 		if _with_ball:
-			_link.port += 20 if "same" in OS.get_cmdline_user_args() else 10
+			_link.port_shift = 20 if "same" in OS.get_cmdline_user_args() else 10
 		_link.told = _obey if guest else _note_report
 		return _link
 	physics_frame.connect(_report.bind(guest))
@@ -68,12 +68,12 @@ func _run() -> void:
 
 
 func _test() -> void:
-	await _until(func() -> bool: return is_instance_valid(_together.other_car), 25.0)
-	if not is_instance_valid(_together.other_car):
+	await _until(func() -> bool: return is_instance_valid(_other_car()), 25.0)
+	if not is_instance_valid(_other_car()):
 		_check("connected", false)
 		return
 	await _wait(1.5)
-	var other := _together.other_car
+	var other := _other_car()
 	_check("the guest came to the host's level, beside the car: %.1f m" % _gap(), _gap() > 2.5 and _gap() < 14.0)
 	_check("both cars are solid", not _ghost() and _last_report.solid)
 	_check("the wheels stand on the ground", other.get_node("WheelGround").wheels.all(func(w: Variant) -> bool: return w.touching))
@@ -145,40 +145,40 @@ func _test() -> void:
 
 	# Nonsense from the other device.
 	for data: PackedByteArray in [PackedByteArray(), PackedByteArray([1, 2, 3]), _nonsense(NAN), _nonsense(INF), _nonsense(1e30)]:
-		_together._link._fast.append(data)
+		_link._fast.append(data)
 	for text: String in ["", "{", "[]", "{\"level\": 5, \"visit\": \"x\"}", "{\"hour\": \"nan\", \"ping\": []}", "{\"hello\": %d}" % Together.PROTOCOL]:
-		_together._listen(text)
+		_together._listen(_together.partners[0], text)
 	await _wait(0.5)
-	_check("nonsense does no harm", _together.is_connected_to_other() and other.global_position.is_finite() and is_instance_valid(_together.other_car))
+	_check("nonsense does no harm", _together.is_connected_to_other() and other.global_position.is_finite() and is_instance_valid(_other_car()))
 
 	# A tablet that shows something else for a while.
 	_link.silent = true
 	await _wait(3.6)
-	_check("without news the other car vanishes", _together.other_car == null and _together.is_connected_to_other())
+	_check("without news the other car vanishes", _other_car() == null and _together.is_connected_to_other())
 	_link.silent = false
 	await _wait(1.0)
-	_check("and comes back", is_instance_valid(_together.other_car) and not _ghost())
+	_check("and comes back", is_instance_valid(_other_car()) and not _ghost())
 
 	_link.tell({"level": "town"})
-	await _until(func() -> bool: return _together._their_level.contains("town"), 8.0)
-	_check("in another level it is not here", _together.other_car == null and _together.get_their_level_name() == "Kleinstadt")
+	await _until(func() -> bool: return _together.partners[0].level.contains("town"), 8.0)
+	_check("in another level it is not here", _other_car() == null and _together.get_level_name(_together.partners[0]) == "Kleinstadt")
 	await _wait(1.0)
-	await _together.go_to_other()
+	await _together.go_to(_together.partners[0])
 	await _wait(2.5)
 	_check("going there: %s, %.1f m apart" % [_game.get_level_path().get_file(), _gap()], _game.get_level_path().contains("town")
 			and _gap() > 2.5 and _gap() < 20.0 and not _ghost())
 	print("  " + _together.describe())
 	_link.tell({"leave": true})
 	await _wait(1.0)
-	_check("the guest leaves", _together.phase == Together.Phase.OFF and _together.other_car == null and _together.problem != "")
+	_check("the guest leaves", _together.phase == Together.Phase.OFF and _other_car() == null and _together.problem != "")
 
 
 func _test_ball() -> void:
 	var ball := _ball()
 	# Not where the guest's level has it, to see whose ball counts.
 	ball.put_at(ball.global_position + Vector3(6, 0.5, 0), Vector3.ZERO, Vector3.ZERO)
-	await _until(func() -> bool: return is_instance_valid(_together.other_car), 25.0)
-	if not is_instance_valid(_together.other_car):
+	await _until(func() -> bool: return is_instance_valid(_other_car()), 25.0)
+	if not is_instance_valid(_other_car()):
 		_check("connected", false)
 		return
 	await _wait(2.0)
@@ -253,10 +253,10 @@ func _test_ball() -> void:
 	# Nonsense from the other device.
 	for value: float in [NAN, INF, 1e30]:
 		var state := BallState.new()
-		state.visit = _together._their_visit
+		state.visit = _together.partners[0].visit
 		state.claim = share.claim + 5
 		state.place.x = value
-		_together._link._fast.append(state.to_bytes())
+		_link._fast.append(state.to_bytes())
 	await _wait(0.2)
 	_check("nonsense does no harm", share.in_charge and ball.global_position.is_finite())
 
@@ -380,7 +380,7 @@ func _enter(level: String) -> void:
 func _report(guest: bool) -> void:
 	if not is_instance_valid(_link) or not is_instance_valid(_car):
 		return
-	var other := _together.other_car
+	var other := _other_car()
 	var seen := other.global_position if is_instance_valid(other) else Vector3.INF
 	if guest:
 		_link.tell({"time": Time.get_unix_time_from_system(), "place": _car.global_position, "velocity": _car.linear_velocity, "seen": seen,
@@ -419,25 +419,29 @@ func _top_speed() -> float:
 
 
 func _gap() -> float:
-	return _car.global_position.distance_to(_together.other_car.global_position) if is_instance_valid(_together.other_car) else INF
+	return _car.global_position.distance_to(_other_car().global_position) if is_instance_valid(_other_car()) else INF
 
 
 func _ghost() -> bool:
-	return (_together.other_car.driver as RemoteDriver).ghost
+	return (_other_car().driver as RemoteDriver).ghost
 
 
 ## Standing cars: how differently the two sides see them.
 func _disagreement() -> float:
-	return maxf(_together.other_car.global_position.distance_to(_last_report.place),
+	return maxf(_other_car().global_position.distance_to(_last_report.place),
 			_car.global_position.distance_to(_last_report.seen))
 
 
 func _nonsense(value: float) -> PackedByteArray:
 	var state := _together._get_state()
-	state.visit = _together._their_visit
+	state.visit = _together.partners[0].visit
 	state.step += 100000
 	state.place.origin.x = value
 	return state.to_bytes()
+
+
+func _other_car() -> Car:
+	return _together.partners[0].car if _together.partners else null
 
 
 func _wait(seconds: float) -> void:
