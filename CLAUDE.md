@@ -877,6 +877,8 @@ and `-- savanna passages`: tunnel, bridge and ferry. `off` measures without the 
 `node tools/loading_test.mjs` (80 s) tests the loading page of `build/web` in invisible Chromes (`BROWSER=firefox` or `webkit`): broken and
 silent connections, missing files, too little memory, an update from an older build (`OLD=<folder>`). Run it after changing the page or updating Godot.
 
+`node tools/sound_web_test.mjs` (40 s) checks that the web build is silent while its page is hidden and sounds again afterwards.
+
 `tools/album_web_test.mjs` empties the album in the web build (invisible Chrome, run by `../underwater/tools/web_picture.sh`, see its top)
 and checks that it stays empty after loading the page again. It clicks at fixed places: look at its pictures when the menu changes.
 
@@ -1072,6 +1074,7 @@ value. Measured in Chrome on the UHD 630 at an iPad's 2360 x 1376: 49 ms per fra
 all this, 27 ms after, of which 16 ms are Chrome's own. The cost of the terrain is per
 pixel: a coarser mesh and simpler shading hardly helped.
 The preset's `html/head_include` has a script for Safari on iOS: it sets
-`navigator.audioSession` to playback, so sound plays with the silent switch on,
+`navigator.audioSession` to playback, so sound plays with the silent switch on (but iPadOS then plays on
+while the device is locked, so the script stops all sound whenever the page is hidden),
 and resumes the audio on `touchend`/`click` (Godot does it on `touchstart`,
 which Safari does not accept). Terrain3D's export plugin prints a harmless `get_version` error.
