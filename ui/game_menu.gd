@@ -54,6 +54,7 @@ var _car: Car
 var _typed_code: Variant = null
 ## A code was shown or typed and nobody has come yet.
 var _awaiting := false
+var _partners_before := 0
 var _page := Page.MAIN
 var _frame_times: PackedFloat32Array = []
 var _next_frame := 0
@@ -282,6 +283,12 @@ func _fit_width() -> void:
 	# The scroll bar needs some room, too.
 	var room := width - side_margin * 2.0 - 12.0
 	for grid in _content.get_children():
+		if grid.has_meta(&"keypad"):
+			# Two rows on a phone held sideways, so that no digit is hidden below; 0 then follows 9.
+			var low := get_viewport().get_visible_rect().size.y < 600.0
+			grid.columns = 6 if low else 3
+			var zero: Node = grid.get_children().filter(func(key: Button) -> bool: return key.text == "0")[0]
+			grid.move_child(zero, 9 if low else 10)
 		if not grid is GridContainer or not grid.has_meta(&"most_columns"):
 			continue
 		var widest := 1.0
@@ -399,7 +406,7 @@ func _fill_together() -> void:
 				actions.add_child(_make_button("Noch ein Gerät", together.host))
 			actions.add_child(_make_button("Aufhören", together.leave))
 			if together.is_inviting():
-				_content.add_child(_make_text("Tippe auf dem nächsten Gerät diesen Code ein:" if together.code else "Der Code kommt gleich …"))
+				_content.add_child(_make_text("Für weitere Geräte gilt dieser Code:" if together.code else "Der Code kommt gleich …"))
 				if together.code:
 					_content.add_child(_make_code(together.code))
 				_add_button_row([_make_button("Code ausblenden", together.stop_inviting)])
@@ -409,7 +416,9 @@ func _fill_together() -> void:
 			_content.add_child(_make_text("Der Code kommt gleich …"))
 			_add_button_row([_make_button("Abbrechen", together.leave)])
 		Together.Phase.WAITING:
-			_content.add_child(_make_text("Drücke auf dem anderen Gerät im Menü „Zusammen fahren“ und "
+			if together.problem:
+				_content.add_child(_make_text(together.problem))
+			_content.add_child(_make_text("Drücke auf den anderen Geräten im Menü „Zusammen fahren“ und "
 					+ "„Code eingeben“. Tippe dort diesen Code ein:"))
 			_content.add_child(_make_code(together.code))
 			_content.add_child(_make_text("Solange du wartest, kannst du weiterfahren."))
@@ -421,7 +430,7 @@ func _fill_together() -> void:
 			_content.add_child(_make_text("Welcher Code steht auf dem anderen Gerät?"))
 			_content.add_child(_make_code((_typed_code as String).rpad(4, "–")))
 			var keys := GridContainer.new()
-			keys.columns = 3
+			keys.set_meta(&"keypad", true)
 			keys.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			keys.add_theme_constant_override("h_separation", 10)
 			keys.add_theme_constant_override("v_separation", 10)
@@ -437,7 +446,7 @@ func _fill_together() -> void:
 			if together.problem:
 				_content.add_child(_make_text(together.problem))
 			_content.add_child(_make_text("Fahrt zu zweit, zu dritt oder zu viert, jeder mit einem Gerät im selben WLAN. Auf dem ersten "
-					+ "Gerät drückst du „Code anzeigen“, auf dem zweiten „Code eingeben“. Danach können weitere dazukommen."))
+					+ "Gerät drückst du „Code anzeigen“, auf allen anderen „Code eingeben“."))
 			var row := _make_grid(2)
 			for choice: Array in [["Code anzeigen", together.host], ["Code eingeben", func() -> void:
 					_typed_code = ""
@@ -470,7 +479,8 @@ func _type_code(digit: String) -> void:
 
 func _on_together_changed() -> void:
 	var together := _game.together
-	var fresh := _awaiting and together.is_connected_to_other() and not together.is_inviting() and not together.problem
+	var fresh := _awaiting and together.partners.size() > _partners_before and not together.problem
+	_partners_before = together.partners.size()
 	_awaiting = together.is_inviting() or together.phase in [Together.Phase.OPENING, Together.Phase.WAITING, Together.Phase.JOINING]
 	if not visible or _page != Page.TOGETHER:
 		return

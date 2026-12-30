@@ -4,7 +4,7 @@ extends SceneTree
 
 const SIZES: Dictionary[String, Vector2i] = {
 	"iPhone upright": Vector2i(650, 1164), "narrow phone": Vector2i(600, 1200),
-	"sideways": Vector2i(1152, 540), "desktop": Vector2i(1152, 648),
+	"sideways": Vector2i(1152, 540), "iPhone sideways": Vector2i(1250, 487), "desktop": Vector2i(1152, 648),
 }
 
 var _failed := false
@@ -65,6 +65,11 @@ func _check_together(game: Game, menu: GameMenu, where: String) -> void:
 			for i in 4:
 				await process_frame
 			_check_page(menu, "%s %s %s" % [where, Together.Phase.keys()[phase], typed])
+			for key: Button in menu.find_children("*", "Button", true, false):
+				if key.is_visible_in_tree() and key.text.length() == 1 \
+						and key.get_global_rect().end.y > menu._scroll.get_global_rect().end.y:
+					_failed = true
+					print("FAIL %s: key %s is out of sight" % [where, key.text])
 	# With three others, and with two while a code is shown.
 	together.number = 0
 	for i in 3:

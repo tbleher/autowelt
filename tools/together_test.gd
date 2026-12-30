@@ -36,9 +36,12 @@ func _run() -> void:
 	_car = get_first_node_in_group(&"player")
 	_together = _game.together
 	_together.make_link = func() -> PeerLink:
-		_link = Link.new()
+		var link := Link.new()
 		if _with_ball:
-			_link.port_shift = 20 if "same" in OS.get_cmdline_user_args() else 10
+			link.port_shift = 20 if "same" in OS.get_cmdline_user_args() else 10
+		if _link:  # the host waits for a third player, who never comes
+			return link
+		_link = link
 		_link.told = _obey if guest else _note_report
 		return _link
 	physics_frame.connect(_report.bind(guest))
@@ -170,7 +173,7 @@ func _test() -> void:
 	print("  " + _together.describe())
 	_link.tell({"leave": true})
 	await _wait(1.0)
-	_check("the guest leaves", _together.phase == Together.Phase.OFF and _other_car() == null and _together.problem != "")
+	_check("the guest leaves, the code still counts", _together.phase == Together.Phase.WAITING and _together.code == "0420" and _other_car() == null and _together.problem != "")
 
 
 func _test_ball() -> void:
@@ -264,7 +267,7 @@ func _test_ball() -> void:
 	await _wait(0.3)
 	_link.tell({"leave": true})
 	await _wait(1.0)
-	_check("alone again, the ball is the host's own", _together.phase == Together.Phase.OFF and not ball.follows)
+	_check("alone again, the ball is the host's own", _together.phase == Together.Phase.WAITING and not ball.follows)
 
 
 var _ball_errors: Array[float] = []

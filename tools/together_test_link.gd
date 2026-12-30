@@ -13,6 +13,10 @@ var silent := false
 var port_shift := 0
 ## Every game in a test needs codes of its own.
 static var next_code := 420
+## What the other game must join with. A link that goes on with the code of another one shows that one's
+## code, but needs a port of its own here.
+var real_code := ""
+var shown_code := ""
 
 var _socket := PacketPeerUDP.new()
 var _connected := false
@@ -24,11 +28,12 @@ var _fast: Array[PackedByteArray] = []
 var _sure := PackedStringArray()
 
 
-func host() -> void:
-	var code := "%04d" % next_code
+func host(_for_more := false, previous: PeerLink = null) -> void:
+	real_code = "%04d" % next_code
 	next_code += 1
-	_open(_get_port(code), _get_port(code) + 1)
-	code_ready.emit(code)
+	shown_code = previous.shown_code if previous else real_code
+	_open(_get_port(real_code), _get_port(real_code) + 1)
+	code_ready.emit(shown_code)
 
 
 func join(code: String) -> void:
@@ -114,6 +119,7 @@ func _process(_delta: float) -> void:
 		if not _connected:
 			_connected = true
 			_put(3, [])
+			answered.emit()
 			is_open = true
 			opened.emit()
 		var content := data.slice(1)

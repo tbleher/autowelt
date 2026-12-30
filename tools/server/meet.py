@@ -9,6 +9,7 @@ Every request is a POST with JSON, and so is the answer:
     {"do": "wait", "code": "4821", "key": "..."}       -> {"answer": "v=0..." or null}
     {"do": "join", "code": "4821"}                     -> {"offer": "v=0...", "key": "..."}
     {"do": "answer", "code": "4821", "key": "...", "answer": "v=0..."} -> {}
+    {"do": "close", "code": "4821", "key": "..."}      -> {}
 
 Browsers hide their addresses behind names (abc.local) that the other one must look up by multicast,
 which fails in some networks. So the address that a request came from is added to its letter. That is
@@ -16,8 +17,12 @@ the right one if both devices and the server are in one network, or if they reac
 On the internet, "stun" starts stun.py for some minutes, which tells browsers how their router shows
 them; most home routers lead that address back to the other device at home.
 
-A code works for one guest and for ten minutes. The letters hold network addresses, so each is
-deleted once it was fetched. Codes are short, for children to type, so guesses are limited.
+A code works for ten minutes. Usually it is for one guest. With "more": true in "open" it stays: once
+the host has fetched an answer, it opens the same code again with its key and a new offer, for the
+next guest. Until then "join" is refused with 409 (busy): ask again after a second.
+
+The letters hold network addresses, so each is deleted once it has done its work. Codes are short, for
+children to type, so guesses are limited.
 """
 import fcntl
 import ipaddress
@@ -32,11 +37,13 @@ from urllib.parse import urlsplit
 
 MAX_BYTES = 20_000
 LIFETIME = 600
+# A guest who has not answered for so many seconds makes room for the next one.
+ANSWER_TIME = 20
 MAX_ROOMS = 100
 # Wrong codes per minute, of all players together.
 MAX_WRONG = 30
 STATUS = {200: "OK", 400: "Bad Request", 403: "Forbidden", 404: "Not Found", 405: "Method Not Allowed",
-          411: "Length Required", 413: "Content Too Large", 429: "Too Many Requests",
+          409: "Conflict", 411: "Length Required", 413: "Content Too Large", 429: "Too Many Requests",
           500: "Internal Server Error"}
 
 
@@ -102,12 +109,12 @@ def start_stun(folder):
 
 
 def find_room(state, request, now, role):
-    """The room of a code, for its "host" or "guest" with their key, or for a "new" guest."""
+    """The room of a code, for its "host" or "guest" with their key, or for a "new" guest, who may find it busy."""
     code = request.get("code")
     room = state["rooms"].get(code) if isinstance(code, str) else None
     key = request.get("key")
     if role == "new":
-        good = room is not None and room["guest"] is None
+        good = room is not None and (room["more"] or room["guest"] is None)
     else:
         expected = room and room[role]
         good = isinstance(key, str) and bool(expected) and secrets.compare_digest(key.encode(), expected.encode())
@@ -126,27 +133,43 @@ def handle(request, state, now, address=""):
     match request.get("do"):
         case "open":
             offer = add_address(get_letter(request, "offer"), address)
+            if "code" in request:
+                code, room = find_room(state, request, now, "host")
+                room.update(guest=None, offer=offer, answer=None)
+                return {"code": code, "key": room["host"]}
             if len(rooms) >= MAX_ROOMS:
                 raise Refused(429, "too many codes")
             code = next(c for c in iter(lambda: f"{secrets.randbelow(10000):04}", None) if c not in rooms)
             key = secrets.token_urlsafe(16)
-            rooms[code] = {"time": now, "host": key, "guest": None, "offer": offer, "answer": None}
+            rooms[code] = {"time": now, "host": key, "guest": None, "joined": 0, "offer": offer,
+                           "answer": None, "more": request.get("more") is True}
             return {"code": code, "key": key}
         case "join":
             _, room = find_room(state, request, now, "new")
-            room["guest"] = secrets.token_urlsafe(16)
-            offer, room["offer"] = room["offer"], None
+            if room["offer"] is None or room["guest"] and now - room["joined"] < ANSWER_TIME:
+                raise Refused(409, "busy")
+            room.update(guest=secrets.token_urlsafe(16), joined=now)
+            offer = room["offer"]
+            if not room["more"]:
+                room["offer"] = None
             return {"offer": offer, "key": room["guest"]}
         case "answer":
             answer = add_address(get_letter(request, "answer"), address)
             _, room = find_room(state, request, now, "guest")
-            room["answer"] = answer
+            room.update(answer=answer, offer=None)
             return {}
         case "wait":
             code, room = find_room(state, request, now, "host")
-            if room["answer"]:
+            answer = room["answer"]
+            if answer and room["more"]:
+                room.update(guest=None, answer=None)
+            elif answer:
                 del rooms[code]
-            return {"answer": room["answer"]}
+            return {"answer": answer}
+        case "close":
+            code, _ = find_room(state, request, now, "host")
+            del rooms[code]
+            return {}
     raise Refused(400, "unknown request")
 
 

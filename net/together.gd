@@ -6,8 +6,8 @@ extends Node
 ## what was built) each device has for itself. A child of Game, it goes on while the game is paused:
 ## a player in the menu does not stop the others, for whom that car just stands still.
 ##
-## Every device is connected to every other one. The player with the lowest number shows the codes; who
-## has typed one is introduced to the rest: each of them opens a code of its own, which nobody sees.
+## Every device is connected to every other one. The player with the lowest number shows a code, the same
+## for all while there is room; who has typed it is introduced to the rest: each of them opens a code of its own, which nobody sees.
 
 signal changed
 ## Something to tell the player, in German.
@@ -48,8 +48,10 @@ var make_link := func() -> PeerLink: return WebLink.new()
 
 var _game: Game
 var _car: Car
-## The connection for the code shown or typed, until it is open.
+## The connection for the code shown or typed. When somebody has typed the code shown, that connection
+## goes to `_arriving` until it is open, and a new one waits here with the same code.
 var _link: PeerLink
+var _arriving: Array[PeerLink] = []
 ## Connections being made to players that the inviter has introduced, by their number.
 var _meetings: Dictionary[int, PeerLink] = {}
 ## Who has been given a second code because the first one failed.
@@ -89,7 +91,7 @@ func setup(game: Game, car: Car) -> void:
 			_say_all({"hour": game.time_of_day.hour}))
 
 
-## Shows a code for another device; while connected, for one more.
+## Shows a code for other devices; while connected, for more of them.
 func host() -> void:
 	if phase == Phase.CONNECTED:
 		if not can_invite():
@@ -101,6 +103,12 @@ func host() -> void:
 		phase = Phase.OPENING
 		_ball = BallShare.new(_car)
 	problem = ""
+	_invite()
+	changed.emit()
+
+
+## Waits for the next player, with the same code as the link before, if there was one.
+func _invite(previous: PeerLink = null) -> void:
 	_link = _make_link(Partner.Role.INVITED)
 	var link := _link
 	link.code_ready.connect(func(text: String) -> void:
@@ -110,8 +118,18 @@ func host() -> void:
 		if phase == Phase.OPENING:
 			phase = Phase.WAITING
 		changed.emit())
-	link.host()
-	changed.emit()
+	link.answered.connect(func() -> void:
+		if link != _link:
+			return
+		_arriving.append(link)
+		_link = null
+		if partners.size() + _arriving.size() < MAX_PLAYERS - 1:
+			_invite(link)
+		else:
+			code = ""
+			link.end_code()
+			changed.emit())
+	link.host(true, previous)
 
 
 func join(typed: String) -> void:
@@ -130,12 +148,12 @@ func can_invite() -> bool:
 			and partners.all(func(partner: Partner) -> bool: return partner.greeted and number < partner.number)
 
 
-## Whether a code is on its way or shown for one more player.
+## Whether a code is on its way or shown for more players.
 func is_inviting() -> bool:
 	return is_connected_to_other() and _link != null
 
 
-## Takes back the code for one more player.
+## Takes back the code for more players.
 func stop_inviting() -> void:
 	if is_inviting():
 		_drop_invitation()
@@ -212,6 +230,8 @@ func _on_opened(link: PeerLink, role: Partner.Role, its_number: int) -> void:
 	if link == _link:
 		_link = null
 		code = ""
+	elif link in _arriving:
+		_arriving.erase(link)
 	elif _meetings.get(its_number) == link:
 		_meetings.erase(its_number)
 	else:
@@ -229,9 +249,11 @@ func _on_opened(link: PeerLink, role: Partner.Role, its_number: int) -> void:
 		partner.slot += 1
 	partners.append(partner)
 	phase = Phase.CONNECTED
+	problem = ""
 	partner.say({"hello": PROTOCOL, "hour": _game.time_of_day.hour, "number": number, "you": its_number})
 	partner.say(_get_level_message())
-	notice.emit("Verbunden!" if partners.size() == 1 else "Noch ein Auto ist dabei!")
+	notice.emit(("Verbunden!" if partners.size() == 1 else "Noch ein Auto ist dabei!")
+			+ (" Code für weitere: " + code if code else ""))
 	changed.emit()
 
 
@@ -243,6 +265,15 @@ func _on_closed(reason: String, link: PeerLink) -> void:
 		code = ""
 		problem = reason
 		if partners.is_empty():
+			_finish(reason)
+		changed.emit()
+		return
+	if link in _arriving:
+		_arriving.erase(link)
+		problem = reason
+		if phase == Phase.CONNECTED:
+			notice.emit("Ein Gerät konnte nicht dazukommen")
+		elif _link == null and _arriving.is_empty():
 			_finish(reason)
 		changed.emit()
 		return
@@ -283,6 +314,7 @@ func _lose(partner: Partner, reason: String, text: String) -> void:
 	if partners.is_empty():
 		if _link and phase == Phase.CONNECTED:
 			phase = Phase.WAITING if code else Phase.OPENING
+			problem = reason
 			_ball.finish()
 		else:
 			_finish(reason)
@@ -316,9 +348,10 @@ func _drop_invitation() -> void:
 
 func _finish(reason: String) -> void:
 	_drop_invitation()
-	for link: PeerLink in _meetings.values():
+	for link: PeerLink in _meetings.values() + _arriving:
 		_drop_link(link)
 	_meetings.clear()
+	_arriving.clear()
 	_second_tries.clear()
 	problem = reason
 	phase = Phase.OFF

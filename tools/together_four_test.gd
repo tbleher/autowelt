@@ -63,10 +63,11 @@ func _run() -> void:
 func _test(games: Array[int]) -> void:
 	var ball := _ball()
 	ball.put_at(ball.global_position + Vector3(6, 0.5, 0), Vector3.ZERO, Vector3.ZERO)
+	_together.host()
 	for guest in [1, 2, 3]:
-		_together.host()
+		_check("the code is still the same", _together.code == "0420")
 		games.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"),
-				"-s", "tools/together_four_test.gd", "--", str(guest), _together.code]))
+				"-s", "tools/together_four_test.gd", "--", str(guest), _together._link.real_code]))
 		await _until(func() -> bool: return _all_met(guest), 25.0)
 		_check("guest %d is connected to all" % guest, _all_met(guest))
 	if not _good:
@@ -75,7 +76,7 @@ func _test(games: Array[int]) -> void:
 		return
 	await _wait(1.5)
 	_check("numbers %s" % str(_guests("number")), _guests("number") == [1, 2, 3])
-	_check("no fifth player", not _together.can_invite() and not _reports[1].can_invite)
+	_check("no fifth player", _together.code == "" and not _together.is_inviting() and not _together.can_invite() and not _reports[1].can_invite)
 	_check("three colours: %s" % str(_guests("colours")), _together.partners.map(func(p: Partner) -> int: return p.slot) == [0, 1, 2]
 			and _guests("colours").all(func(slots: Array) -> bool: return slots.size() == 3 and slots.all(func(s: int) -> bool: return slots.count(s) == 1)))
 	_check("the ball is where the host has it: %.2f m" % _ball_error(), _ball_error() < 0.3

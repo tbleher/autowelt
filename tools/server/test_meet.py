@@ -63,6 +63,40 @@ class MeetTest(unittest.TestCase):
         self.assertNotIn("v=0", self.state.read_text())
         self.assertEqual(self.state.stat().st_mode & 0o777, 0o600)
 
+    def test_more_guests(self):
+        """One code for several guests, one after the other."""
+        room = self.ask(do="open", offer=OFFER, more=True)
+        for i in range(3):
+            guest = self.ask(do="join", code=room["code"])
+            self.assertEqual(guest["offer"], OFFER + str(i or ""))
+            self.assertEqual(self.post({"do": "join", "code": room["code"]})[0], 409, "two at once")
+            self.ask(do="answer", code=room["code"], key=guest["key"], answer=ANSWER)
+            self.assertEqual(self.post({"do": "join", "code": room["code"]})[0], 409, "before the answer is fetched")
+            self.assertEqual(self.ask(do="wait", **room)["answer"], ANSWER)
+            self.assertNotIn("v=0", self.state.read_text())
+            self.assertEqual(self.post({"do": "join", "code": room["code"]})[0], 409, "no new offer yet")
+            self.assertEqual(self.post({"do": "answer", "code": room["code"], "key": guest["key"], "answer": ANSWER})[0], 404)
+            self.assertIsNone(self.ask(do="wait", **room)["answer"])
+            self.assertEqual(self.post({"do": "open", "offer": OFFER, "code": room["code"], "key": "guess"})[0], 404)
+            self.assertEqual(self.ask(do="open", offer=f"{OFFER}{i + 1}", more=True, **room), room)
+        self.assertEqual(self.post({"do": "close", "code": room["code"], "key": "guess"})[0], 404)
+        self.ask(do="close", **room)
+        self.assertEqual(self.post({"do": "join", "code": room["code"]})[0], 404)
+
+    def test_silent_guest(self):
+        """Who takes the offer and never answers does not block the code."""
+        now = time.time()
+        state = {"rooms": {}, "wrong": []}
+        room = meet.handle({"do": "open", "offer": OFFER, "more": True}, state, now)
+        join = {"do": "join", "code": room["code"]}
+        first = meet.handle(join, state, now)
+        with self.assertRaises(meet.Refused):
+            meet.handle(join, state, now + meet.ANSWER_TIME - 1)
+        self.assertEqual(meet.handle(join, state, now + meet.ANSWER_TIME + 1)["offer"], OFFER)
+        with self.assertRaises(meet.Refused):
+            meet.handle({"do": "answer", "code": room["code"], "key": first["key"], "answer": ANSWER}, state, now)
+        self.assertEqual(state["wrong"], [now], "being busy is no wrong code")
+
     def test_stun(self):
         """The answer names the asker's own address; anything else gets none; one server at a time."""
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:

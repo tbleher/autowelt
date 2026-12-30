@@ -231,7 +231,7 @@ changed, update it in the same commit.
   and always the version. The game is paused meanwhile. Built in code; it belongs
   to the HUD. Future settings go on its main page. N still switches levels directly.
 - On phones held upright (600-650 units wide) button grids get fewer columns (`_fit_width`, `_make_grid`): the menu
-  once ran off the right edge there. `tools/menu_test.gd` checks every page at four sizes.
+  once ran off the right edge there. Held sideways, the keypad for codes has two rows, or the 0 was hidden below. `tools/menu_test.gd` checks every page at five sizes.
 - `Game.level_names` repeats each level's `display_name`, so that the menu need not
   load levels; a warning appears if they differ.
 - `ui/credits.gd` is the German text of `CREDITS.md`: change both together. Entries
@@ -262,7 +262,8 @@ changed, update it in the same commit.
 
 ### Playing together (`net/`, `tools/server/meet.py`, `tools/server/stun.py`)
 - "Zusammen fahren" in the menu, only in the web build: two to four devices (`MAX_PLAYERS`) in one network. One shows a code of four digits, the
-  other types it in and is put beside the first car; then the first can show a code for one more ("Noch ein Gerät"). A browser cannot be a server and an HTTPS page may not open `ws://` to
+  others type it in and are put beside the first car. The same code counts for all until four are connected: once somebody has typed it, the first device
+  makes a new connection wait behind it (`Together._invite`). At first each code was for one device only, and the third player, who typed the one on the screen, never got in. A browser cannot be a server and an HTTPS page may not open `ws://` to
   a computer at home, so the browsers connect directly by WebRTC (`WebLink`, Godot's own classes); the web server only lets
   them find each other. The desktop build would need Godot's webrtc-native add-on.
 - `Together` (child of `Game`, `game.together`): each device decides about its own car and sends a `CarState` (65 bytes) 30 times
@@ -289,8 +290,8 @@ changed, update it in the same commit.
 - Each device has its own animals, traffic, ferry and Bauwerke, and only animals near its own player react. So the other car may drive on
   a ferry that is elsewhere here. If both drive the same vehicle, the other one is turquoise here (`COLORS`). Its dot stays on the minimap's ring.
 - Without news for 3 s the car vanishes, after 60 s the connection is given up. A reconnection needs a new code.
-- `meet.py` (CGI) passes on one letter (SDP) each way. A code works for one guest and ten minutes, wrong codes are limited, and letters
-  are deleted once fetched, as they hold addresses. It runs from `.htaccess` in `/auto/treffpunkt/`, without root.
+- `meet.py` (CGI) passes on one letter (SDP) each way. A code works for ten minutes; while one guest is joining, the next
+  is told to wait (409) and asks again. Wrong codes are limited, and letters are deleted once they have done their work, as they hold addresses. It runs from `.htaccess` in `/auto/treffpunkt/`, without root.
 - Browsers hide their addresses behind names (`abc.local`) looked up by multicast, which failed in the home Wi-Fi. So `meet.py`
   adds the address a request came from (right when the server is in the same network) and starts `stun.py` for ten minutes: with it browsers
   learn how the router shows them, and the FritzBox leads that back to the other device at home (tested). No third party is asked. Other
@@ -934,7 +935,7 @@ once; `-- edge` throws cars over the mountains around the hills, from where they
 Wi-Fi: following, crashes, pushing, menu, vehicles, nonsense, silence, levels. `-- ball` (40 s, can run at the same time) tests the shared ball:
 kicks by either, squeezed between both, menu; `-- ball same` with both in one level from the start. `tools/together_four_test.gd` (75 s) does it with four games: joining, a crash between
 two others, the ball, leaving, a failed connection, the inviter leaving. `node tools/together_web_test.mjs <folder>` (100 s) does
-it with the web build in two invisible Chromes (`PLAYERS=3`: three) and saves pictures; `ADDRESS=https://...` tests the published game (`LOCAL_FILES=1` spares a slow line the big files), `NO_NAMES=1` with
+it with the web build in two invisible Chromes (`PLAYERS=3` or `4`: more, all typing the same code at once) and saves pictures; `ADDRESS=https://...` tests the published game (`LOCAL_FILES=1` spares a slow line the big files), `NO_NAMES=1` with
 names that cannot be looked up.
 
 `node tools/net_test/test.mjs` (30 s) connects invisible Chromes and a Firefox with the connection test page;

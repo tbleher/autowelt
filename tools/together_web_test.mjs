@@ -2,7 +2,7 @@
 //   node tools/together_web_test.mjs <folder for pictures>
 //   ADDRESS=https://... tests the published game with its own meeting point instead.
 //   LOCAL_FILES=1 then takes the big files from build/web, for a slow line (they must be the same).
-//   PLAYERS=3: a third Chrome joins and must find both others.
+//   PLAYERS=3 or 4: more Chromes type the same code at the same time, and all must find each other.
 //   NO_NAMES=1: as in networks where the hidden names (abc.local) of other devices cannot be looked up.
 // The code is taken from what the meeting point answers.
 // It clicks at fixed places of the menu: look at the pictures when that changes.
@@ -39,7 +39,7 @@ const WATCH = `window.peers = []; { const Real = RTCPeerConnection;
 	const ask = window.fetch; window.fetch = async (...a) => { const r = await ask(...a);
 		if (String(a[0]?.url ?? a[0]).includes('treffpunkt')) r.clone().json().then((j) => { if (j.code) window.meetCode = j.code; }, () => {});
 		return r; }; }
-	window.connection = async () => { const p = peers.at(-1); if (!p) return 'none';
+	window.connection = async () => { const p = peers.findLast((p) => p.connectionState === 'connected'); if (!p) return 'none';
 		const all = [...(await p.getStats()).values()]; const pair = all.find((s) => s.type === 'candidate-pair' && s.nominated && s.state === 'succeeded');
 		const kind = (id) => all.find((s) => s.id === id)?.candidateType;
 		return JSON.stringify({ state: p.connectionState, got: all.filter((s) => s.type === 'data-channel').map((s) => s.messagesReceived),
@@ -115,10 +115,11 @@ async function openGame(name, address) {
 }
 
 /** Places in the menu, in shares of the page. */
+// The button on the touch screen: a simulated Esc was lost now and then.
+const MENU = [0.833, 0.148];
 const TOGETHER = (process.env.TOGETHER ?? '0.54,0.155').split(',').map(Number);
 const SHOW_CODE = [0.27, 0.3];
 const TYPE_CODE = [0.73, 0.3];
-const ONE_MORE = [0.73, 0.27];
 
 try {
 	let address = process.env.ADDRESS;
@@ -126,9 +127,9 @@ try {
 		const server = start('python3', [join(root, 'tools/server/dev_server.py'), join(root, 'build/web'), '0', join(folder, 'mbox')]);
 		address = (await read(server, /http:\/\/\S+/))[0].replace('127.0.0.1', 'localhost') + 'index.html';
 	}
-	const names = ['host', 'guest', 'third'].slice(0, Number(process.env.PLAYERS ?? 2));
-	const [host, guest, third] = await Promise.all(names.map((name) => openGame(name, address)));
-	await host.key('Escape', 'Escape');
+	const names = ['host', 'guest', 'third', 'fourth'].slice(0, Number(process.env.PLAYERS ?? 2));
+	const [host, guest, third, fourth] = await Promise.all(names.map((name) => openGame(name, address)));
+	await host.click(...MENU);
 	await sleep(1);
 	await host.picture('menu');
 	await host.click(...TOGETHER);
@@ -138,38 +139,24 @@ try {
 	await sleep(1);
 	await host.picture('code');
 	check(/^\d{4}$/.test(code), 'a code: ' + code);
-	await guest.key('Escape', 'Escape');
-	await sleep(1);
-	await guest.click(...TOGETHER);
-	await guest.click(...TYPE_CODE);
+	if (!code) throw new Error('no code, nothing to test');
+	// All others type the same code at the same time.
+	const others = Object.entries({ guest, third, fourth }).filter(([, game]) => game);
+	await Promise.all(others.map(async ([, game]) => {
+		await game.click(...MENU);
+		await sleep(1);
+		await game.click(...TOGETHER);
+		await game.click(...TYPE_CODE);
+	}));
 	await guest.picture('typing');
-	for (const digit of code ?? '') await guest.key('Digit' + digit, digit, true, true, digit);
-	const connected = "connection().then((c) => c.includes('\"connected\"') && c)";
-	check(await host.until('connected', connected, 20), 'the host is connected');
+	await Promise.all(others.map(async ([, game]) => { for (const digit of code ?? '') await game.key('Digit' + digit, digit, true, true, digit); }));
+	const met = `peers.filter((p) => p.connectionState === 'connected').length === ${others.length}`;
+	await Promise.all([['host', host], ...others].map(async ([name, game]) =>
+		check(await game.until('all others', met, 40), `${name} is connected to all others (${others.length})`)));
 	await sleep(4);
 	await host.picture('met');
-	await guest.picture('met');
-	if (third) {
-		await host.key('Escape', 'Escape');
-		await sleep(1);
-		await host.click(...TOGETHER);
-		await host.run('window.meetCode = null');
-		await host.click(...ONE_MORE);
-		const next = await host.until('a second code', 'window.meetCode', 12);
-		await sleep(1);
-		await host.picture('second_code');
-		await third.key('Escape', 'Escape');
-		await sleep(1);
-		await third.click(...TOGETHER);
-		await third.click(...TYPE_CODE);
-		for (const digit of next ?? '') await third.key('Digit' + digit, digit, true, true, digit);
-		const two = "peers.filter((p) => p.connectionState === 'connected').length === 2";
-		for (const [name, game] of Object.entries({ host, guest, third })) check(await game.until('two others', two, 25), name + ' is connected to both others');
-		await sleep(4);
-		await host.picture('three');
-		await guest.picture('three');
-		await third.picture('three');
-	}
+	for (const [, game] of others) await game.picture('met');
+	check(await host.run('meetCode') === code, 'the code has stayed the same');
 	const before = JSON.parse(await host.run('connection()'));
 	await guest.key('KeyW', 'w', true, false);
 	await sleep(2.5);
@@ -180,11 +167,11 @@ try {
 	const after = JSON.parse(await host.run('connection()'));
 	const rate = (after.got[0] - before.got[0]) / 4.5;
 	check(rate > 15, `the guest's car arrives ${rate.toFixed(0)} times a second, by ${after.way}`);
-	await host.key('Escape', 'Escape');
+	await host.click(...MENU);
 	await sleep(1);
 	await host.click(...TOGETHER);
 	await host.picture('connected');
-	await guest.key('Escape', 'Escape');
+	await guest.click(...MENU);
 	await sleep(1);
 	await guest.picture('menu');
 } catch (error) {
