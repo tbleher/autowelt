@@ -63,7 +63,7 @@ window.autowelt = (function () {
 	const KEY = 'autowelt-session';
 	const MAX_ERRORS = 12;
 	const errors = [];
-	const session = { version: '@VERSION@', stage: 'Laden der Spieldateien', start: Date.now(), seen: 0 };
+	const session = { version: '@VERSION@', stage: 'Vorbereiten des Motors', start: Date.now(), seen: 0 };
 	const store = () => {
 		session.seen = Date.now();
 		try { localStorage.setItem(KEY, JSON.stringify(session)); } catch (e) { /* private mode */ }

@@ -210,27 +210,93 @@ body {
 		</div>
 
 		<script>
-// Counts the bytes of the big files for the progress bar. Godot's own progress leaves
-// out the biggest one. Each file counts by its compressed size: its share of the waiting.
+// Loads the big files, tries again when that fails, and counts their bytes for the progress
+// bar: Godot's own progress leaves out the biggest one, and Godot never tries again for the
+// libraries, or when a connection breaks in the middle of a file. Each file counts by its
+// compressed size: its share of the waiting.
 const loading = (function () {
 	const weights = @WEIGHTS@;  // file: [size, compressed size]
+	const ATTEMPTS = 4;
+	const SILENCE = 45000;  // ms without a single byte, then the connection counts as broken
 	const loaded = {};
 	const realFetch = window.fetch;
+	let running = 0;
+	let activity = 0;
+
+	async function attempt(request, name) {
+		loaded[name] = 0;
+		const stop = window.AbortController ? new AbortController() : null;
+		let timer = 0;
+		const watch = () => {
+			clearTimeout(timer);
+			if (stop) timer = setTimeout(() => stop.abort(), SILENCE);
+		};
+		try {
+			watch();
+			const response = await realFetch.call(window, request, stop ? { signal: stop.signal } : {});
+			if (!response.ok) throw new Error('HTTP ' + response.status);
+			if (!response.body) return new Uint8Array(await response.arrayBuffer());
+			// Straight into one array of the right size: collecting the pieces first would
+			// need twice the memory, which phones may not have.
+			let bytes = new Uint8Array(weights[name][0]);
+			let length = 0;
+			const reader = response.body.getReader();
+			for (;;) {
+				const { done, value } = await reader.read();
+				if (done) break;
+				if (length + value.length > bytes.length) {  // another version of the file
+					const larger = new Uint8Array(Math.ceil((length + value.length) * 1.1));
+					larger.set(bytes.subarray(0, length));
+					bytes = larger;
+				}
+				bytes.set(value, length);
+				length += value.length;
+				loaded[name] = length;
+				activity++;
+				watch();
+			}
+			return length === bytes.length ? bytes : bytes.slice(0, length);
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+
+	// Gives the bytes of a file, in an array that fills its buffer.
+	async function load(request, name) {
+		running++;
+		try {
+			for (let i = 1; ; i++) {
+				try {
+					const bytes = await attempt(request, name);
+					loaded[name] = weights[name][0];
+					activity++;
+					return bytes;
+				} catch (e) {
+					if (i >= ATTEMPTS) {
+						throw new Error(`${name}: ${e.name === 'AbortError' ? 'keine Antwort' : e.message}`);
+					}
+					console.warn(`${name}, Versuch ${i}: ${e}`);
+					await new Promise((resolve) => { setTimeout(resolve, 1000 * i); });
+				}
+			}
+		} finally {
+			running--;
+		}
+	}
+
 	window.fetch = async function (request, ...rest) {
-		const response = await realFetch.call(this, request, ...rest);
 		const name = new URL(request.url || request, location.href).pathname.split('/').pop();
-		if (!(name in weights) || !response.ok || !response.body || !window.TransformStream) return response;
-		loaded[name] = 0;  // also when Godot tries again
-		const count = new TransformStream({
-			transform(chunk, controller) {
-				loaded[name] += chunk.length;
-				controller.enqueue(chunk);
-			},
-		});
-		return new Response(response.body.pipeThrough(count),
-			{ status: response.status, statusText: response.statusText, headers: response.headers });
+		if (!(name in weights)) return realFetch.call(this, request, ...rest);
+		const bytes = await load(request, name);
+		const response = new Response(null, { headers: { 'Content-Type': 'application/wasm' } });
+		// The libraries are only asked for their bytes: hand them over without another copy.
+		if (name !== '$GODOT_URL'.replace(/\.js$/, '.wasm')) {
+			return { ok: true, status: 200, url: name, headers: response.headers, arrayBuffer: async () => bytes.buffer };
+		}
+		return new Response(bytes, { headers: response.headers });
 	};
 	return {
+		load(name) { return load(name, name); },
 		// From 0 to 1.
 		progress() {
 			let sum = 0;
@@ -241,6 +307,10 @@ const loading = (function () {
 			}
 			return total ? sum / total : 0;
 		},
+		// Whether a file is on its way; otherwise the browser is working on what it has.
+		isLoading() { return running > 0; },
+		// Changes with everything that arrives.
+		getActivity() { return activity; },
 		finish() { window.fetch = realFetch; },
 	};
 })();
@@ -273,7 +343,9 @@ const engine = new Engine(GODOT_CONFIG);
 	const statusText = document.getElementById('status-text');
 	const DOWNLOAD_PART = 0.85;  // of the way; the rest is for starting the game
 	const START_SECONDS = 20;
+	const PATIENCE = 60;  // seconds without any progress, then the page says so
 	let timer = 0;
+	let watchTimer = 0;
 
 	let initializing = true;
 	let statusMode = '';
@@ -285,6 +357,7 @@ const engine = new Engine(GODOT_CONFIG);
 		if (mode === 'hidden') {
 			initializing = false;
 			clearInterval(timer);
+			clearInterval(watchTimer);
 			loading.finish();
 			// The first pictures of the game take a while: show it only after them.
 			let frames = 3;
@@ -301,8 +374,10 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 		if (mode === 'progress') {
 			timer = setInterval(showProgress, 200);
+			watchProgress();
 		} else {
 			clearInterval(timer);
+			clearInterval(watchTimer);
 			document.getElementById('status-road').style.display = 'none';
 			statusText.style.display = 'none';
 			statusNotice.style.display = 'block';
@@ -312,12 +387,31 @@ const engine = new Engine(GODOT_CONFIG);
 
 	function showProgress() {
 		const part = loading.progress();
-		if (part < 0.999) {
-			statusWay.style.transform = `translateX(${part * DOWNLOAD_PART * 100}%)`;
-			statusText.textContent = `Lädt … ${Math.floor(part * 100)} %`;
-			return;
-		}
-		showStarting();
+		statusWay.style.transform = `translateX(${part * DOWNLOAD_PART * 100}%)`;
+		// With everything there so far, the browser translates the engine, which can take a while.
+		const text = loading.isLoading() || part === 0 ? 'Lädt' : 'Bereitet den Motor vor';
+		statusText.textContent = `${text} … ${Math.floor(part * 100)} %`;
+	}
+
+	// Says so when nothing happens for a long time, but goes on waiting: slow phones may
+	// still get there. Counts its own calls, not the time, as the page may be blocked.
+	function watchProgress() {
+		let last = '';
+		let quiet = 0;
+		watchTimer = setInterval(() => {
+			const now = `${loading.getActivity()} ${statusText.textContent}`;
+			if (now !== last) {
+				last = now;
+				quiet = 0;
+				statusNotice.style.display = 'none';
+			} else if (++quiet === PATIENCE) {
+				setStatusNotice(`Das dauert ungewöhnlich lange („${statusText.textContent}“).\n`
+					+ 'Du kannst noch warten oder es noch einmal versuchen.\n'
+					+ 'Oft hilft es, andere Tabs und Apps zu schließen.');
+				addAgainButton();
+				statusNotice.style.display = 'block';
+			}
+		}, 1000);
 	}
 
 	// Nobody knows how long this takes: drive on slowly towards the finish.
@@ -341,9 +435,18 @@ const engine = new Engine(GODOT_CONFIG);
 
 	// For errors while loading or starting.
 	function displayLoadingFailure(err) {
-		displayFailureNotice('Das Spiel konnte nicht geladen werden.\n'
-			+ 'Bitte prüfe die Internetverbindung und versuche es noch einmal.\n'
-			+ `(${(err && err.message) || err || 'unbekannter Fehler'})`);
+		const reason = String((err && (err.stack ? `${err.name}: ${err.message}` : err.message)) || err || 'unbekannter Fehler');
+		let advice = 'Bitte prüfe die Internetverbindung und versuche es noch einmal.';
+		if (/memory|allocat/i.test(reason)) {
+			advice = 'Dem Browser fehlt wahrscheinlich Arbeitsspeicher. Bitte schließe andere Tabs und Apps und versuche es noch einmal.';
+		} else if (/CompileError|LinkError/.test(reason)) {
+			advice = 'Vielleicht ist der Browser zu alt. Bitte aktualisiere ihn oder nimm einen anderen.';
+		}
+		displayFailureNotice(`Das Spiel konnte nicht geladen werden.\n${advice}\n(${reason.slice(0, 300)})`);
+		addAgainButton();
+	}
+
+	function addAgainButton() {
 		const again = document.createElement('button');
 		again.textContent = 'Nochmal versuchen';
 		again.onclick = () => location.reload();
@@ -394,15 +497,36 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		// What engine.startGame() does, but with a short break before the start, which
-		// blocks the page: the browser must have drawn the new text by then.
+		// What engine.startGame() does, but one after the other: translating the engine needs
+		// the most memory, so the game's data comes only after it. And with a short break before
+		// the start, which blocks the page: the browser must have drawn the new text by then.
 		const pack = `${GODOT_CONFIG.executable}.pck`;
-		Promise.all([engine.init(GODOT_CONFIG.executable), engine.preloadFile(pack, pack)]).then(() => {
+		const setStage = (stage) => { if (window.autowelt) window.autowelt.setStage(stage); };
+		prepareEngine().then(() => {
+			setStage('Laden der Spieldaten');
+			return loading.load(pack);
+		}).then((bytes) => engine.preloadFile(bytes, pack)).then(() => {
+			setStage('Starten des Spiels');
 			showStarting();
 			return new Promise((resolve) => { setTimeout(resolve, 100); });
 		}).then(() => engine.start({ args: ['--main-pack', pack].concat(GODOT_CONFIG.args) })).then(() => {
 			setStatusMode('hidden');
 		}, displayLoadingFailure);
+	}
+
+	// engine.init() never ends when something goes wrong in it; the error only appears as an
+	// unhandled one. Without this the page stood at 99 % for good.
+	function prepareEngine() {
+		let stopListening;
+		return new Promise((resolve, reject) => {
+			const failed = (event) => {
+				// Browser extensions make errors of their own.
+				if (!/extension:\/\//.test((event.reason && event.reason.stack) || '')) reject(event.reason);
+			};
+			window.addEventListener('unhandledrejection', failed);
+			engine.init(GODOT_CONFIG.executable).then(resolve, reject);
+			stopListening = () => window.removeEventListener('unhandledrejection', failed);
+		}).finally(() => stopListening());
 	}
 }());
 		</script>

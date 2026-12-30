@@ -873,6 +873,9 @@ the camera is offered, viewfinder, card, album, and that every kind can be photo
 the pedal held from 24 places in all directions, a quarter of them per part (run all four at once, 30 s). `-- hills passages`
 and `-- savanna passages`: tunnel, bridge and ferry. `off` measures without the help: 36 instead of 2 s of standing per minute.
 
+`node tools/loading_test.mjs` (80 s) tests the loading page of `build/web` in invisible Chromes (`BROWSER=firefox` or `webkit`): broken and
+silent connections, missing files, too little memory, an update from an older build (`OLD=<folder>`). Run it after changing the page or updating Godot.
+
 `tools/album_web_test.mjs` empties the album in the web build (invisible Chrome, run by `../underwater/tools/web_picture.sh`, see its top)
 and checks that it stays empty after loading the page again. It clicks at fixed places: look at its pictures when the menu changes.
 
@@ -1016,7 +1019,12 @@ app, the window and the desktop save folder).
 The loading page is `tools/pwa/shell.html`, Godot's own page with another look (compare it with
 `godot.html` in the export templates when updating Godot): a picture from the game, and a small car
 as progress bar. The plugin below adds the picture (`loading.webp`, also for offline use) and the
-file sizes, because Godot's own progress leaves out the biggest file. Starting the game blocks the
+file sizes, because Godot's own progress leaves out the biggest file. The page loads the big files itself: it tries
+each four times, also when a connection breaks in the middle or is silent for 45 s, which Godot does not. The game's data comes only after
+the engine (36 MB) is compiled, and without second copies: 340 instead of 360-420 MB at the peak in Chrome. Players reported in December 2026
+that loading stopped at 99 %: that was compiling the engine, or the library after it, and Godot's `engine.init()` never ends when
+that fails. Now the page shows the reason with "Nochmal versuchen", and after 60 s without progress says so. What failed on
+those devices is not known; too little memory is a guess. Starting the game blocks the
 page for 10-20 s; only CSS transforms on elements of their own keep moving then. The page stays
 until the game has drawn its first pictures. The desktop game starts with the same picture
 (`ui/start_picture.png`). `tools/make_loading_picture.gd` takes it again.
