@@ -2,6 +2,8 @@ class_name FlyingAnimal
 extends Animal
 ## An animal with wings (`AnimalSpec.flies`). On the ground it is like any other, but instead of
 ## running away it takes off, circles above its place and lands again once the car is gone.
+## With `AnimalSpec.running_start` it gallops first, beside the car if that is not too fast, takes off
+## while running, circles above the car and lands running.
 ## With `flight_height` it never lands and circles that high all the time.
 
 const TURN_SPEED := 0.7
@@ -14,6 +16,16 @@ const GLIDE_SLOPE := 0.4
 const WAITING_HEIGHT := 14.0
 ## No landing with the car closer to the spot than this.
 const CLEAR_OF_CAR := 40.0
+## For `running_start`: slowest speed to take off at, time it gallops beside the car or away from it before that,
+## its distance beside the car, how far from home it follows the car, and its speed when it touches the ground.
+const LIFT_OFF_SPEED := 7.0
+const ALONG_TIME := 3.5
+const ESCAPE_TIME := 1.0
+const BESIDE := 4.5
+const FOLLOW_DISTANCE := 60.0
+const LANDING_SPEED := 5.0
+## It looks for higher ground so far ahead, in seconds.
+const LOOK_AHEAD := 2.0
 ## How far it leans into a bend, in radians per radian per second.
 const BANK := 0.75
 
@@ -25,6 +37,7 @@ var _circle_height := 0.0
 var _turn := 0.0
 var _climb := 0.0
 var _ground_below := 0.0
+var _ground_ahead := -INF
 ## Time before it thinks of landing.
 var _air_time := 0.0
 var _landing := false
@@ -35,6 +48,8 @@ var _entry := Vector3.ZERO
 var _entering := false
 var _flap_time := 0.0
 var _gliding := false
+## How long it has been galloping, ready to take off.
+var _run_time := 0.0
 
 
 func _ready() -> void:
@@ -56,9 +71,29 @@ func is_awake_and_calm() -> bool:
 
 ## Fright means taking off.
 func _run(new_state: State, time: float) -> void:
-	if new_state != State.FLEE:
+	if new_state != State.FLEE or spec.running_start:
+		_run_time = 0.0
+		if new_state == State.CHASE and spec.running_start:
+			# On the side where it is.
+			_side = 1.0 if _car.to_local(global_position).x > 0.0 else -1.0
 		super(new_state, time)
 	elif state != State.FLY:
+		_take_off()
+
+
+func _get_place_beside_car() -> Vector3:
+	if not spec.running_start:
+		return super()
+	return _car.global_position + _car.global_basis.z * 1.5 + _car.global_basis.x * _side * BESIDE
+
+
+## Counts how long it gallops, and lifts off.
+func _run_up(delta: float) -> void:
+	if state not in [State.FLEE, State.CHASE] or _speed < LIFT_OFF_SPEED:
+		return
+	var beside := _car.global_position.distance_to(global_position) < 12.0
+	_run_time += delta if beside or state == State.FLEE else delta * 0.5
+	if _run_time > (ALONG_TIME if state == State.CHASE else ESCAPE_TIME):
 		_take_off()
 
 
@@ -69,9 +104,15 @@ func _take_off() -> void:
 	_air_time = randf_range(14.0, 24.0)
 	_circle_radius = randf_range(24.0, 36.0)
 	_circle_height = global_position.y + WAITING_HEIGHT * randf_range(0.85, 1.2)
+	_turn = 0.0
+	if spec.running_start:
+		# On in the same direction; the wings take a moment to open.
+		_climb = 0.5
+		_player.speed_scale = 1.0
+		_player.play("Fly fast", 0.45)
+		return
 	_speed = 3.0
 	_climb = 2.0
-	_turn = 0.0
 	if is_instance_valid(_threat):
 		var away := _flat(global_position - _threat.global_position)
 		_heading = atan2(away.x, away.z)
@@ -85,6 +126,8 @@ func _take_off() -> void:
 func _physics_process(delta: float) -> void:
 	if state != State.FLY:
 		super(delta)
+		if spec.running_start and _car:
+			_run_up(delta)
 		return
 	if _car == null or not _car.is_inside_tree():
 		_car = get_tree().get_first_node_in_group(&"player") as Car
@@ -105,6 +148,10 @@ func _physics_process(delta: float) -> void:
 func _plan() -> void:
 	var ground := _find_ground(global_position)
 	_ground_below = ground.height if ground else home.y
+	# In time to climb over a slope.
+	ground = _find_ground(global_position + Vector3(sin(_heading), 0.0, cos(_heading)) * _speed * LOOK_AHEAD)
+	if ground and flight_height == 0.0:
+		_ground_ahead = ground.height
 	if flight_height > 0.0:
 		return
 	_air_time -= THINK_TIME
@@ -147,7 +194,7 @@ func _is_open(place: Vector3, entry: Vector3) -> bool:
 
 func _soar(delta: float) -> void:
 	var wanted := _heading
-	var height := maxf(_circle_height, _ground_below + 9.0)
+	var height := maxf(_circle_height, maxf(_ground_below, _ground_ahead) + 9.0)
 	var speed := spec.fly_speed
 	if _landing and _entering:
 		var way := _flat(_entry - global_position)
@@ -157,7 +204,7 @@ func _soar(delta: float) -> void:
 		var way := _flat(_spot - global_position)
 		wanted = atan2(way.x, way.z)
 		height = minf(_circle_height, _spot.y + maxf(way.length() - 1.0, 0.0) * GLIDE_SLOPE)
-		speed = clampf(way.length() * 0.45, 0.6, spec.fly_speed)
+		speed = clampf(way.length() * 0.45, LANDING_SPEED if spec.running_start else 0.6, spec.fly_speed)
 		if way.length() < 2.0:
 			# The last bit straight down.
 			wanted = _heading
@@ -167,7 +214,10 @@ func _soar(delta: float) -> void:
 				_land()
 				return
 	else:
-		var out := _flat(global_position - home)
+		var center := home
+		if spec.running_start and _car:
+			center += _flat(_car.global_position - home).limit_length(FOLLOW_DISTANCE)
+		var out := _flat(global_position - center)
 		var around := out.normalized().rotated(Vector3.UP, -PI / 2.0 * _side)
 		# Straight on until it has gained some height.
 		if flight_height > 0.0 or global_position.y > _circle_height - WAITING_HEIGHT * 0.5:
@@ -202,8 +252,13 @@ func _beat_wings(delta: float) -> void:
 
 func _land() -> void:
 	_landing = false
-	_speed = 0.0
 	_wanted_heading = _heading
 	_threat = null
 	_restless = RESTLESS_TIME
+	if spec.running_start:
+		# It runs out, and has seen enough of cars for a while.
+		_cooldown = 12.0
+		_start_walking(global_position + Vector3(sin(_heading), 0.0, cos(_heading)) * 9.0)
+		return
+	_speed = 0.0
 	_start_grazing()

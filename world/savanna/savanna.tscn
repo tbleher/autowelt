@@ -50,6 +50,7 @@
 [ext_resource type="Resource" path="res://nature/animals/species/ankylosaurus.tres" id="a_ankylosaurus"]
 [ext_resource type="Resource" path="res://nature/animals/species/pteranodon.tres" id="a_pteranodon"]
 [ext_resource type="Resource" path="res://nature/animals/species/dragon.tres" id="a_dragon"]
+[ext_resource type="Resource" path="res://nature/animals/species/winged_horse.tres" id="a_winged_horse"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.27, 0.5, 0.76, 1)
@@ -119,6 +120,15 @@ rumble = ExtResource("rumble")
 
 [node name="Grass" type="Node3D" parent="."]
 script = ExtResource("grass")
+
+[node name="HiddenMeadow" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -236, 9, 402)
+script = ExtResource("grass")
+patches = 5
+patch_radius = 11.0
+size = 55.0
+color = Color(0.62, 0.64, 0.3, 1)
+height = 0.8
 
 [node name="Ferry" type="Node3D" parent="."]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 10, 0, 60)
@@ -301,6 +311,14 @@ script = ExtResource("herd")
 species = ExtResource("a_dragon")
 count = 1
 roam_radius = 10.0
+
+[node name="WingedHorse" type="Marker3D" parent="Animals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -236, 9, 402)
+script = ExtResource("herd")
+species = ExtResource("a_winged_horse")
+count = 1
+roam_radius = 16.0
+only_by_day = true
 
 [node name="Relics" type="Node3D" parent="."]
 

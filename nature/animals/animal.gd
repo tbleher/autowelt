@@ -271,6 +271,9 @@ func _decide() -> void:
 	# Whatever it was doing, it jumps out of the way of a fast car.
 	var coming := car_speed > 5.0 and _flat(_car.linear_velocity).normalized().dot(-to_car.normalized()) > 0.85
 	coming = coming and distance < 5.0 + car_speed * 0.7
+	if coming and spec.running_start:
+		# It likes cars that drive past, also close by.
+		coming = absf(_car.to_local(global_position).x) < CAR_HALF.x + 2.0
 	if _is_down():
 		_decide_lying(distance, noticed, coming)
 		return
@@ -299,7 +302,7 @@ func _decide() -> void:
 			elif car_speed < 1.5 and distance < 6.0:
 				_stand(State.WATCH, "Idle", 4.0)
 			else:
-				_goal = _car.global_position - _car.global_basis.z * 4.5 + _car.global_basis.x * _side * 2.2
+				_goal = _get_place_beside_car()
 				# Hold back when close, so that it does not run into the car.
 				_wanted_speed = clampf(car_speed + (_flat(_goal - global_position).length() - 1.0) * 1.5, spec.walk_speed, spec.run_speed)
 			return
@@ -330,7 +333,7 @@ func _decide() -> void:
 				_start_fleeing(true)
 				return
 			AnimalSpec.Reaction.CHASE:
-				if car_speed > 2.0 and car_speed < spec.run_speed * 1.3:
+				if car_speed > spec.chase_from and car_speed < spec.run_speed * 1.3:
 					_run(State.CHASE, randf_range(8.0, 14.0))
 					return
 			AnimalSpec.Reaction.CHARGE:
@@ -362,6 +365,11 @@ func _decide() -> void:
 		else:
 			var angle := randf() * TAU
 			_start_walking(home + Vector3(cos(angle), 0, sin(angle)) * roam_radius * sqrt(randf()))
+
+
+## Where it runs along: behind the car, at its side.
+func _get_place_beside_car() -> Vector3:
+	return _car.global_position - _car.global_basis.z * 4.5 + _car.global_basis.x * _side * 2.2
 
 
 ## The back to the car, and a blow with the tail when the car is within reach.

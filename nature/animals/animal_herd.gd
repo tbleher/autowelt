@@ -15,6 +15,8 @@ extends Marker3D
 
 ## They are only there while it is dark, as for the vehicles' lights.
 @export var only_at_night := false
+## They are only there while it is not dark, so they need no `AnimalSpec.sleep`.
+@export var only_by_day := false
 
 ## A Marker3D with this name below the herd is where its animals run to when they take fright, such
 ## as a ledge that no car can reach. They wait there for a while.
@@ -38,7 +40,7 @@ func _ready() -> void:
 
 
 func _is_their_time() -> bool:
-	return not only_at_night or TimeOfDay.brightness < Animal.DARK
+	return not (only_by_day if TimeOfDay.brightness < Animal.DARK else only_at_night)
 
 
 func _appear() -> void:

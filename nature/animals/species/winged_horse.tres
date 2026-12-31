@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AnimalSpec" format=3]
+
+[ext_resource type="Script" path="res://nature/animals/animal_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://nature/animals/models/winged_horse.glb" id="2"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/horse_a.ogg" id="s0"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/horse_b.ogg" id="s1"]
+[ext_resource type="AudioStream" path="res://nature/animals/sounds/horse_c.ogg" id="s2"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+model_scale = 1.1
+reaction = 2
+reaction_distance = 30.0
+chase_from = 5.5
+walk_speed = 1.1
+run_speed = 14.0
+visible_distance = 400.0
+flies = true
+running_start = true
+fly_speed = 11.0
+walk_stride = 1.1
+run_stride = 6.0
+calls = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])
+voice_pitch = 0.92
+calm_pause = 35.0
+display_name = "Pegasus"
+fact = "Pegasus ist das geflügelte Pferd aus einer alten griechischen Sage. Wer schnell neben ihm herfährt, kann ihn abheben sehen."

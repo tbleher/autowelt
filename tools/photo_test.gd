@@ -246,6 +246,7 @@ func _photograph_all() -> void:
 		kinds.append("unicorn")
 	else:
 		kinds.append("dragon")
+		kinds.append("winged_horse")
 	for kind: String in kinds:
 		if PhotoAlbum.has(kind) and not _pictures:
 			continue
@@ -268,7 +269,7 @@ func _photograph_all() -> void:
 				_key("photo")
 				await create_timer(0.3).timeout
 				if PhotoAlbum.has(kind):
-					if kind in ["purple_cow", "dragon"]:
+					if kind in ["purple_cow", "dragon", "winged_horse"]:
 						_check("the secret one is announced", _card._news.text == "Geheimes Tier entdeckt!" and not _card._progress.visible)
 					if _card._button.visible:
 						_card._exchange()

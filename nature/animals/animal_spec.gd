@@ -23,6 +23,8 @@ enum Reaction {
 ## Distance at which the animal reacts to a car at town speed. A faster car or a
 ## siren is noticed from further away, a standing one only close by.
 @export_range(2, 80, 1, "suffix:m") var reaction_distance := 20.0
+## Slowest car that it runs after, for the reaction CHASE. It only looks at slower ones.
+@export_range(0.5, 15, 0.5, "suffix:m/s") var chase_from := 2.0
 @export_range(0.2, 5, 0.1, "suffix:m/s") var walk_speed := 1.2
 @export_range(2, 25, 0.5, "suffix:m/s") var run_speed := 10.0
 ## Whether it grazes between walks. Otherwise it stands and looks around, for less
@@ -33,6 +35,9 @@ enum Reaction {
 ## Takes off instead of running away (`FlyingAnimal`). Needs the animations "Fly", "Fly fast" and "Glide".
 @export var flies := false
 @export_range(2, 30, 0.5, "suffix:m/s") var fly_speed := 9.0
+## It gallops before it takes off, keeps up with a car beside it first, circles above the car and lands
+## running (with `flies`). Such as the winged horse.
+@export var running_start := false
 ## Lives in the water and only comes onto the low shore, such as crocodiles.
 @export var swims := false
 ## How deep its feet are below the surface when it swims.

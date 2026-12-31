@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepares Polyfork's African animals, dinosaurs, the Alpine ibex and the little dragon (CC BY 4.0, https://polyfork.dev), which have the same names of bones.
+"""Prepares Polyfork's African animals, dinosaurs, the Alpine ibex, the little dragon and the winged horse (CC BY 4.0, https://polyfork.dev), which have the same names of bones.
 
     python3 -I tools/make_african_animals.py <folder with elephant.glb, giraffe.glb, ...>    then --import
 
@@ -8,6 +8,7 @@ turning the bones ("Run" also gets a wider stride): "Eating" (the zebra grazes, 
 chews high up) and "Attack_Headbutt" (the lion strikes, the crocodile snaps, the buffalo tosses its horns). The coats become matt.
 The buffalo is Polyfork's Asian water buffalo (https://polyfork.dev/asset/water-buffalo-base, here buffalo.glb), made into
 an African one: dark brown, and with horns that meet on the forehead, hang down and turn up at the ends.
+The winged horse (https://polyfork.dev/asset/winged-horse-337975, here winged_horse.glb) gets a warmer coat and golden tips.
 Tracks that move nothing are left out, which makes the files much smaller.
 """
 import json
@@ -30,7 +31,14 @@ DEEPENED = ["brachiosaurus", "ankylosaurus", "pteranodon"]
 # The same, but less: more saturated by the first number, and darker by the second.
 DEEPENED_LESS = {"ibex": (1.4, 0.7), "dragon": (1.15, 0.75)}
 # When in "Fly" the wings are stretched out level, for "Glide".
-GLIDE_AT = 0.3
+GLIDE_AT = {"pteranodon": 0.3, "winged_horse": 0.2}
+# "Fly fast" for models without one: "Fly", so much faster.
+FLY_FASTER = {"winged_horse": 1.35}
+# Of these models' animations only every so many keys are kept: 30 instead of 120 per second.
+FEWER_KEYS = {"winged_horse": 4}
+# Of the winged horse (linear).
+GOLD = np.array([0.80, 0.50, 0.14])
+CREAM = np.array([1.0, 0.93, 0.82])
 
 # New animations: length in seconds, then per bone its turns in degrees around the animal's
 # left-right axis (positive = nose down, trunk towards the mouth) at evenly spread times. "Tail:y" turns to the side.
@@ -49,6 +57,8 @@ NEW = {
                      "Attack_Tail": (1.3, {"Spine:y": [0, 6, -8, 0, 0], "Tail:y": [0, 48, -55, -12, 0], "TailTip:y": [0, 32, -48, -10, 0]})},
     "pteranodon": {},
     "dragon": {},
+    "winged_horse": {"Eating": (3.5, {"Chest": [8, 8], "LeftFrontUpLeg": [-8, -8], "RightFrontUpLeg": [-8, -8],
+                                        "Neck": [116, 113, 117, 114, 116], "Head": [-72, -72], "Jaw": [0, 8, 0, 8, 0, 8, 0, 8, 0]})},
     "ibex": {"Eating": (3.0, {"Chest": [14, 14], "LeftFrontUpLeg": [-14, -14], "RightFrontUpLeg": [-14, -14],
                                 "Neck": [88, 85, 89, 86, 88], "Head": [-30, -30], "Jaw": [0, 9, 0, 9, 0, 9, 0, 9, 0]})},
     "buffalo": {"Eating": (3.5, {"Chest": [6, 6], "LeftFrontUpLeg": [-6, -6], "RightFrontUpLeg": [-6, -6],
@@ -222,6 +232,26 @@ def deepen(colors, stronger=STRONGER, darker=DARKER):
     return np.where(linear <= 0.0031308, linear * 12.92, 1.055 * linear ** (1 / 2.4) - 0.055).astype("<f4")
 
 
+def gild(model, primitive):
+    """The winged horse is white all over: a warmer coat, pale gold for mane and tail, and gold at hooves and wing tips."""
+    attributes = primitive["attributes"]
+    places, colors = model.read(attributes["POSITION"]), model.read(attributes["COLOR_0"])[:, :3].astype(float)
+    joints, weights = model.read(attributes["JOINTS_0"]), model.read(attributes["WEIGHTS_0"])
+    bones = np.array([model.gltf["nodes"][i]["name"] for i in model.gltf["skins"][0]["joints"]])
+    bone = bones[joints[np.arange(len(joints)), weights.argmax(1)]]
+    grey = colors.mean(1)
+    result = colors * CREAM
+    hair = (np.abs(grey - 0.777) < 0.02)
+    result[hair] = (grey[:, None] * np.array([1.0, 0.80, 0.50]))[hair]
+    hooves = places[:, 1] < 0.09
+    result[hooves] = GOLD * 0.75
+    # The folded wings point backwards, so the tips are at the back.
+    tip = np.char.find(bone, "WingTip") >= 0
+    share = np.clip((-0.55 - places[:, 2]) / 0.5, 0, 1)[:, None]
+    result[tip] = (result * (1 - share) + GOLD * share)[tip]
+    return deepen(result, 1.0, 0.92)
+
+
 def mark_material(gltf):
     for material in gltf["materials"]:
         material["name"] = "ScreenColors"
@@ -285,6 +315,10 @@ def convert(name, path):
                 index = primitive["attributes"]["COLOR_0"]
                 if index not in model.moved:
                     model.moved[index] = model.write(deepen(model.read(index), *DEEPENED_LESS.get(name, ())), gltf["accessors"][index], {"target": 34962})
+            if name == "winged_horse":
+                mark_material(gltf)
+                index = primitive["attributes"]["COLOR_0"]
+                model.moved[index] = model.write(gild(model, primitive), gltf["accessors"][index], {"target": 34962})
             primitive["attributes"] = {k: model.keep(v) for k, v in primitive["attributes"].items()}
             if "indices" in primitive:
                 primitive["indices"] = model.keep(primitive["indices"])
@@ -304,14 +338,19 @@ def convert(name, path):
             if np.abs(keys - np.asarray(rest)).max() < 1e-4:
                 continue
             bone = gltf["nodes"][target["node"]].get("name", "")
+            fewer = FEWER_KEYS.get(name, 1)
             wider = {"Run": WIDER, "Walk": WIDER_WALK}.get(animation["name"], {}).get(name)
-            if wider and bone.endswith("UpLeg") and target["path"] == "rotation":
+            if fewer > 1:
+                output = model.write(keys[::fewer], original.gltf["accessors"][sampler["output"]])
+            elif wider and bone.endswith("UpLeg") and target["path"] == "rotation":
                 output = model.write(widen(keys, wider), {"componentType": 5126, "type": "VEC4"})
             else:
                 output = model.keep(sampler["output"])
             clock = sampler["input"]
             faster = FASTER.get((name, animation["name"]))
-            if faster:
+            if fewer > 1:
+                clock = model.write(original.read(clock)[::fewer], original.gltf["accessors"][clock])
+            elif faster:
                 clock = model.write((original.read(clock) / faster).astype("<f4"), original.gltf["accessors"][clock])
             else:
                 clock = model.keep(clock)
@@ -344,11 +383,20 @@ def convert(name, path):
         channels, samplers = [], []
         for channel in fly["channels"]:
             sampler = fly["samplers"][channel["sampler"]]
-            at = np.abs(original.read(sampler["input"])[:, 0] - GLIDE_AT).argmin()
+            at = np.abs(original.read(sampler["input"])[:, 0] - GLIDE_AT[name]).argmin()
             key = original.read(sampler["output"])[at]
             samplers.append({"input": clock, "output": model.write(np.stack([key, key]), original.gltf["accessors"][sampler["output"]]), "interpolation": "LINEAR"})
             channels.append({"sampler": len(samplers) - 1, "target": channel["target"]})
         animations.append({"name": "Glide", "channels": channels, "samplers": samplers})
+    if name in FLY_FASTER:
+        channels, samplers = [], []
+        for channel in fly["channels"]:
+            sampler = fly["samplers"][channel["sampler"]]
+            clock, output = original.read(sampler["input"])[::fewer], original.read(sampler["output"])[::fewer]
+            samplers.append({"input": model.write((clock / FLY_FASTER[name]).astype("<f4"), original.gltf["accessors"][sampler["input"]]),
+                             "output": model.write(output, original.gltf["accessors"][sampler["output"]]), "interpolation": "LINEAR"})
+            channels.append({"sampler": len(samplers) - 1, "target": channel["target"]})
+        animations.append({"name": "Fly fast", "channels": channels, "samplers": samplers})
 
     gltf["animations"] = animations
     gltf["accessors"] = model.accessors

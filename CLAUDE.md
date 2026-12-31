@@ -491,6 +491,11 @@ changed, update it in the same commit.
   sneeze a puff of fire while the car is near: a `SkeletonModifier3D` turns the head on top of any animation. Only for show.
   At night it sleeps, and its gem lights the ground. Its steps are made faster in the tool, as the model's run is very slow.
   Like the unicorn, only the credits name it.
+- A winged horse (Polyfork, CC BY, `tools/make_african_animals.py`; "Pegasus" to the player) is the fourth: alone on a meadow in the
+  far south-west of the Dino-Savanne (-236, 402), over 200 m from any track, behind the rocks and the buffalos. Only by day (`AnimalHerd.only_by_day`), so it
+  has no `sleep`. It stays while a car comes slowly. With a fast one (from 20 km/h, `AnimalSpec.chase_from`) it gallops beside it and takes off
+  while running (`running_start`, in `FlyingAnimal`), circles above the car, and lands running once the car is 40 m from its spot. Golden
+  hooves, mane and wing tips set it apart from the unicorn. Like that, only the credits name it.
 - A T. rex (Quaternius' dinosaur pack, CC0) lives in the test area, south-west of the start, as a trial for
   more dinosaurs. It charges cars up to 65 km/h, bites and shoves them, then lets them go for 8 s; a faster car
   gets away. It comes up beside the car (`charge_beside`), as from behind the camera was inside it, and what is
@@ -563,7 +568,7 @@ changed, update it in the same commit.
   photos and nothing else (Bauwerke, best times and settings stay). Same in `../underwater`.
 - `AnimalSpec` has `display_name`, `hint` and `fact` (German). `PhotoAlbum.PAGES` lists the kinds per level,
   as the menu must not load a level: **a new kind of animal goes in there**; `tools/photo_test.gd` compares it.
-- Purple cow, unicorn and dragon (`SECRET`) are never mentioned or counted. One photo of them opens a page "Geheime Tiere".
+- Purple cow, unicorn, dragon and winged horse (`SECRET`) are never mentioned or counted. One photo of them opens a page "Geheime Tiere".
 - A script error that calls something on null only prints a message in the editor, but **stops the web build for
   good**: the stag's antlers have no skin, and drawing their silhouette froze the album on every browser.
 - On iPhone and iPad Godot's JPEG encoder stopped working after a while and returned nothing: photos were white in
@@ -909,6 +914,7 @@ the one in the Dino-Savanne.
 cannot move. `-- lion zebra night` tests only those, to run parts at once. `drive_test.gd` removes these animals.
 `tools/pteranodon_test.gd` checks that Pteranodons take off, stay up and land again, and that those at the volcano circle.
 `tools/dragon_test.gd` drives to the little dragon and back, and checks that it runs along, sneezes and sleeps.
+`tools/winged_horse_test.gd` does the same for the winged horse, and that it gallops along, takes off, circles and lands (`-- way`, `slow`, `along`, `flee`: parts, to run at once).
 `tools/relics_test.gd` drives every vehicle through the ribcage and checks that the other relics are solid and the geysers erupt and wash cars.
 `tools/t_rex_test.gd` tests the T. rex: whom it catches, who gets away, and that cars bounce off.
 

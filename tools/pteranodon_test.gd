@@ -27,7 +27,7 @@ func _run() -> void:
 	var river: Array[FlyingAnimal] = []
 	var volcano: Array[FlyingAnimal] = []
 	for animal: Animal in get_nodes_in_group(Animal.GROUP):
-		if animal is FlyingAnimal:
+		if animal is FlyingAnimal and not animal.spec.running_start:
 			(volcano if (animal as FlyingAnimal).flight_height > 0.0 else river).append(animal)
 	_check("there are some at the river and at the volcano", river.size() == 2 and volcano.size() == 4, "")
 	var home: Vector3 = river[0].home
