@@ -460,6 +460,25 @@ const engine = new Engine(GODOT_CONFIG);
 		initializing = false;
 	}
 
+	// Godot's engine is made of 128 bit numbers (SIMD), which Safari only knows since 16.4, and which
+	// Engine.getMissingFeatures() does not check: old iPads failed with a cryptic message. This is the smallest program with such a number.
+	function hasSimd() {
+		return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0,
+			10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+	}
+
+	function getTooOldMessage() {
+		// iPads call themselves Macs, but no Mac has a touch screen.
+		const mobileApple = /iPhone|iPad|iPod/.test(navigator.userAgent)
+			|| (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+		return mobileApple
+			? 'Dieses Gerät ist leider zu alt für das Spiel: Es braucht iOS oder iPadOS 16.4 oder neuer.\n'
+				+ 'Vielleicht gibt es ein Update: Einstellungen → Allgemein → Softwareupdate.\n'
+				+ 'Ein anderer Browser hilft auf iPhone und iPad nicht.'
+			: 'Dieser Browser ist leider zu alt für das Spiel.\n'
+				+ 'Bitte aktualisiere ihn oder nimm einen anderen (Safari ab Version 16.4).';
+	}
+
 	const missing = Engine.getMissingFeatures({
 		threads: GODOT_THREADS_ENABLED,
 	});
@@ -495,6 +514,8 @@ const engine = new Engine(GODOT_CONFIG);
 			const missingMsg = 'Dieser Browser kann das Spiel leider nicht zeigen. Es fehlt:\n';
 			displayFailureNotice(missingMsg + missing.join('\n'));
 		}
+	} else if (!hasSimd()) {
+		displayFailureNotice(`${getTooOldMessage()}\n(WebAssembly SIMD fehlt)`);
 	} else {
 		setStatusMode('progress');
 		// What engine.startGame() does, but one after the other: translating the engine needs

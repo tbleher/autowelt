@@ -1046,7 +1046,8 @@ each four times, also when a connection breaks in the middle or is silent for 45
 the engine (36 MB) is compiled, and without second copies: 340 instead of 360-420 MB at the peak in Chrome. Players reported in December 2026
 that loading stopped at 99 %: that was compiling the engine, or the library after it, and Godot's `engine.init()` never ends when
 that fails. Now the page shows the reason with "Nochmal versuchen", and after 60 s without progress says so. What failed on
-those devices is not known; too little memory is a guess. Starting the game blocks the
+those devices is not known; too little memory is a guess. The engine needs WebAssembly SIMD (Safari and iPadOS from 16.4); without it the page
+says so before the big download. Older iPads would need an engine compiled without SIMD. Starting the game blocks the
 page for 10-20 s; only CSS transforms on elements of their own keep moving then. The page stays
 until the game has drawn its first pictures. The desktop game starts with the same picture
 (`ui/start_picture.png`). `tools/make_loading_picture.gd` takes it again.

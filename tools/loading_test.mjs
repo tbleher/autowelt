@@ -16,6 +16,8 @@ const LIB = readdirSync(web).find((name) => /^lib.*\.wasm$/.test(name));
 const SIDE = 'index.side.wasm';
 const failCompile = (error) => `{ const real = WebAssembly.instantiate; WebAssembly.instantiate = function (b, i) {
 	return (b.byteLength || 0) > 3e7 ? Promise.reject(${error}) : real.call(this, b, i); }; }`;
+const NO_SIMD = '{ const real = WebAssembly.validate; WebAssembly.validate = function (b) { return !new Uint8Array(b.buffer || b).includes(123) && real.call(this, b); }; }';
+const AS_IPAD = "Object.defineProperty(navigator, 'platform', { value: 'MacIntel' }); Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });";
 const STARTS = /Gleich geht|^running/;
 // bad(name, n): what to do with the n-th request for a file: a status, 'cut' (breaks in the middle) or 'silent'.
 const CASES = {
@@ -29,6 +31,9 @@ const CASES = {
 	data_silent: { bad: (f, n) => f === 'index.pck' && n === 1 && 'silent', end: STARTS },
 	no_memory: { script: failCompile("new RangeError('WebAssembly.instantiate(): Out of memory')"), end: /konnte nicht geladen.*Arbeitsspeicher.*Out of memory/s },
 	old_browser: { script: failCompile("new WebAssembly.CompileError('invalid opcode')"), end: /konnte nicht geladen.*zu alt.*invalid opcode/s },
+	// Without SIMD the page says so at once, before it loads the big files.
+	no_simd: { script: NO_SIMD, end: /Browser ist leider zu alt.*SIMD fehlt/s, never: [SIDE, 'index.pck'] },
+	no_simd_ipad: { script: NO_SIMD + AS_IPAD, end: /iPadOS 16\.4.*Softwareupdate.*SIMD fehlt/s, never: [SIDE, 'index.pck'] },
 	hangs: { script: failCompile('0').replace('Promise.reject(0)', 'new Promise(() => {})'), end: /ungewöhnlich lange.*Nochmal versuchen/s },
 };
 const TYPES = { html: 'text/html', js: 'text/javascript', wasm: 'application/wasm', json: 'application/json', webp: 'image/webp', png: 'image/png' };
@@ -89,7 +94,7 @@ function run(name) {
 						return;
 					}
 					response.end('');
-					if (over) finish(true);
+					if (over) finish(!(test.never || []).some((f) => count[f]));
 				});
 				return;
 			}
