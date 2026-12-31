@@ -2,6 +2,9 @@ extends SceneTree
 ## Tests building together with three games: starts two more, connected by links as bad as a poor Wi-Fi
 ## (together_test_link.gd). In real time, about 60 s.
 ##   $G --headless --path . -s tools/together_build_test.gd
+##   ... -- walls        tests movable parts instead: cars through walls of foam, one at a time and both at once
+##   ... -- parts        the other movable parts: the menu, a seesaw, edits, joining later
+##   ... -- ball         the game's own ball against a movable part, in the hills
 ## The guests do what the host's test tells them, and report what stands in their worlds.
 
 const Link := preload("res://tools/together_test_link.gd")
@@ -14,6 +17,10 @@ var _car: Car
 var _together: Together
 var _links: Array[Link] = []
 var _reports: Array[Dictionary] = [{}, {}, {}]
+## Where the movable parts stand in the test area.
+const AREA := Vector3(100, 0, 0)
+var _mode := ""
+var _past: Array[Array] = []
 
 
 func _initialize() -> void:
@@ -22,19 +29,22 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var arguments := OS.get_cmdline_user_args()
-	var guest := int(arguments[0]) if arguments else 0
-	Building.tools_folder = "_together_%d" % guest
+	for mode: String in ["walls", "parts", "ball"]:
+		if mode in arguments:
+			_mode = mode
+	var guest := int(arguments[0]) if arguments and arguments[0].is_valid_int() else 0
+	Building.tools_folder = "_together_%s_%d" % [_mode, guest]
 	_clear_storage()
 	change_scene_to_file("res://root.tscn")
 	await create_timer(0.5).timeout
 	_game = current_scene as Game
-	await _enter("hills_world")
+	await _enter("test_world" if _mode in ["walls", "parts"] else "hills_world")
 	_car = get_first_node_in_group(&"player")
 	_together = _game.together
 	Link.next_code = 420 + guest * 10
 	_together.make_link = func() -> PeerLink:
 		var link := Link.new()
-		link.port_shift = 200
+		link.port_shift = {"": 200, "walls": 300, "parts": 400, "ball": 500}[_mode]
 		if guest == 0:
 			link.told = _note.bind(_links.size())
 		elif _links.is_empty():
@@ -56,13 +66,16 @@ func _run() -> void:
 		quit()
 		return
 	var games: Array[int] = []
-	await _test(games)
+	if _mode:
+		await _test_movable(games)
+	else:
+		await _test(games)
 	for game in games:
 		if OS.is_process_running(game):
 			OS.kill(game)
 	_clear_storage()
 	for i: int in [1, 2]:
-		Building.tools_folder = "_together_%d" % i
+		Building.tools_folder = "_together_%s_%d" % [_mode, i]
 		_clear_storage()
 	print("PASS together build" if _good else "FAIL together build")
 	quit(0 if _good else 1)
@@ -91,7 +104,9 @@ func _test(games: Array[int]) -> void:
 	await _agree(1, "with turbo and colour", 1)
 	mode._deselect()
 	mode._choose_shape(BuiltObject.Shape.SPHERE)
-	_check("a ball stands fixed", mode._selected.fixed)
+	_check("a ball can move", not mode._selected.fixed)
+	mode._toggle_fixed()
+	_check("and can be made fixed", mode._selected.fixed)
 	mode._deselect()
 	_links[0].tell({"drive": 1.0})
 	var other: Car = _together.partners[0].car
@@ -117,6 +132,7 @@ func _test(games: Array[int]) -> void:
 	# Undo takes back only what was done here.
 	_links[0].tell({"add": SPOT + Vector3(0, 1, 12)})
 	await _agree(1, "the guest builds something", 2)
+	mode._undo()
 	mode._undo()
 	await _agree(1, "undo here: only the ball goes", 1)
 	_check("the guest's part stays", not _parts().has(ball))
@@ -155,12 +171,12 @@ func _test(games: Array[int]) -> void:
 
 	# Nonsense.
 	var clock := _together._build._clock
-	var good := {"shape": "box", "material": "wood", "color": 1.0, "size": [1.0, 1.0, 1.0], "home": [0.0, 1.0, 0.0, 0.0, 0.0]}
+	var good := {"shape": "box", "material": "wood", "color": 1.0, "size": [1.0, 1.0, 1.0], "home": [0.0, 1.0, 0.0, 0.0, 0.0], "fixed": true}
 	for bad: Variant in [null, 3.0, [], {"shape": "box"}, good.merged({"shape": 7.0}, true), good.merged({"color": []}, true),
 			good.merged({"size": [1.0, "a", 1.0]}, true), good.merged({"home": [0.0, 1e30, 0.0, 0.0, 0.0]}, true), good.merged({"turbo": {}}, true)]:
-		_together._build.hear({"part": "x", "by": "y", "at": clock + 5.0, "where": _game.get_level_path(), "data": bad})
-	for bad: Dictionary in [{"at": -1.0}, {"at": "1"}, {"at": INF}, {"at": NAN}, {"where": "res://nowhere.tscn"}, {"where": 1.0}, {"part": 1.0}, {"part": "x".repeat(99)}, {"by": null}]:
-		_together._build.hear({"part": "x", "by": "y", "at": clock + 5.0, "where": _game.get_level_path(), "data": good}.merged(bad, true))
+		_together._build.hear({"part": "00000001-1", "by": "y", "at": clock + 5.0, "where": _game.get_level_path(), "data": bad})
+	for bad: Dictionary in [{"at": -1.0}, {"at": "1"}, {"at": INF}, {"at": NAN}, {"where": "res://nowhere.tscn"}, {"where": 1.0}, {"part": 1.0}, {"part": "x"}, {"part": "00000001-1-1"}, {"by": null}]:
+		_together._build.hear({"part": "00000001-1", "by": "y", "at": clock + 5.0, "where": _game.get_level_path(), "data": good}.merged(bad, true))
 	await _agree(1, "nonsense does no harm", 2)
 
 	# The own one as a copy; one more player; another level.
@@ -198,9 +214,209 @@ func _test(games: Array[int]) -> void:
 	_check("the others go on with it", _reports[1].parts.size() == 2 and _reports[1].shared and _reports[2].shared)
 
 
+## In the test area, which is flat.
+func _test_movable(games: Array[int]) -> void:
+	_together.host()
+	_start_guest(games, 1)
+	await _until(func() -> bool: return _reports[1].get("shared", false) and _building().shared, 25.0)
+	await _wait(1.0)
+	_place_car(_car, AREA + Vector3(-12, 0, 0))
+	_links[0].tell({"place": AREA + Vector3(12, 0, -20)})
+	if _mode == "walls":
+		await _test_walls()
+	elif _mode == "ball":
+		await _test_ball()
+	else:
+		await _test_parts(games)
+
+
+func _test_walls() -> void:
+	var shape := BuiltObject.Shape
+	var stuff := BuiltObject.Stuff
+	# A wall of foam, three high.
+	for y in 3:
+		for x in 4:
+			_place(_building(), shape.BOX, AREA + Vector3(12 + x * 1.02 - 1.5, 0.52 + y * 1.01, 0), false, Vector3.ONE, stuff.FOAM)
+	_building().save()
+	await _rest("a wall that settles")
+	_links[0].tell({"speed": 14.0})
+	var worst := await _watch(5.0)
+	await _rest("the guest drives through it (%s)" % worst)
+	_check("it has fallen here, too: %s" % str(_heights()), _heights().count(0.5) > 4)
+
+	# Back, for all, and through it again from here.
+	_building().reset_all()
+	await _rest("put back")
+	_check("the wall stands again", _poses().values().filter(func(p: Transform3D) -> bool: return p.origin.y > 2.0).size() == 4)
+	_links[0].tell({"place": AREA + Vector3(-12, 0, 0)})
+	_place_car(_car, AREA + Vector3(12, 0, -14))
+	await _wait(0.5)
+	_car.linear_velocity = _car.global_basis.z * 14.0
+	worst = await _watch(5.0)
+	await _rest("the host drives through it (%s)" % worst)
+	_building().reset_all()
+	await _rest("put back again")
+
+	# Both into it at once, from both sides.
+	_links[0].tell({"place": AREA + Vector3(11, 0, -14)})
+	_place_car(_car, AREA + Vector3(13, 0, 14), PI)
+	await _wait(1.0)
+	_links[0].tell({"speed": 12.0})
+	_car.linear_velocity = _car.global_basis.z * 12.0
+	worst = await _watch(6.0)
+	var begin := Time.get_ticks_usec()
+	for i in 100:
+		_together._build._parts.update({}, 0.0)
+	print("  %.3f ms per physics step for %d parts" % [(Time.get_ticks_usec() - begin) / 1e5, _poses().size()])
+	await _rest("both at once (%s)" % worst)
+
+
+func _test_parts(games: Array[int]) -> void:
+	var shape := BuiltObject.Shape
+	var stuff := BuiltObject.Stuff
+	# The guest pushes, and opens the menu meanwhile.
+	_place(_building(), shape.SPHERE, AREA + Vector3(30, 1.02, 0), false, Vector3.ONE * 2.0, stuff.RUBBER)
+	_building().save()
+	await _rest("a rubber ball")
+	_links[0].tell({"place": AREA + Vector3(30, 0, -12)})
+	await _wait(0.5)
+	_links[0].tell({"speed": 12.0})
+	await _wait(1.0)
+	_links[0].tell({"pause": true})
+	await _wait(3.0)
+	_links[0].tell({"pause": false})
+	await _wait(1.0)
+	# It rolls on for half a minute.
+	_check("the menu while it rolls: %.2f m off" % _get_difference(1), _get_difference(1) < 0.4 and _get_chiefs() == 1)
+
+	# A seesaw.
+	_building().clear_all()
+	_place(_building(), shape.HILL, AREA + Vector3(0, 0.25, 40), true, Vector3(4, 0.5, 1))
+	var plank := _place(_building(), shape.BOX, AREA + Vector3(0, 0.64, 39.97), false, Vector3(3, 0.25, 9))
+	_building().save()
+	await _rest("a seesaw settles")
+	_place_car(_car, AREA + Vector3(-15, 0, 60))
+	_links[0].tell({"place": AREA + Vector3(0, 0, 28)})
+	await _wait(0.5)
+	var before := plank.global_transform
+	_links[0].tell({"speed": 6.0, "drive": 0.35})
+	var worst := await _watch(4.0)
+	_links[0].tell({"drive": 0.0})
+	_links[0].tell({"place": AREA + Vector3(-15, 0, 20)})
+	await _rest("the guest drives over it (%s)" % worst)
+	_check("it has tipped: %.2f" % plank.global_basis.z.y, signf(plank.global_basis.z.y) != signf(before.basis.z.y))
+
+	# Taking away what others stand on; an edit; somebody who comes later.
+	_building().clear_all()
+	var foot := _place(_building(), shape.BOX, AREA + Vector3(-30, 0.5, 0), true)
+	_place(_building(), shape.BOX, AREA + Vector3(-30, 1.52, 0), false, Vector3.ONE)
+	_building().save()
+	await _rest("a box on a fixed one")
+	_building().remove_object(foot)
+	_building().save()
+	await _wait(0.5)
+	await _rest("falls when that is removed")
+	_check("onto the ground: %.2f" % _poses().values()[0].origin.y, _poses().values()[0].origin.y < 0.6)
+	_links[0].tell({"build": [shape.CYLINDER, AREA + Vector3(-34, 3, 0), Vector3.ONE]})
+	await _wait(0.5)
+	await _rest("the guest lets a cylinder fall")
+	_check("two parts", _poses().size() == 2)
+	_start_guest(games, 2)
+	await _until(func() -> bool: return _reports[2].get("poses", {}).size() == 2, 25.0)
+	await _rest("who comes later finds them there", 2)
+
+
+## The game's own ball against a light part, in the hills.
+func _test_ball() -> void:
+	var ball: KickBall = get_first_node_in_group(KickBall.GROUP)
+	var from := ball.global_position
+	_place(_building(), BuiltObject.Shape.BOX, _ground(from + Vector3(0, 0, 7)).origin + Vector3.UP * 0.2, false, Vector3.ONE, BuiltObject.Stuff.FOAM)
+	_building().save()
+	await _rest("a foam block")
+	var before: Vector3 = _poses().values()[0].origin
+	_together._ball._on_touched(_car)
+	ball.put_at(from + Vector3.UP * 0.2, Vector3(0, 1, 14), Vector3.ZERO)
+	var worst := await _watch(3.0)
+	await _rest("hit by the ball (%s)" % worst)
+	var way: float = before.distance_to(_poses().values()[0].origin)
+	_check("it has moved: %.1f m" % way, way > 0.5)
+
+
+## Waits until everything rests; then it must lie at the same places here and there.
+func _rest(what: String, guest := 1) -> void:
+	await _wait(0.6)
+	await _until(func() -> bool: return _get_chiefs() == 0 and _reports[guest].get("chiefs", 1) == 0 \
+			and _get_difference(guest) < 0.04, 12.0)
+	_check("%s: %d parts, %.3f m off, %d and %d in motion" % [what, _poses().size(), _get_difference(guest), _get_chiefs(), _reports[guest].get("chiefs", -1)],
+			_get_difference(guest) < 0.04 and _get_chiefs() == 0 and _reports[guest].chiefs == 0)
+	if _get_chiefs() or _reports[guest].chiefs:
+		print("  here  ", _describe_tracks(), "\n  there ", _reports[guest].tracks)
+
+
+## How far the parts are apart in the two games while something happens.
+func _watch(seconds: float) -> String:
+	var differences: Array[float] = []
+	var begin := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - begin < seconds * 1000.0:
+		await physics_frame
+		_past.append([Time.get_unix_time_from_system(), _poses()])
+		if _past.size() > 60:
+			_past.pop_front()
+		# What stood here when the guest wrote its report.
+		var then := _past[0]
+		for entry in _past:
+			if absf(entry[0] - _reports[1].time) < absf(then[0] - _reports[1].time):
+				then = entry
+		differences.append(_get_difference(1, then[1]))
+	differences.sort()
+	return "the worst part usually %.2f, 95 %% under %.2f, at most %.2f m off" % [differences[differences.size() / 2],
+			differences[int(differences.size() * 0.95)], differences[-1]]
+
+
+func _get_difference(guest: int, here := _poses()) -> float:
+	var there: Dictionary = _reports[guest].get("poses", {})
+	if there.size() != here.size():
+		return INF
+	var most := 0.0
+	for id: String in here:
+		if not there.has(id):
+			return INF
+		most = maxf(most, (here[id] as Transform3D).origin.distance_to(there[id].origin))
+	return most
+
+
+func _heights() -> Array:
+	var heights := _poses().values().map(func(p: Transform3D) -> float: return snappedf(p.origin.y, 0.1))
+	heights.sort()
+	return heights
+
+
+func _poses() -> Dictionary:
+	var poses := {}
+	for object in _building().get_objects():
+		if not object.fixed:
+			poses[object.part] = object.global_transform
+	return poses
+
+
+func _describe_tracks() -> Array:
+	return _together._build._parts._tracks.values().map(func(track: PartsShare.Track) -> String:
+		return "chief %d claim %d speed %.2f%s quiet %.1f still %.1f at %s" % [track.chief, track.claim, track.object.linear_velocity.length(),
+				" asleep" if track.object.sleeping else "", track.quiet, track.still, track.object.global_position.snapped(Vector3.ONE * 0.01)])
+
+
+## How many parts somebody is in charge of, as this game sees it.
+func _get_chiefs() -> int:
+	return _together._build._parts._tracks.values().filter(func(track: PartsShare.Track) -> bool: return track.chief != PartsShare.NOBODY).size()
+
+
+func _place_car(car: Car, at: Vector3, turn := 0.0) -> void:
+	car.start_again_at(Transform3D(Basis(Vector3.UP, turn), at + Vector3.UP * 0.4))
+
+
 func _start_guest(games: Array[int], guest: int) -> void:
 	games.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"),
-			"-s", "tools/together_build_test.gd", "--", str(guest), _together._link.real_code]))
+			"-s", "tools/together_build_test.gd", "--", str(guest), _together._link.real_code] + ([_mode] if _mode else [])))
 
 
 ## Whether that guest has the same parts as this game, and so many.
@@ -235,12 +451,23 @@ func _obey(order: Dictionary) -> void:
 	if order.has("remove"):
 		building.remove_object(building._find_part(order.remove))
 		building.save()
+	if order.has("speed"):
+		_car.linear_velocity = _car.global_basis.z * order.speed
+	if order.has("pause"):
+		paused = order.pause
+	if order.has("build"):
+		_place(building, order.build[0], order.build[1], false, order.build[2])
+		building.save()
 	if order.has("undo"):
 		building.undo()
 
 
 func _report() -> void:
 	if _links.is_empty() or not is_instance_valid(_links[0]) or not is_instance_valid(_car) or not _links[0]._connected or _building() == null:
+		return
+	if _mode:
+		_links[0].tell({"shared": _building().shared, "time": Time.get_unix_time_from_system(),
+				"tracks": _describe_tracks(), "place": _car.global_position, "poses": _poses(), "chiefs": _get_chiefs()})
 		return
 	_links[0].tell({"shared": _building().shared, "author": BuildShare.author, "parts": _parts(), "place": _car.global_position, "speed": _car.linear_velocity.length(),
 			"waiting": _building().get_objects().filter(func(o: BuiltObject) -> bool: return o.waiting).size()})
@@ -255,13 +482,17 @@ func _note(report: Dictionary, index: int) -> void:
 func _parts() -> Dictionary:
 	var parts := {}
 	for object in _building().get_objects():
-		parts[object.part] = "%s %s %s %d %d" % [object.global_position.snapped(Vector3.ONE * 0.001), object.size, object.shape, object.color, object.turbo]
+		parts[object.part] = "%s %s %s %d %d" % [object.home_position.snapped(Vector3.ONE * 0.001), object.size, object.shape, object.color, object.turbo]
 	return parts
 
 
-func _place(building: Building, shape: BuiltObject.Shape, at: Vector3) -> BuiltObject:
+func _place(building: Building, shape: BuiltObject.Shape, at: Vector3, fixed := true, size := Vector3(2, 1, 2),
+		stuff := BuiltObject.Stuff.WOOD) -> BuiltObject:
 	var object := BuiltObject.new()
 	object.shape = shape
+	object.fixed = fixed
+	object.size = size
+	object.stuff = stuff
 	object.home_position = at
 	object.rebuild()
 	object.transform = object.get_home()

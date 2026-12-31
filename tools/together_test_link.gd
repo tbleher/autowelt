@@ -87,7 +87,8 @@ func _get_port(code: String) -> int:
 
 
 func _open(own: int, other: int) -> void:
-	if _socket.bind(own, "127.0.0.1") != OK:
+	# Loading a level blocks a game for seconds: with a small buffer, messages for certain arrival got lost.
+	if _socket.bind(own, "127.0.0.1", 1 << 22) != OK:
 		push_error("Port %d is taken" % own)
 	_socket.set_dest_address("127.0.0.1", other)
 

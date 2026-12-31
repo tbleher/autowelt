@@ -608,7 +608,7 @@ func _choose_shape(kind: BuiltObject.Shape) -> void:
 	object.shape = kind
 	object.size = START_SIZES[kind]
 	object.stuff = BuiltObject.Stuff.RUBBER if kind == BuiltObject.Shape.SPHERE else _last_stuff
-	object.fixed = kind != BuiltObject.Shape.SPHERE or _building.shared
+	object.fixed = kind != BuiltObject.Shape.SPHERE
 	object.color = _last_color
 	object.held = true
 	object.rebuild()
@@ -1040,7 +1040,7 @@ func _remove_selected() -> void:
 func _reset_selected() -> void:
 	if is_instance_valid(_selected):
 		_building.remember()
-		_selected.go_home()
+		_building.reset_object(_selected)
 		_building.save()
 
 
@@ -1128,7 +1128,7 @@ func _show_panel() -> void:
 ## Playing together there is only one Bauwerk; copies of the player's own ones can be added.
 func _fill_shared_panel() -> void:
 	var text := _make_label("Ihr baut alle an demselben Bauwerk. Wenn ihr aufhört, bleibt es in deiner Liste, "
-			+ "und deine eigenen Bauwerke sind wieder da.\nEines von deinen dazustellen (bewegliche Teile stehen dann fest):")
+			+ "und deine eigenen Bauwerke sind wieder da.\nEines von deinen dazustellen:")
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size.x = minf(720.0, _root.size.x - margin * 4.0)
 	_panel_box.add_child(text)
@@ -1142,6 +1142,7 @@ func _fill_shared_panel() -> void:
 		flow.add_child(_make_button(Building.EXAMPLE_NAME, _add_own.bind("", Building.EXAMPLE_NAME)))
 	_panel_box.add_child(flow)
 	var row := _make_row(_panel_box)
+	row.add_child(_make_button("Alles zurückstellen", _reset_all))
 	row.add_child(_make_button("Meine Teile abreißen", _ask_first.bind(
 			"Alle Teile abreißen, die du dazugestellt hast?", "Ja, abreißen", _clear_all)))
 
@@ -1262,7 +1263,6 @@ func _update_buttons() -> void:
 		for i in _stuff_buttons.size():
 			_mark(_stuff_buttons[i], _selected.stuff == i)
 		_mark(_fixed_button, _selected.fixed)
-		_fixed_button.visible = not _building.shared
 		_turbo_button.visible = _selected.can_have_turbo()
 		_turbo_button.text = "Turbo: +%d" % _selected.turbo if _selected.turbo else "Turbo: Aus"
 		_mark(_turbo_button, _selected.has_turbo())

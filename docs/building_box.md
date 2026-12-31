@@ -233,7 +233,7 @@ can try to beat the time (the ghost is not in the code, to keep it short).
    tool (seesaw, drawbridge); buoyancy so that foam, wood and rubber float in the lake (rafts);
    share codes.
 4. **Several Bauwerke per level and an example Bauwerk.** (Built.)
-5. **Building together** over the network, with fixed parts. (Built, see `CLAUDE.md`.) Then movable parts.
+5. **Building together** over the network, with fixed and movable parts. (Built, see `CLAUDE.md`.)
 6. **Own courses.**
 
 ## Open questions

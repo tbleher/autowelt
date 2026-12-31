@@ -86,6 +86,7 @@ var part := ""
 var waiting := false:
 	set(value):
 		waiting = value
+		freeze = fixed or held or waiting
 		collision_layer = OBJECT_LAYER if waiting else LAYER
 		_update_material()
 
@@ -93,7 +94,7 @@ var waiting := false:
 var held := false:
 	set(value):
 		held = value
-		freeze = fixed or held
+		freeze = fixed or held or waiting
 		if not freeze:
 			sleeping = false
 
@@ -132,7 +133,7 @@ func rebuild() -> void:
 	mass = clampf(DENSITY[stuff] * get_volume(), 1.0, MAX_MASS)
 	physics_material_override = _get_physics_material(stuff)
 	continuous_cd = minf(minf(size.x, size.y), size.z) < CCD_BELOW
-	freeze = fixed or held
+	freeze = fixed or held or waiting
 	_update_arrows()
 
 
@@ -271,6 +272,16 @@ static func clamp_size(kind: Shape, wanted: Vector3) -> Vector3:
 
 
 func to_data() -> Dictionary:
+	var data := to_shared_data()
+	if not fixed and is_moved():
+		var q := global_basis.get_rotation_quaternion()
+		var p := global_position
+		data["now"] = [p.x, p.y, p.z, q.x, q.y, q.z, q.w]
+	return data
+
+
+## What players share of it: how it was built. Where a movable one is now, PartsShare looks after.
+func to_shared_data() -> Dictionary:
 	var data := {
 		"shape": SHAPE_KEYS[shape],
 		"size": [size.x, size.y, size.z],
@@ -281,10 +292,6 @@ func to_data() -> Dictionary:
 	}
 	if turbo > 0:
 		data["turbo"] = turbo
-	if not fixed and is_moved():
-		var q := global_basis.get_rotation_quaternion()
-		var p := global_position
-		data["now"] = [p.x, p.y, p.z, q.x, q.y, q.z, q.w]
 	return data
 
 
@@ -293,10 +300,10 @@ static func check_data(data: Dictionary) -> Dictionary:
 	if not data.get("shape") is String or not data.get("material") is String \
 			or data.shape not in SHAPE_KEYS or data.material not in STUFF_KEYS \
 			or not data.get("color") is float or not _are_numbers(data.get("size"), 3) or not _are_numbers(data.get("home"), 5) \
-			or not data.get("turbo", 0.0) is float:
+			or not data.get("turbo", 0.0) is float or not data.get("fixed") is bool:
 		return {}
 	var checked := {"shape": data.shape, "material": data.material, "color": clampf(data.color, 0.0, COLORS.size() - 1.0),
-			"size": data.size, "home": data.home, "fixed": true}
+			"size": data.size, "home": data.home, "fixed": bool(data.fixed)}
 	if data.has("turbo"):
 		checked.turbo = clampf(data.turbo, 0.0, 1000.0)
 	return checked

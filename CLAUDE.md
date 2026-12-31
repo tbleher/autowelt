@@ -291,10 +291,15 @@ changed, update it in the same commit.
   (the user's idea). Each new, changed or removed part is sent by itself (`Building.save` finds out what has changed), not the whole Bauwerk, or two builders
   would overwrite each other. Of two changes to the same part the later one counts everywhere (a clock that counts all changes, then the author's random name).
   Everybody keeps all parts of all levels, with the removed ones, and gives them to whoever joins. Undo takes back only one's own steps, and
-  "Meine Teile abreißen" only one's own parts. Copies of one's own Bauwerke can be added. **Only fixed parts so far**: movable ones stand fixed.
+  "Meine Teile abreißen" only one's own parts. Copies of one's own Bauwerke can be added.
   A part that arrives where a car is stays see-through (`BuiltObject.waiting`) until there is room. While somebody builds, the others' cars go on driving in that picture,
   so physics always runs then. In the end the own Bauwerk comes back and the common one goes into the list ("Gemeinsam 31.12.", from `shared.json`, also after a crash).
-- An idea for movable parts: as with the ball, the car that touched them last is in charge, also of what they push; all take over its places once everything rests.
+- **Movable parts** (`PartsShare`, `PartsState`): as with the ball, the device whose car touched a part last is in charge of it, and of what that part
+  pushes in turn (`claim`; on a tie the lower player number). It tells the others 15 times a second where its moving parts are; there they are real bodies, too,
+  pulled there. Once a part rests, a message for certain gives its place, all put it there (within 3 cm), and nobody is in charge until it is touched again. What falls
+  because of an edit is the builder's. If the one in charge is in the menu, another device takes over. "Alles zurückstellen" counts for all.
+  Measured in the test (5-15 ms delay, 5 % loss): cars through a wall of 12 foam blocks at 50 km/h: the worst block usually 0.15 m off, at most 0.6 m; the same
+  afterwards. A seesaw: at most 0.1 m. Not yet tried on real tablets.
 - Each device has its own animals, traffic and ferry, and only animals near its own player react. So the other car may drive on
   a ferry that is elsewhere here. If both drive the same vehicle, the other one is turquoise here (`COLORS`). Its dot stays on the minimap's ring.
 - Without news for 3 s the car vanishes, after 60 s the connection is given up. A reconnection needs a new code.
@@ -311,7 +316,7 @@ changed, update it in the same commit.
   the ball kicked at 60 km/h usually about 0.3 m, at most 1.2 m.
 - With four in the test (`together_four_test.gd`): the worst car usually 0.3 m off, at most 0.7 m. The time per frame with three other cars is measured
   only for races (see there), not yet on a tablet.
-- Not yet: movable parts and the ferry shared, races against each other.
+- Not yet: the ferry shared, races against each other.
 
 ### Levels
 - A level is a scene with `level.gd` on its root and a `Start` marker. Only one
@@ -944,7 +949,7 @@ once; `-- edge` throws cars over the mountains around the hills, from where they
 `$G --headless --path . -s tools/together_test.gd` (60 s, in real time) starts a second game and connects both through a link as bad as a poor
 Wi-Fi: following, crashes, pushing, menu, vehicles, nonsense, silence, levels. `-- ball` (40 s, can run at the same time) tests the shared ball:
 kicks by either, squeezed between both, menu; `-- ball same` with both in one level from the start. `tools/together_four_test.gd` (75 s) does it with four games: joining, a crash between
-two others, the ball, leaving, a failed connection, the inviter leaving. `tools/together_build_test.gd` (60 s) tests building together with three games: changes at once, undo, joining later, nonsense, the end. `node tools/together_web_test.mjs <folder>` (100 s) does
+two others, the ball, leaving, a failed connection, the inviter leaving. `tools/together_build_test.gd` (60 s) tests building together with three games: changes at once, undo, joining later, nonsense, the end; `-- walls`, `-- parts` and `-- ball` (can run at the same time) test movable parts. `node tools/together_web_test.mjs <folder>` (100 s) does
 it with the web build in two invisible Chromes (`PLAYERS=3` or `4`: more, all typing the same code at once) and saves pictures; `ADDRESS=https://...` tests the published game (`LOCAL_FILES=1` spares a slow line the big files), `NO_NAMES=1` with
 names that cannot be looked up.
 

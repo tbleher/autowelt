@@ -79,7 +79,8 @@ func setup(game: Game, car: Car) -> void:
 	name = "Together"
 	_game = game
 	_car = car
-	_build = BuildShare.new(game, _say_all)
+	_build = BuildShare.new(game, car, _say_all, func(data: PackedByteArray) -> void:
+		_send_fast(data, partners.filter(is_same_level)))
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# Before the cars, so that they get this step's state.
 	process_physics_priority = -3
@@ -395,6 +396,9 @@ func _get_level_message() -> Dictionary:
 
 func _physics_process(delta: float) -> void:
 	if phase != Phase.CONNECTED:
+		# Also while waiting for somebody to come back.
+		if _build.active:
+			_build.update(number, _visit, true, {}, delta)
 		return
 	for partner: Partner in partners.duplicate():
 		_hear(partner, delta)
@@ -408,6 +412,11 @@ func _physics_process(delta: float) -> void:
 	if Engine.get_physics_frames() % SEND_EVERY == 0:
 		_send_fast(_get_state().to_bytes(), partners)
 	_share_ball(delta)
+	var drivers: Dictionary[int, RemoteDriver] = {}
+	for partner in partners:
+		if partner.get_driver():
+			drivers[partner.number] = partner.get_driver()
+	_build.update(number, _visit, _ball.in_charge, drivers, delta)
 	_ping_wait -= delta
 	if _ping_wait <= 0.0:
 		_ping_wait = PING_INTERVAL
@@ -429,6 +438,11 @@ func _hear(partner: Partner, delta: float) -> void:
 		var state := CarState.from_bytes(data)
 		if state:
 			_take(partner, state)
+			continue
+		var parts := PartsState.from_bytes(data)
+		if parts:
+			if partner.greeted and parts.visit == partner.visit and is_same_level(partner) and not _going:
+				_build.take(parts, partner.number)
 			continue
 		var ball := BallState.from_bytes(data)
 		if ball and partner.greeted and ball.visit == partner.visit and is_same_level(partner) and not _going:
@@ -475,6 +489,8 @@ func _listen(partner: Partner, text: String) -> void:
 		_note_level(partner, message.level, int(message.visit) & 0xff)
 	if message.has("part") and partner.greeted:
 		_build.hear(message)
+	if message.has("rest") and partner.greeted:
+		_build.hear_rest(message, partner.number)
 	if message.get("introduce") is float:
 		_open_meeting(partner, int(message.introduce))
 	if message.get("meet") is String and message.get("number") is float:

@@ -7,11 +7,13 @@ extends Node3D
 ## Saved as user://bauten/<level>/<id>.json, with current.txt naming the Bauwerk in the
 ## world. A level may have several; one at a time is in the world.
 ##
-## While players drive together (BuildShare) a common Bauwerk takes its place, for fixed parts only. It is
-## saved as shared.json, and goes into the list as one of the player's own when they stop.
+## While players drive together (BuildShare) a common Bauwerk takes its place. It is saved as
+## shared.json, and goes into the list as one of the player's own when they stop.
 
 ## Something was built, changed, removed or saved.
 signal changed
+## In a common Bauwerk: the player here puts this object back where it was built.
+signal put_home(object: BuiltObject)
 ## In a common Bauwerk: what the player here has changed, as part -> data ({} if removed).
 signal parts_edited(changes: Dictionary)
 ## In a common Bauwerk: another player has changed this object, or removed it.
@@ -57,6 +59,8 @@ var bauwerk_name := FIRST_NAME
 var shared := false
 ## Whether the build mode is on.
 var editing := false
+## In a common Bauwerk: whether another device looks after an object, as Callable(object) -> bool.
+var is_others := Callable()
 ## Added to the storage by tests; those with several games need a folder for each.
 static var tools_folder := "_tools"
 
@@ -152,9 +156,15 @@ func remove_object(object: BuiltObject) -> void:
 ## Puts every object that was pushed around back where it was built.
 func reset_all() -> void:
 	for object in get_objects():
-		object.go_home()
+		reset_object(object)
 	wake_all()
 	changed.emit()
+
+
+func reset_object(object: BuiltObject) -> void:
+	if shared and not object.fixed and object.is_moved():
+		put_home.emit(object)
+	object.go_home()
 
 
 ## In a common Bauwerk only the parts that were made here.
@@ -354,6 +364,8 @@ func _physics_process(delta: float) -> void:
 			continue
 		if not object.sleeping:
 			moving = true
+		if shared and is_others.is_valid() and is_others.call(object):
+			continue
 		if object.global_position.y < fall_height:
 			object.go_home()
 			continue
@@ -428,8 +440,7 @@ func end_shared() -> void:
 	_keep_shared()
 	load_bauwerk()
 	for object in get_objects():
-		if object.fixed:
-			_let_wait(object)
+		_let_wait(object)
 
 
 ## A part as another player has built it, or {} if it was removed.
@@ -444,7 +455,7 @@ func put_part(id: String, data: Dictionary) -> void:
 		object = _set_part(id, data)
 		if object == null:
 			return
-		_known[id] = object.to_data()
+		_known[id] = object.to_shared_data()
 		_let_wait(object)
 		object_replaced.emit(object, false)
 	_unsaved = true
@@ -452,23 +463,21 @@ func put_part(id: String, data: Dictionary) -> void:
 
 
 ## Adds a copy of one of the player's own Bauwerke, or of the example, to the common one. Returns
-## why that is not possible, in German, or "". Movable parts stand fixed where they were built.
+## why that is not possible, in German, or "". Movable parts stand where they were built.
 func add_own(id: String) -> String:
 	var path := get_example_path() if id.is_empty() else get_folder().path_join(id + ".json")
 	var list: Variant = _read(path).get("objects")
 	if not list is Array or (list as Array).is_empty():
 		return "Darin ist nichts gebaut"
-	var here := get_objects().map(func(object: BuiltObject) -> Dictionary: return object.to_data())
+	var here := get_objects().map(func(object: BuiltObject) -> Dictionary: return object.to_shared_data())
 	var added: Array[BuiltObject] = []
 	for data: Variant in list:
 		var object := BuiltObject.from_data(data) if data is Dictionary else null
 		if object == null:
 			continue
-		object.fixed = true
-		object.rebuild()
 		object.transform = object.get_home()
 		# Not twice at the same place.
-		if object.to_data() in here:
+		if object.to_shared_data() in here:
 			object.free()
 		else:
 			added.append(object)
@@ -520,7 +529,7 @@ func _get_changes() -> Dictionary:
 			_made += 1
 			object.part = "%s-%d" % [BuildShare.author, _made]
 		here[object.part] = true
-		var data := object.to_data()
+		var data := object.to_shared_data()
 		if not _known.has(object.part) or _known[object.part] != data:
 			changes[object.part] = data
 	for id: String in _known:
