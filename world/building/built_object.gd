@@ -64,6 +64,7 @@ const LOOK_COLORS := {
 }
 
 static var _materials := {}
+static var _see_through := {}
 static var _overlays := {}
 static var _physics := {}
 
@@ -78,6 +79,15 @@ var turbo := 0
 var home_position := Vector3.ZERO
 var home_yaw := 0.0
 var home_tilt := 0.0
+
+## Its name in a common Bauwerk (BuildShare), or "".
+var part := ""
+## It came from another player while a car is here: see-through and not solid until there is room.
+var waiting := false:
+	set(value):
+		waiting = value
+		collision_layer = OBJECT_LAYER if waiting else LAYER
+		_update_material()
 
 ## Held still while being edited or placed, even if movable.
 var held := false:
@@ -118,12 +128,36 @@ func rebuild() -> void:
 		_more_collisions.pop_back().free()
 	for i in _more_collisions.size():
 		_more_collisions[i].shape = shapes[i + 1]
-	_mesh.material_override = get_material(stuff, color)
+	_update_material()
 	mass = clampf(DENSITY[stuff] * get_volume(), 1.0, MAX_MASS)
 	physics_material_override = _get_physics_material(stuff)
 	continuous_cd = minf(minf(size.x, size.y), size.z) < CCD_BELOW
 	freeze = fixed or held
 	_update_arrows()
+
+
+func _update_material() -> void:
+	var material := get_material(stuff, color)
+	if waiting:
+		if not _see_through.has(material):
+			var copy := material.duplicate() as StandardMaterial3D
+			copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			copy.albedo_color.a = 0.4
+			_see_through[material] = copy
+		material = _see_through[material]
+	_mesh.material_override = material
+
+
+## Becomes the object that the data describe, where it was built.
+func become(data: Dictionary) -> void:
+	var other := from_data(data)
+	if other == null:
+		return
+	for property: String in ["shape", "size", "stuff", "color", "fixed", "turbo", "home_position", "home_yaw", "home_tilt"]:
+		set(property, other.get(property))
+	other.free()
+	rebuild()
+	go_home()
 
 
 ## Whether this kind of object can have a turbo: it needs a way up or along.
@@ -252,6 +286,25 @@ func to_data() -> Dictionary:
 		var p := global_position
 		data["now"] = [p.x, p.y, p.z, q.x, q.y, q.z, q.w]
 	return data
+
+
+## What another device sent, as to_data() writes it, or {} if it is not a part that can be shared.
+static func check_data(data: Dictionary) -> Dictionary:
+	if not data.get("shape") is String or not data.get("material") is String \
+			or data.shape not in SHAPE_KEYS or data.material not in STUFF_KEYS \
+			or not data.get("color") is float or not _are_numbers(data.get("size"), 3) or not _are_numbers(data.get("home"), 5) \
+			or not data.get("turbo", 0.0) is float:
+		return {}
+	var checked := {"shape": data.shape, "material": data.material, "color": clampf(data.color, 0.0, COLORS.size() - 1.0),
+			"size": data.size, "home": data.home, "fixed": true}
+	if data.has("turbo"):
+		checked.turbo = clampf(data.turbo, 0.0, 1000.0)
+	return checked
+
+
+static func _are_numbers(list: Variant, count: int) -> bool:
+	return list is Array and list.size() == count \
+			and list.all(func(value: Variant) -> bool: return value is float and absf(value) < 10000.0)
 
 
 ## Reads what to_data() wrote; returns null for data it cannot use.

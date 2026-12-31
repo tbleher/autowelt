@@ -280,14 +280,22 @@ changed, update it in the same commit.
 - Crashes: on both devices both cars are solid with their real masses, and each one's own car is what counts. For 0.35 s after a new
   contact the pull is weak, as what the other device says does not know of the crash yet; with a weak pull during the
   whole contact, cars pushing each other drifted 1.3 m apart in the two pictures.
-- After a jump, when stuck behind something that only stands here (a Bauwerk) and just after appearing it is a `ghost`: it moves
+- After a jump, when stuck behind something that only stands here (an animal, traffic) and just after appearing it is a `ghost`: it moves
   along but is not solid, until there is room.
 - The game still pauses in the menu: the player's car then stands still on the other device, whose game goes on.
 - The ball is shared (`BallShare`, `BallState`, 46 bytes, 30 times a second). The device whose car touched it last is in charge and says
   where it is; on the other one it is a real ball too, pulled there, so both kick without delay. Taking charge raises `claim`: the higher
   one counts, on a tie the lower player number. So of two kicks at the same moment one is lost. If the one in charge pauses or is silent for 0.5 s, another
   takes over; a browser that stalls while the second car appears does that too, which is harmless. Who comes into a level gets the ball of the one already there. Animals only turn it away on the device in charge.
-- Each device has its own animals, traffic, ferry and Bauwerke, and only animals near its own player react. So the other car may drive on
+- **Building together** (`BuildShare`): from the first connection on, a common, at first empty Bauwerk takes the place of everybody's own
+  (the user's idea). Each new, changed or removed part is sent by itself (`Building.save` finds out what has changed), not the whole Bauwerk, or two builders
+  would overwrite each other. Of two changes to the same part the later one counts everywhere (a clock that counts all changes, then the author's random name).
+  Everybody keeps all parts of all levels, with the removed ones, and gives them to whoever joins. Undo takes back only one's own steps, and
+  "Meine Teile abreißen" only one's own parts. Copies of one's own Bauwerke can be added. **Only fixed parts so far**: movable ones stand fixed.
+  A part that arrives where a car is stays see-through (`BuiltObject.waiting`) until there is room. While somebody builds, the others' cars go on driving in that picture,
+  so physics always runs then. In the end the own Bauwerk comes back and the common one goes into the list ("Gemeinsam 31.12.", from `shared.json`, also after a crash).
+- An idea for movable parts: as with the ball, the car that touched them last is in charge, also of what they push; all take over its places once everything rests.
+- Each device has its own animals, traffic and ferry, and only animals near its own player react. So the other car may drive on
   a ferry that is elsewhere here. If both drive the same vehicle, the other one is turquoise here (`COLORS`). Its dot stays on the minimap's ring.
 - Without news for 3 s the car vanishes, after 60 s the connection is given up. A reconnection needs a new code.
 - `meet.py` (CGI) passes on one letter (SDP) each way. A code works for ten minutes; while one guest is joining, the next
@@ -303,7 +311,7 @@ changed, update it in the same commit.
   the ball kicked at 60 km/h usually about 0.3 m, at most 1.2 m.
 - With four in the test (`together_four_test.gd`): the worst car usually 0.3 m off, at most 0.7 m. The time per frame with three other cars is measured
   only for races (see there), not yet on a tablet.
-- Not yet: shared Bauwerke and ferry, races against each other.
+- Not yet: movable parts and the ferry shared, races against each other.
 
 ### Levels
 - A level is a scene with `level.gd` on its root and a `Start` marker. Only one
@@ -936,7 +944,7 @@ once; `-- edge` throws cars over the mountains around the hills, from where they
 `$G --headless --path . -s tools/together_test.gd` (60 s, in real time) starts a second game and connects both through a link as bad as a poor
 Wi-Fi: following, crashes, pushing, menu, vehicles, nonsense, silence, levels. `-- ball` (40 s, can run at the same time) tests the shared ball:
 kicks by either, squeezed between both, menu; `-- ball same` with both in one level from the start. `tools/together_four_test.gd` (75 s) does it with four games: joining, a crash between
-two others, the ball, leaving, a failed connection, the inviter leaving. `node tools/together_web_test.mjs <folder>` (100 s) does
+two others, the ball, leaving, a failed connection, the inviter leaving. `tools/together_build_test.gd` (60 s) tests building together with three games: changes at once, undo, joining later, nonsense, the end. `node tools/together_web_test.mjs <folder>` (100 s) does
 it with the web build in two invisible Chromes (`PLAYERS=3` or `4`: more, all typing the same code at once) and saves pictures; `ADDRESS=https://...` tests the published game (`LOCAL_FILES=1` spares a slow line the big files), `NO_NAMES=1` with
 names that cannot be looked up.
 

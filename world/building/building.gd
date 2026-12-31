@@ -6,14 +6,25 @@ extends Node3D
 ##
 ## Saved as user://bauten/<level>/<id>.json, with current.txt naming the Bauwerk in the
 ## world. A level may have several; one at a time is in the world.
+##
+## While players drive together (BuildShare) a common Bauwerk takes its place, for fixed parts only. It is
+## saved as shared.json, and goes into the list as one of the player's own when they stop.
 
 ## Something was built, changed, removed or saved.
 signal changed
+## In a common Bauwerk: what the player here has changed, as part -> data ({} if removed).
+signal parts_edited(changes: Dictionary)
+## In a common Bauwerk: another player has changed this object, or removed it.
+signal object_replaced(object: BuiltObject, removed: bool)
+## All objects are about to be replaced, as a common Bauwerk begins or ends.
+signal exchanging
 
 const GROUP := &"building"
 const FORMAT_VERSION := 1
 const FIRST_ID := "1"
 const FIRST_NAME := "Mein Bauwerk"
+const SHARED_NAME := "Gemeinsam"
+const SHARED_FILE := "shared.json"
 const EXAMPLE_NAME := "Beispiel"
 ## Example Bauwerke, one per level that has one, made by tools/make_example_bauwerk.gd.
 const EXAMPLES := "res://world/building/examples/"
@@ -42,6 +53,24 @@ const TUNNEL_MARGIN := 6.0
 var bauwerk_id := FIRST_ID
 var bauwerk_name := FIRST_NAME
 
+## Whether a common Bauwerk is in the world.
+var shared := false
+## Whether the build mode is on.
+var editing := false
+## Added to the storage by tests; those with several games need a folder for each.
+static var tools_folder := "_tools"
+
+## Which common Bauwerk it is.
+var _session := ""
+## Its parts as all players know them: part -> data.
+var _known := {}
+## The player's own changes, to be undone: part -> [data before, data after].
+var _steps: Array[Dictionary] = []
+var _unsaved := false
+var _waiting: Array[BuiltObject] = []
+## Numbers the parts made here, also in other levels.
+static var _made := 0
+
 var _undo: Array[Array] = []
 var _check_time := 0.0
 ## Whether movable objects were moving at the last check, so they are saved once at rest.
@@ -57,7 +86,8 @@ func _ready() -> void:
 	_level = get_parent() as Level
 	# Tests and tools (a script running the game) never touch the player's Bauwerke.
 	if get_tree().get_script() != null:
-		storage += "_tools"
+		storage += tools_folder
+	_keep_shared()
 	load_bauwerk()
 
 
@@ -81,6 +111,8 @@ func is_full() -> bool:
 
 ## Call before each change, so that it can be undone.
 func remember() -> void:
+	if shared:  # save() sees what has changed
+		return
 	_undo.append(_to_list())
 	if _undo.size() > UNDO_STEPS:
 		_undo.pop_front()
@@ -92,10 +124,13 @@ func forget_last() -> void:
 
 
 func can_undo() -> bool:
-	return not _undo.is_empty()
+	return not _steps.is_empty() if shared else not _undo.is_empty()
 
 
 func undo() -> void:
+	if shared:
+		_undo_shared()
+		return
 	if _undo.is_empty():
 		return
 	_apply_list(_undo.pop_back())
@@ -122,9 +157,11 @@ func reset_all() -> void:
 	changed.emit()
 
 
+## In a common Bauwerk only the parts that were made here.
 func clear_all() -> void:
 	for object in get_objects():
-		remove_object(object)
+		if not shared or object.part.begins_with(BuildShare.author + "-"):
+			remove_object(object)
 
 
 ## Why the object may not stand at this place, in German, or "" if it may.
@@ -299,10 +336,18 @@ func _find(type: Script) -> Array:
 
 func _physics_process(delta: float) -> void:
 	_check_time += delta
+	if _waiting and Engine.get_physics_frames() % 12 == 0:
+		_waiting = _waiting.filter(func(object: Variant) -> bool:
+			if is_instance_valid(object) and object.waiting and object.is_inside_tree():
+				object.waiting = _is_car_in(object)
+				return object.waiting
+			return false)
 	if _check_time < CHECK_INTERVAL:
 		return
 	var interval := _check_time
 	_check_time = 0.0
+	if _unsaved:
+		_save_shared()
 	var moving := false
 	for object in get_objects():
 		if object.fixed:
@@ -326,6 +371,11 @@ func _physics_process(delta: float) -> void:
 
 
 func save() -> void:
+	if shared:
+		_publish(true)
+		_save_shared()
+		changed.emit()
+		return
 	var folder := get_folder()
 	DirAccess.make_dir_recursive_absolute(folder)
 	var file := FileAccess.open(folder.path_join(bauwerk_id + ".json"), FileAccess.WRITE)
@@ -351,6 +401,252 @@ func get_data() -> Dictionary:
 	}
 
 
+# --- A common Bauwerk ---
+
+## Puts the player's own Bauwerk away and begins with an empty one; the others' parts follow by put_part().
+func begin_shared(session: String) -> void:
+	exchanging.emit()
+	if get_objects():
+		save()
+	shared = true
+	_session = session
+	bauwerk_name = SHARED_NAME
+	_known.clear()
+	_steps.clear()
+	_undo.clear()
+	_apply_list([])
+
+
+## The own Bauwerk comes back.
+func end_shared() -> void:
+	exchanging.emit()
+	_save_shared()
+	shared = false
+	_known.clear()
+	_steps.clear()
+	_waiting.clear()
+	_keep_shared()
+	load_bauwerk()
+	for object in get_objects():
+		if object.fixed:
+			_let_wait(object)
+
+
+## A part as another player has built it, or {} if it was removed.
+func put_part(id: String, data: Dictionary) -> void:
+	var object := _find_part(id)
+	if data.is_empty():
+		if object:
+			object_replaced.emit(object, true)
+		_set_part(id, {})
+		_known.erase(id)
+	else:
+		object = _set_part(id, data)
+		if object == null:
+			return
+		_known[id] = object.to_data()
+		_let_wait(object)
+		object_replaced.emit(object, false)
+	_unsaved = true
+	changed.emit()
+
+
+## Adds a copy of one of the player's own Bauwerke, or of the example, to the common one. Returns
+## why that is not possible, in German, or "". Movable parts stand fixed where they were built.
+func add_own(id: String) -> String:
+	var path := get_example_path() if id.is_empty() else get_folder().path_join(id + ".json")
+	var list: Variant = _read(path).get("objects")
+	if not list is Array or (list as Array).is_empty():
+		return "Darin ist nichts gebaut"
+	var here := get_objects().map(func(object: BuiltObject) -> Dictionary: return object.to_data())
+	var added: Array[BuiltObject] = []
+	for data: Variant in list:
+		var object := BuiltObject.from_data(data) if data is Dictionary else null
+		if object == null:
+			continue
+		object.fixed = true
+		object.rebuild()
+		object.transform = object.get_home()
+		# Not twice at the same place.
+		if object.to_data() in here:
+			object.free()
+		else:
+			added.append(object)
+	var problem := ""
+	if added.is_empty():
+		problem = "Das steht schon hier"
+	elif here.size() + added.size() > max_objects:
+		problem = "Kein Platz mehr: höchstens %d Teile" % max_objects
+	for object in added:
+		if problem:
+			object.free()
+		else:
+			add_child(object)
+			_let_wait(object)
+	if problem.is_empty():
+		save()
+	return problem
+
+
+## The player's own Bauwerke while a common one is in the world, sorted by id.
+func list_own() -> Array[Dictionary]:
+	return list_bauwerke().filter(func(entry: Dictionary) -> bool: return entry.count > 0)
+
+
+## Tells the others what has changed here since the last time.
+func _publish(undoable: bool) -> void:
+	var changes := _get_changes()
+	if changes.is_empty():
+		return
+	var step := {}
+	for id: String in changes:
+		step[id] = [_known.get(id, {}), changes[id]]
+		if changes[id]:
+			_known[id] = changes[id]
+		else:
+			_known.erase(id)
+	if undoable:
+		_steps.append(step)
+		if _steps.size() > UNDO_STEPS:
+			_steps.pop_front()
+	parts_edited.emit(changes)
+
+
+func _get_changes() -> Dictionary:
+	var changes := {}
+	var here := {}
+	for object in get_objects():
+		if object.part.is_empty():
+			_made += 1
+			object.part = "%s-%d" % [BuildShare.author, _made]
+		here[object.part] = true
+		var data := object.to_data()
+		if not _known.has(object.part) or _known[object.part] != data:
+			changes[object.part] = data
+	for id: String in _known:
+		if not here.has(id):
+			changes[id] = {}
+	return changes
+
+
+## Takes back a change that nobody knows of yet, or else the player's last one. Parts that somebody
+## else has changed since are left alone.
+func _undo_shared() -> void:
+	var changes := _get_changes()
+	if changes:
+		for id: String in changes:
+			_set_part(id, _known.get(id, {}))
+		changed.emit()
+		return
+	while _steps:
+		var step: Dictionary = _steps.pop_back()
+		var ids := step.keys().filter(func(id: String) -> bool: return _known.get(id, {}) == step[id][1])
+		for id: String in ids:
+			_set_part(id, step[id][0])
+		if ids:
+			_publish(false)
+			_save_shared()
+			changed.emit()
+			return
+
+
+func _find_part(id: String) -> BuiltObject:
+	for object in get_objects():
+		if object.part == id:
+			return object
+	return null
+
+
+func _set_part(id: String, data: Dictionary) -> BuiltObject:
+	var object := _find_part(id)
+	if data.is_empty():
+		if object:
+			remove_child(object)
+			object.queue_free()
+		return null
+	if object:
+		object.become(data)
+		return object
+	object = BuiltObject.from_data(data)
+	if object:
+		object.part = id
+		add_child(object)
+		object.reset_physics_interpolation()
+	return object
+
+
+## A part that comes from elsewhere must not become solid inside a car.
+func _let_wait(object: BuiltObject) -> void:
+	object.waiting = _is_car_in(object)
+	if object.waiting and object not in _waiting:
+		_waiting.append(object)
+
+
+func _is_car_in(object: BuiltObject) -> bool:
+	for piece in shrunk_shapes(object):
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = piece.shape
+		query.transform = object.global_transform * piece.transform
+		query.collision_mask = BuiltObject.MASK
+		for hit in get_world_3d().direct_space_state.intersect_shape(query, 32):
+			if hit.collider is Car:
+				return true
+	return false
+
+
+func _save_shared() -> void:
+	_unsaved = false
+	var path := get_folder().path_join(SHARED_FILE)
+	if get_objects().is_empty():
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+		return
+	DirAccess.make_dir_recursive_absolute(get_folder())
+	var data := get_data()
+	data.session = _session
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(data, "\t"))
+
+
+## Puts what was built together last time into the list of the player's own Bauwerke. Also at the next
+## visit, if the game had ended meanwhile. Who had only been away for a moment gets no second copy. If the
+## list is full, the oldest such Bauwerk that was never opened makes room.
+func _keep_shared() -> void:
+	var folder := get_folder()
+	var path := folder.path_join(SHARED_FILE)
+	if not FileAccess.file_exists(path):
+		return
+	var data := _read(path)
+	if data.get("objects"):
+		var current := FileAccess.get_file_as_string(folder.path_join("current.txt")).strip_edges() \
+				if FileAccess.file_exists(folder.path_join("current.txt")) else FIRST_ID
+		var ids: Array[int] = [int(current)]
+		var older: Array[int] = []
+		var same := 0
+		for file in DirAccess.get_files_at(folder):
+			var id := file.get_basename()
+			if file.get_extension() != "json" or not _is_id(id):
+				continue
+			if int(id) not in ids:
+				ids.append(int(id))
+			var session: Variant = _read(folder.path_join(file)).get("session")
+			if session and id != current:
+				older.append(int(id))
+				if session == data.get("session"):
+					same = int(id)
+		if same == 0:
+			same = older.min() if ids.size() >= MAX_BAUWERKE and older else ids.max() + 1
+		var now := Time.get_datetime_dict_from_system()
+		data.name = "Gemeinsam %d.%d." % [now.day, now.month]
+		var kept := FileAccess.open(folder.path_join("%d.json" % same), FileAccess.WRITE)
+		if kept == null:
+			return
+		kept.store_string(JSON.stringify(data, "\t"))
+		kept.close()
+	DirAccess.remove_absolute(path)
+
+
 ## Loads the Bauwerk that current.txt names.
 func load_bauwerk() -> void:
 	var current := FileAccess.get_file_as_string(get_folder().path_join("current.txt")).strip_edges()
@@ -366,13 +662,14 @@ func list_bauwerke() -> Array[Dictionary]:
 	var files := DirAccess.get_files_at(folder) if DirAccess.dir_exists_absolute(folder) else PackedStringArray()
 	for file in files:
 		var id := file.get_basename()
-		if file.get_extension() != "json" or not _is_id(id) or id == bauwerk_id:
+		if file.get_extension() != "json" or not _is_id(id) or id == bauwerk_id and not shared:
 			continue
 		var data := _read(folder.path_join(file))
 		var objects: Variant = data.get("objects")
 		list.append({"id": id, "name": str(data.get("name", FIRST_NAME)),
 				"count": (objects as Array).size() if objects is Array else 0})
-	list.append({"id": bauwerk_id, "name": bauwerk_name, "count": get_objects().size()})
+	if not shared:
+		list.append({"id": bauwerk_id, "name": bauwerk_name, "count": get_objects().size()})
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.id) < int(b.id))
 	return list
 

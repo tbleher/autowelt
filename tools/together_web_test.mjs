@@ -109,14 +109,18 @@ async function openGame(name, address) {
 	};
 	let shot = 0;
 	const picture = async (title) => writeFileSync(join(pictures, `${name}_${++shot}_${title}.png`), Buffer.from((await send('Page.captureScreenshot')).data, 'base64'));
-	await until('the game runs', "(e => !e || e.classList.contains('done'))(document.getElementById('status'))", address.includes('localhost') ? 60 : 180);
+	await until('the game runs', "document.readyState === 'complete' && location.href !== 'about:blank' && " + "(e => !e || e.classList.contains('done'))(document.getElementById('status'))", address.includes('localhost') ? 60 : 180);
 	await sleep(3);
 	return { run, until, key, click, picture };
 }
 
 /** Places in the menu, in shares of the page. */
-// The button on the touch screen: a simulated Esc was lost now and then.
+// The buttons on the touch screen.
 const MENU = [0.833, 0.148];
+const BUILD = [0.93, 0.148];
+const RAMP = [0.4, 0.9];
+const BAUWERK = [0.22, 0.06];
+const DRIVE_ON = [0.95, 0.06];
 const TOGETHER = (process.env.TOGETHER ?? '0.54,0.155').split(',').map(Number);
 const SHOW_CODE = [0.27, 0.3];
 const TYPE_CODE = [0.73, 0.3];
@@ -157,6 +161,17 @@ try {
 	await host.picture('met');
 	for (const [, game] of others) await game.picture('met');
 	check(await host.run('meetCode') === code, 'the code has stayed the same');
+	// The host builds something; the others must see it.
+	await host.click(...BUILD);
+	await host.click(...RAMP);
+	await sleep(1.5);
+	await host.picture('building');
+	await guest.picture('sees_it');
+	await host.click(0.5, 0.45);
+	await host.click(...BAUWERK);
+	await host.picture('bauwerk');
+	await host.click(...DRIVE_ON);
+	await sleep(1);
 	const before = JSON.parse(await host.run('connection()'));
 	await guest.key('KeyW', 'w', true, false);
 	await sleep(2.5);

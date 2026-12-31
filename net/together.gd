@@ -2,8 +2,8 @@ class_name Together
 extends Node
 ## Up to four players drive together, each on their own device ("Zusammen fahren" in the menu). Each
 ## device decides about its own car and tells the others 30 times a second where it is; there another
-## car follows (RemoteDriver). They share the ball (BallShare). Everything else (animals, traffic, ferry,
-## what was built) each device has for itself. A child of Game, it goes on while the game is paused:
+## car follows (RemoteDriver). They share the ball (BallShare) and build together (BuildShare). Everything else (animals, traffic,
+## ferry) each device has for itself. A child of Game, it goes on while the game is paused:
 ## a player in the menu does not stop the others, for whom that car just stands still.
 ##
 ## Every device is connected to every other one. The player with the lowest number shows a code, the same
@@ -17,7 +17,7 @@ enum Phase { OFF, OPENING, WAITING, JOINING, CONNECTED }
 
 const MAX_PLAYERS := 4
 ## Raise this when what the devices tell each other changes.
-const PROTOCOL := 3
+const PROTOCOL := 4
 ## A state is sent every so many physics steps.
 const SEND_EVERY := 2
 ## Without news for so long the other car vanishes, and after a while the connection is given up.
@@ -62,6 +62,7 @@ var _visit := 0
 var _jump := 0
 var _last_place := Vector3.INF
 var _ball: BallShare
+var _build: BuildShare
 ## The player is taken to this one's car once it is known where that is.
 var _go_to: Partner
 var _going := false
@@ -78,12 +79,14 @@ func setup(game: Game, car: Car) -> void:
 	name = "Together"
 	_game = game
 	_car = car
+	_build = BuildShare.new(game, _say_all)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# Before the cars, so that they get this step's state.
 	process_physics_priority = -3
 	game.level_loading.connect(func(_name: String) -> void:
 		for partner in partners:
 			_remove_car(partner)
+		_build.leave_level()
 		_last_place = Vector3.INF)
 	game.level_changed.connect(_on_level_changed)
 	game.time_of_day.changed.connect(func() -> void:
@@ -100,6 +103,7 @@ func host() -> void:
 	else:
 		leave()
 		number = 0
+		_build.session = BuildShare.make_session()
 		phase = Phase.OPENING
 		_ball = BallShare.new(_car)
 	problem = ""
@@ -250,7 +254,8 @@ func _on_opened(link: PeerLink, role: Partner.Role, its_number: int) -> void:
 	partners.append(partner)
 	phase = Phase.CONNECTED
 	problem = ""
-	partner.say({"hello": PROTOCOL, "hour": _game.time_of_day.hour, "number": number, "you": its_number})
+	partner.say({"hello": PROTOCOL, "hour": _game.time_of_day.hour, "number": number, "you": its_number,
+			"build": _build.session})
 	partner.say(_get_level_message())
 	notice.emit(("Verbunden!" if partners.size() == 1 else "Noch ein Auto ist dabei!")
 			+ (" Code für weitere: " + code if code else ""))
@@ -361,6 +366,8 @@ func _finish(reason: String) -> void:
 	if _ball:
 		_ball.finish()
 		_ball = null
+	if _build.active:
+		_build.finish()
 	changed.emit()
 
 
@@ -373,6 +380,7 @@ func _on_level_changed(_level: Level) -> void:
 	_visit += 1
 	if _ball:
 		_ball.enter()
+	_build.enter()
 	_say_all(_get_level_message())
 
 
@@ -392,6 +400,10 @@ func _physics_process(delta: float) -> void:
 		_hear(partner, delta)
 	if partners.is_empty():
 		return
+	for partner in partners:
+		if is_instance_valid(partner.car):
+			# Who builds sees the others go on driving.
+			partner.car.process_mode = Node.PROCESS_MODE_ALWAYS if _build.is_building() else Node.PROCESS_MODE_PAUSABLE
 	_note_jumps(delta)
 	if Engine.get_physics_frames() % SEND_EVERY == 0:
 		_send_fast(_get_state().to_bytes(), partners)
@@ -461,6 +473,8 @@ func _listen(partner: Partner, text: String) -> void:
 		Partner.keep(partner.round_trips, clampf(Time.get_ticks_msec() - message.pong, 0.0, 99999.0))
 	if message.get("level") is String and message.get("visit") is float:
 		_note_level(partner, message.level, int(message.visit) & 0xff)
+	if message.has("part") and partner.greeted:
+		_build.hear(message)
 	if message.get("introduce") is float:
 		_open_meeting(partner, int(message.introduce))
 	if message.get("meet") is String and message.get("number") is float:
@@ -485,7 +499,10 @@ func _greet(partner: Partner, message: Dictionary) -> bool:
 		number = clampi(int(message.you), 1, 1000) if message.get("you") is float else 1
 		if message.get("hour") is float:
 			_take_hour(message.hour)
+		_build.session = message.build if BuildShare.is_session(message.get("build")) else BuildShare.make_session()
 	partner.greeted = true
+	_build.start(_build.session)
+	_build.tell_all_to(partner)
 	if partner.role == Partner.Role.INVITED:
 		for other in partners:
 			if other != partner:

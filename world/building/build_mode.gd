@@ -159,8 +159,12 @@ func _find_building() -> Building:
 func enter() -> void:
 	if active or not is_available() or get_tree().paused:
 		return
-	_building = _find_building()
+	if _building != _find_building():
+		_building = _find_building()
+		_building.object_replaced.connect(_on_object_replaced)
+		_building.exchanging.connect(_on_exchanging)
 	active = true
+	_building.editing = true
 	_orbiting = false
 	get_tree().paused = true
 	_old_camera = get_viewport().get_camera_3d()
@@ -195,8 +199,10 @@ func enter() -> void:
 
 
 ## Pausing the game stops physics; it is started again while building if wanted.
+## Also for the others' cars, which go on driving meanwhile.
 func _apply_gravity() -> void:
-	PhysicsServer3D.set_active(_gravity)
+	PhysicsServer3D.set_active(_gravity or _building.shared)
+	_gravity_button.visible = not _building.shared
 	if _gravity:
 		_building.wake_all()
 	_mark(_gravity_button, _gravity)
@@ -214,6 +220,7 @@ func leave() -> void:
 	_cancel_drag()
 	_deselect()
 	_building.save()
+	_building.editing = false
 	active = false
 	hide()
 	Input.emulate_touch_from_mouse = _was_emulating
@@ -224,6 +231,29 @@ func leave() -> void:
 	car.angular_velocity = _car_spin
 	get_tree().paused = false
 	left.emit()
+
+
+## Another player has changed or removed a part of the common Bauwerk: the later change counts.
+func _on_object_replaced(object: BuiltObject, removed: bool) -> void:
+	if not active or object != _selected:
+		return
+	_drag = Drag.NONE
+	if removed:
+		_deselect()
+		_flash("Dieses Teil hat gerade jemand entfernt")
+	else:
+		_select(object)
+
+
+## Another Bauwerk comes into the world: playing together begins or ends.
+func _on_exchanging() -> void:
+	if not active:
+		return
+	_cancel_drag()
+	_deselect()
+	_panel.hide()
+	_flash("Jetzt baut ihr zusammen" if not _building.shared else "Du baust wieder allein", false)
+	_apply_gravity.call_deferred()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -578,7 +608,7 @@ func _choose_shape(kind: BuiltObject.Shape) -> void:
 	object.shape = kind
 	object.size = START_SIZES[kind]
 	object.stuff = BuiltObject.Stuff.RUBBER if kind == BuiltObject.Shape.SPHERE else _last_stuff
-	object.fixed = kind != BuiltObject.Shape.SPHERE
+	object.fixed = kind != BuiltObject.Shape.SPHERE or _building.shared
 	object.color = _last_color
 	object.held = true
 	object.rebuild()
@@ -1025,12 +1055,20 @@ func _undo() -> void:
 func _undo_and_reselect() -> void:
 	var before := _building.get_objects()
 	var index := before.find(_selected) if is_instance_valid(_selected) else -1
+	var part := _selected.part if index >= 0 else ""
 	_building.undo()
 	_selected = null
 	_edit_problem = ""
 	if _state == State.SELECTED:
 		_set_state(State.IDLE)
 	var after := _building.get_objects()
+	if _building.shared:
+		for object in after:
+			object.set_look(BuiltObject.Look.NORMAL)
+			object.held = false
+			if object.part == part and part:
+				_select(object)
+		return
 	# Objects keep their order, unless the step added or removed one.
 	if index >= 0 and after.size() == before.size():
 		_select(after[index])
@@ -1049,7 +1087,7 @@ func _clear_all() -> void:
 	_building.remember()
 	_building.clear_all()
 	_building.save()
-	_flash("Alles abgerissen – „Rückgängig“ holt es zurück", false)
+	_flash("%s abgerissen – „Rückgängig“ holt es zurück" % ("Deine Teile" if _building.shared else "Alles"), false)
 
 
 # --- Bauwerke ---
@@ -1058,6 +1096,10 @@ func _clear_all() -> void:
 func _show_panel() -> void:
 	_deselect()
 	_clear_panel()
+	if _building.shared:
+		_fill_shared_panel()
+		_panel.show()
+		return
 	var flow := HFlowContainer.new()
 	flow.custom_minimum_size.x = minf(720.0, _root.size.x - margin * 4.0)
 	flow.add_theme_constant_override("h_separation", 10)
@@ -1081,6 +1123,34 @@ func _show_panel() -> void:
 	row.add_child(_make_button("Alles abreißen", _ask_first.bind(
 			"Wirklich alles abreißen?", "Ja, abreißen", _clear_all)))
 	_panel.show()
+
+
+## Playing together there is only one Bauwerk; copies of the player's own ones can be added.
+func _fill_shared_panel() -> void:
+	var text := _make_label("Ihr baut alle an demselben Bauwerk. Wenn ihr aufhört, bleibt es in deiner Liste, "
+			+ "und deine eigenen Bauwerke sind wieder da.\nEines von deinen dazustellen (bewegliche Teile stehen dann fest):")
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size.x = minf(720.0, _root.size.x - margin * 4.0)
+	_panel_box.add_child(text)
+	var flow := HFlowContainer.new()
+	flow.custom_minimum_size.x = text.custom_minimum_size.x
+	flow.add_theme_constant_override("h_separation", 10)
+	flow.add_theme_constant_override("v_separation", 10)
+	for entry in _building.list_own():
+		flow.add_child(_make_button("%s (%d)" % [entry.name, entry.count], _add_own.bind(entry.id, entry.name)))
+	if _building.has_example():
+		flow.add_child(_make_button(Building.EXAMPLE_NAME, _add_own.bind("", Building.EXAMPLE_NAME)))
+	_panel_box.add_child(flow)
+	var row := _make_row(_panel_box)
+	row.add_child(_make_button("Meine Teile abreißen", _ask_first.bind(
+			"Alle Teile abreißen, die du dazugestellt hast?", "Ja, abreißen", _clear_all)))
+
+
+func _add_own(id: String, own_name: String) -> void:
+	var problem := _building.add_own(id)
+	_flash(problem if problem else "„%s“ steht jetzt für alle da" % own_name, problem != "")
+	if problem.is_empty():
+		_panel.hide()
 
 
 func _clear_panel() -> void:
@@ -1192,6 +1262,7 @@ func _update_buttons() -> void:
 		for i in _stuff_buttons.size():
 			_mark(_stuff_buttons[i], _selected.stuff == i)
 		_mark(_fixed_button, _selected.fixed)
+		_fixed_button.visible = not _building.shared
 		_turbo_button.visible = _selected.can_have_turbo()
 		_turbo_button.text = "Turbo: +%d" % _selected.turbo if _selected.turbo else "Turbo: Aus"
 		_mark(_turbo_button, _selected.has_turbo())
@@ -1228,6 +1299,8 @@ func _update_labels() -> void:
 		match _state:
 			State.IDLE:
 				text = "Wähle unten eine Form – oder tippe ein Teil an, um es zu ändern"
+				if _building.shared:
+					text = "Ihr baut zusammen: Wähle unten eine Form"
 			State.SELECTED:
 				text = "Ziehe das Teil oder die gelben Punkte"
 	_message.text = text
