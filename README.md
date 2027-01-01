@@ -2,6 +2,7 @@
 
 Drive a car freely through a 3D landscape. Made with Godot 4.8.
 Play it in the browser: <https://spiele.fam-bleher.de/auto/> (the game is in German).
+Two to four players can drive and build together, each on a device of their own in the same Wi-Fi.
 
 ## Goals of this game
 
@@ -41,11 +42,26 @@ After that, start the game with F5 in the editor or with `godot --path .`.
 | Enter | Start a timed downhill again ("Nochmal") |
 | Esc | Menu: level, time of day, vehicle lights, building, credits, error report, device information, version |
 
+## Playing together
+
+Only in the browser version, for two to four devices in the same network (LAN or Wi-Fi):
+
+1. On one device, choose "Zusammen fahren" in the menu. It shows a code of four digits.
+2. On the other devices, choose the same and type in that code. All use the same one.
+
+Everybody then drives in the same level, sees the other cars and can bump into them. The ball is
+shared, and all build on one common Bauwerk; everybody's own ones come back afterwards. Animals,
+traffic and the ferry are separate on each device.
+
+There are no accounts. The web server only helps the devices find each other; after that, they
+talk to each other directly (WebRTC). Guest networks that keep devices apart do not work. For a
+server of your own, see [tools/server/README.md](tools/server/README.md).
+
 ## Levels
 
-The Hügelland, the race track, the town, the big city, Tokyo, the grand prix circuit
-and the test area with its grid, ramps and a looping follow each other with N. The
-web build has only the Hügelland, the Kleinstadt, the circuit and the test area. The looping needs a run-up: drive
+The Hügelland, the race track, the town, the big city, Tokyo, the grand prix circuit,
+the Dino-Savanne and the test area with its grid, ramps and a looping follow each other with N. The
+web build has only the Hügelland, the Kleinstadt, the circuit, the Dino-Savanne and the test area. The looping needs a run-up: drive
 straight at it at full throttle (about 100 km/h). Its size can be changed on
 the `Loop` node in `world/test_world.tscn`.
 
